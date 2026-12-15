@@ -4,3 +4,4 @@ node_modules/
 .forge*
 dist/
 data/raw/
+spikes/app/src/seed/

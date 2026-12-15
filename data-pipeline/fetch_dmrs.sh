@@ -11,7 +11,10 @@ for FY in "$@"; do
   pids=()
   for i in $(seq 0 $((N-1))); do
     S=$((i*CH)); E=$(( S+CH-1 )); [ $E -ge $SIZE ] && E=$((SIZE-1))
-    ( for t in 1 2 3 4 5; do curl -sf --retry 3 -r $S-$E -o "$PD/p$(printf %02d $i)" "$URL" && break; sleep 5; done ) &
+    F="$PD/p$(printf %02d $i)"; LEN=$((E-S+1))
+    # resumable: append the missing tail; abort a stalled transfer (<50 kB/s for 30 s) and retry
+    ( for t in $(seq 1 40); do HAVE=$(stat -c %s "$F" 2>/dev/null || echo 0); [ "$HAVE" -ge "$LEN" ] && break
+        curl -sf --speed-limit 50000 --speed-time 30 -r $((S+HAVE))-$E "$URL" >> "$F" || sleep 3; done ) &
     pids+=($!)
   done
   for p in "${pids[@]}"; do wait $p; done
