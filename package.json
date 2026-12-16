@@ -11,5 +11,24 @@
     "leadtime": "node eval/run-eval.js --only lead",
     "ui:build": "vite build --config ui/vite.config.js",
     "ui:dev": "vite --config ui/vite.config.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/realtime": "^1.0.3",
+    "@forge/resolver": "^2.0.2",
+    "@forge/sql": "^4.0.12",
+    "@forge/teamwork-graph": "^5.4.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@playwright/test": "^1.66.0",
+    "@preact/preset-vite": "^2.10.6",
+    "preact": "^11.3.0",
+    "vite": "^8.4.4"
   }
 }

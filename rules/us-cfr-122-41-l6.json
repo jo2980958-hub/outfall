@@ -1,0 +1,23 @@
+{
+ "id": "US-CFR-122.41-l6",
+ "version": "2026-12-14",
+ "source": "eCFR, Title 40, current as of 2026-12-14 (ecfr.gov versioner API)",
+ "rules": [
+  {
+   "id": "24-hour",
+   "title": "Report within 24 hours, in writing within 5 days",
+   "plain": "Noncompliance that may endanger health or the environment is reported by phone within 24 hours and in writing within 5 days.",
+   "citation": "40 CFR 122.41(l)(6)(i)",
+   "quote": "(i) The permittee shall report any noncompliance which may endanger health or the environment. Any information shall be provided orally within 24 hours from the time the permittee becomes aware of the circumstances. A report shall also be provided within 5 days of the time the permittee becomes aware of the circumstances.",
+   "quoteSha256": "0b313dbea114da45100b1698e3e28a1b98bfc3ba32a632654b955d276f116386"
+  },
+  {
+   "id": "24-hour-list",
+   "title": "What must be reported within 24 hours",
+   "plain": "An upset that breaks any limit, or a breach of a daily maximum for a pollutant the permit lists for 24-hour reporting.",
+   "citation": "40 CFR 122.41(l)(6)(ii)",
+   "quote": "(ii) The following shall be included as information which must be reported within 24 hours under this paragraph. (A) Any unanticipated bypass which exceeds any effluent limitation in the permit. (See § 122.41(g). (B) Any upset which exceeds any effluent limitation in the permit. (C) Violation of a maximum daily discharge limitation for any of the pollutants listed by the Director in the permit to be reported within 24 hours. (See § 122.44(g).)",
+   "quoteSha256": "52507f5431db7c106c0823d247b54d53ac33e4adc9bf44d92fefa13bb5991d43"
+  }
+ ]
+}

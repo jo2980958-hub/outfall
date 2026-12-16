@@ -8,3 +8,4 @@ spikes/app/src/seed/
 static/ui/
 e2e/out/
 eval/cache/
+data-pipeline/out/

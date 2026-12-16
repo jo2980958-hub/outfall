@@ -1,0 +1,56 @@
+{
+ "id": "US-CFR-123.45-AppA",
+ "version": "2026-12-14",
+ "effective": "2020-11-02 (85 FR 69198)",
+ "source": "eCFR, Title 40, current as of 2026-12-14 (ecfr.gov versioner API)",
+ "rules": [
+  {
+   "id": "far-over",
+   "title": "Far over the limit, twice in six months",
+   "plain": "Two months in any six at or past the far-over line (40% over for Group I pollutants, 20% over for Group II) on a monthly-average limit.",
+   "citation": "40 CFR 123.45, Appendix A, Category I (a)",
+   "quote": "Violations of monthly average permit effluent limits which exceed or equal the product of the Technical Review Criteria (TRC) times the permit effluent limit and occur in any two or more months in a six-month period. The TRCs for the two groups of pollutants are as follows: • Group I Pollutants (TRC) = 1.4 • Group II Pollutants (TRC) = 1.2",
+   "quoteSha256": "32c2d3a39ec815b64a066250eb6c62ea095ae98526f78bcf1d9ae843d6205df1",
+   "months": 2,
+   "window": 6,
+   "lines": {
+    "1": 1.4,
+    "2": 1.2
+   }
+  },
+  {
+   "id": "chronic",
+   "title": "Over the limit, four times in six months",
+   "plain": "Any four months in a six-month window over a monthly-average limit.",
+   "citation": "40 CFR 123.45, Appendix A, Category I (b)",
+   "quote": "Violations of monthly average permit effluent limits which are exceeded in any four or more months in a six-month period.",
+   "quoteSha256": "e04b8ce4df9aa0cdbe4851d086993fd91913b9773d6d4f77469616733d2c5473",
+   "months": 4,
+   "window": 6
+  },
+  {
+   "id": "late-report",
+   "title": "Monthly report more than 30 days late",
+   "plain": "A required report more than 30 days late is its own category of the flag.",
+   "citation": "40 CFR 123.45(a)(2)(iv)",
+   "quote": "(iv) Reporting violations. These include failure to submit a required report within 30 days after the date established in a permit, administrative or judicial order, or regulation.",
+   "quoteSha256": "0a6a899eadf07fbd14208fc69d206bc0f9ecdb9e4b6e061aba9b7c40e41c34c4"
+  },
+  {
+   "id": "schedule",
+   "title": "Compliance schedule more than 90 days late",
+   "plain": "Missing a construction or final-compliance date by 90 days.",
+   "citation": "40 CFR 123.45(a)(2)(ii)",
+   "quote": "(ii) Compliance construction violations. These include failure to start construction, complete construction, or achieve final compliance within 90 days after the date established in a permit, administrative or judicial order, or regulation.",
+   "quoteSha256": "37f5d5de5cbfc0d59c5c6a40cb6a25c61df093dd2661fa3042cad8a292f2ce09"
+  },
+  {
+   "id": "public-reports",
+   "title": "EPA publishes the flags",
+   "plain": "From 21 December 2026 EPA must publish quarterly and annual noncompliance reports online.",
+   "citation": "40 CFR 123.45",
+   "quote": "As of December 21, 2026, EPA must prepare and publish online public (quarterly and annual) reports using information that is required to be submitted by NPDES-regulated facilities and the State Director (see Appendix A, 40 CFR part 127).",
+   "quoteSha256": "48e53c2ca88d7a55e0d2ce5de0b1e5a4423b71161db00cf2ab52683a3b0bed73"
+  }
+ ]
+}

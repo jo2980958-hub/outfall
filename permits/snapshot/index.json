@@ -1,0 +1,22 @@
+{
+ "chunks": 30,
+ "permits": 300,
+ "limits": 3640,
+ "values": 118703,
+ "through": "2026-08",
+ "fiscalYears": [
+  "2023",
+  "2024",
+  "2025",
+  "2026"
+ ],
+ "casebook": [
+  "OH0026026",
+  "OH0006769",
+  "OH0001562",
+  "PA0026239",
+  "OH0090131"
+ ],
+ "source": "EPA ECHO ICIS-NPDES bulk downloads (npdes_dmrs_fy2023-2026.zip, npdes_downloads.zip), files dated 2026-12-13",
+ "sha256": "7a1e279fe27d8d4bfd98c0ef876bf5738d94cb12173529f38a8890af10221f21"
+}
