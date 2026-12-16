@@ -10,10 +10,15 @@ modules:
     - key: main
       engine: mysql
   consumer:
-    - key: seed-consumer
+    - key: seed-queue
       queue: outfall-seed
       function: seed-consumer
+  webtrigger:
+    - key: dev-ops
+      function: dev-ops-fn
   function:
+    - key: dev-ops-fn
+      handler: index.opsTrigger
     - key: resolver
       handler: index.handler
     - key: seed-consumer
