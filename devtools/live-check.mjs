@@ -161,7 +161,7 @@ await check('issue-item: report lists every investigation and the 24-hour report
   assert.deepEqual(r.reports24h.map((i) => i.key), [h24]);
   assert.ok(r.investigations.every((i) => i.values.length && i.values.every((v) => v.unit)));
   assert.equal(r.ready, false);
-  assert.ok(r.blockers.some((b) => b.startsWith(`24-hour report on file ${h24} has no date phoned`)));
+  assert.ok(r.blockers.some((b) => b.startsWith(`24-hour report ${h24} is missing the phone date`)));
 });
 
 // ---- the guard, as Jira runs it ----
