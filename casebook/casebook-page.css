@@ -19,3 +19,6 @@
 .mini-q span { background: var(--epa); }
 .mini-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-2); }
 @media (max-width: 760px) { .casebook { padding: 14px 12px 32px; } }
+.mini-key { font-family: var(--sans); display: inline-flex; gap: 6px; align-items: center; }
+.k { display: inline-block; width: 10px; height: 8px; margin-left: 6px; } .k-1 { background: var(--limit); } .k-0 { background: var(--far); } .k-epa { background: var(--epa); height: 4px; }
+@media (max-width: 760px) { .mini-key { display: none; } }

@@ -7,7 +7,7 @@ import { engineInputs } from '../permits/from-bundle.js';
 
 /** Is this limit a maximum (daily, weekly or instantaneous)? @param {any} l */
 export function isMaximum(l) {
-  return !l.monthlyAvg && /MAX|MX/i.test(`${l.statDesc} ${l.statBase}`);
+  return !l.monthlyAvg && /(DAILY|INST)\s*(MX|MAX)/i.test(String(l.statDesc || ''));
 }
 
 /**

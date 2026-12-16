@@ -42,5 +42,6 @@ test('isMaximum reads the statistic', () => {
   assert.equal(isMaximum({ monthlyAvg: false, statDesc: 'DAILY MX', statBase: 'DD' }), true);
   assert.equal(isMaximum({ monthlyAvg: false, statDesc: 'INST MAX', statBase: 'IB' }), true);
   assert.equal(isMaximum({ monthlyAvg: false, statDesc: 'WKLY AVG', statBase: 'DB' }), false);
+  assert.equal(isMaximum({ monthlyAvg: false, statDesc: 'WKLY MAX', statBase: 'DB' }), false);
   assert.equal(isMaximum({ monthlyAvg: true, statDesc: 'MO AVG', statBase: 'MK' }), false);
 });

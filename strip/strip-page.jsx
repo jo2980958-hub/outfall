@@ -78,6 +78,7 @@ export function StripPage({ npdes, startMonth, onPermit, permits = [], version =
             {p.water ? <> · discharges to {titleCase(p.water)}</> : null}
           </p>
         </div>
+        <button class="btn strip-jira" onClick={() => document.getElementById('track-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Jira for this permit ↓</button>
         {permits.length > 0 && (
           <label class="strip-pick">
             <span>Permit</span>

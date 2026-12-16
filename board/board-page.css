@@ -25,7 +25,7 @@
 .c-0 { color: var(--far); } .c-1 { color: var(--limit); } .c-2 { color: var(--within); }
 .epa-code { justify-self: start; padding: 1px 6px; border: 1px solid var(--epa); border-radius: 2px; color: var(--epa); font-size: var(--step--1); }
 .epa-code.epa-flag { background: var(--epa); color: var(--paper); }
-.board-act { justify-self: end; }
+.board-act { justify-self: end; display: flex; gap: 10px; align-items: center; }
 .board-tracked { font-size: var(--step--1); color: var(--ink-2); }
 .board-none { color: var(--ink-2); }
 @media (max-width: 900px) {

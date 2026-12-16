@@ -11,9 +11,9 @@ const EPA_WORDS = {
 };
 
 /**
- * @param {{ rows: any[], onOpen: (npdes: string) => void, onTrack?: (npdes: string) => void, tracking?: string }} props
+ * @param {{ rows: any[], onOpen: (npdes: string) => void }} props
  */
-export function BoardPage({ rows, onOpen, onTrack, tracking }) {
+export function BoardPage({ rows, onOpen }) {
   const [filter, setFilter] = useState('near');
   const [state, setState] = useState('all');
   const counts = useMemo(() => ({
@@ -62,9 +62,8 @@ export function BoardPage({ rows, onOpen, onTrack, tracking }) {
               {r.epaLastQuarter ? <span class="board-q">{quarterLabel(r.epaLastQuarter)}</span> : null}
             </div>
             <div class="board-act">
-              {r.projectKey
-                ? <span class="board-tracked">Tracked in <b class="num">{r.projectKey}</b></span>
-                : onTrack && <button class="btn" disabled={Boolean(tracking)} onClick={() => onTrack(r.npdes)}>{tracking === r.npdes ? 'Setting up…' : 'Track in Jira'}</button>}
+              {r.projectKey && <span class="board-tracked">Tracked in <b class="num">{r.projectKey}</b></span>}
+              <button class="btn" onClick={() => onOpen(r.npdes)} aria-label={`Open the strip for ${titleCase(r.name)}`}>Open strip</button>
             </div>
           </li>
         ))}

@@ -37,7 +37,7 @@ const handlers = {
   'maximum-limits': ({ npdes }) => {
     const p = permits.get(npdes);
     const seen = new Map();
-    for (const l of p ? p.limits : []) if (!l.monthlyAvg && /MAX|MX/i.test(l.statDesc) && !seen.has(l.parameter)) seen.set(l.parameter, { parameter: l.parameter, name: l.name, statDesc: l.statDesc });
+    for (const l of p ? p.limits : []) if (!l.monthlyAvg && /(DAILY|INST)\s*(MX|MAX)/i.test(l.statDesc) && !seen.has(l.parameter)) seen.set(l.parameter, { parameter: l.parameter, name: l.name, statDesc: l.statDesc });
     return [...seen.values()];
   },
   track: ({ npdes }) => { tracked.set(npdes, `${npdes.slice(0, 2)}${npdes.slice(-5)}`); return { projectKey: tracked.get(npdes) }; },

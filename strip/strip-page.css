@@ -5,6 +5,7 @@
 .strip-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
 .strip-id h1 { margin: 0; font-size: var(--step-3); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; }
 .strip-meta { margin: 4px 0 0; color: var(--ink-2); }
+.strip-jira { text-decoration: none; margin-left: auto; }
 .strip-pick { display: grid; gap: 2px; font-size: var(--step--1); color: var(--ink-2); }
 .strip-pick select {
   min-height: 32px; width: 100%; max-width: 340px; padding: 0 8px; border: 1px solid var(--rule); border-radius: var(--radius);

@@ -42,16 +42,19 @@ export function TrackPanel({ npdes, onChanged }) {
         <h2 id="track-title">Track this permit in Jira</h2>
         <p>Outfall creates a project for <span class="num">{npdes}</span>, one work item per outfall, and puts the sign-off guard on the project’s workflow.</p>
         {maxima.length > 0 && (
+          <details class="track-more">
+          <summary>24-hour reporting list ({pick.length ? `${pick.length} chosen` : 'none chosen'})</summary>
           <fieldset class="track-24h">
-            <legend>Pollutants this permit lists for 24-hour reporting (from the permit’s conditions)</legend>
+            <legend>Tick the pollutants the permit lists for 24-hour reporting of a daily-maximum breach (from the permit’s conditions)</legend>
             {maxima.map((m) => (
               <label>
                 <input type="checkbox" checked={pick.includes(m.parameter)}
                   onChange={(e) => setPick(e.currentTarget.checked ? [...pick, m.parameter] : pick.filter((p) => p !== m.parameter))} />
-                {pollutantName(m.name)} <small>({String(m.statDesc || '').toLowerCase()})</small>
+                <span>{pollutantName(m.name)} <small>{String(m.statDesc || '').toLowerCase()}</small></span>
               </label>
             ))}
           </fieldset>
+          </details>
         )}
         <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('track', async () => {
           const r = await call('track', { npdes, list24h: pick });
