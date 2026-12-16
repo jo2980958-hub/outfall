@@ -1,0 +1,65 @@
+PASS progress: loaded
+PASS permit: known permit returns limits and values
+PASS permit: unknown permit returns nothing
+PASS permit: missing payload returns nothing
+PASS board: 300 permits, worst first
+PASS next-report: September 2026 for the demo permit
+PASS next-report: unknown permit returns nothing
+PASS maximum-limits: daily and instantaneous maxima only
+PASS rule-book: three books with hashes
+PASS reload-seed: refused for a non-admin
+PASS clerk months_to_flag
+PASS clerk months_to_flag: unknown permit says so
+PASS clerk months_to_flag: bad month falls back to latest
+PASS clerk explain_window: six months
+PASS clerk quarter_status: Republic FY2024 Q4 differs
+PASS clerk quarter_status: unknown quarter
+PASS clerk compare_with_epa
+PASS clerk signoff_ready: not a report
+PASS track: unknown permit refused
+PASS track: 24-hour list with a pollutant the permit lacks refused
+PASS track: non-admin refused
+PASS add-report: untracked permit refused
+PASS tracked: untracked permit returns nothing
+PASS track: admin creates project, outfall item, guard
+PASS track: twice is idempotent
+PASS tracked: returns project and 24-hour list
+PASS add-report: unknown limit refused
+PASS add-report: two months refused
+PASS add-report: text value refused
+PASS add-report: empty report refused
+PASS add-report: September takes months to flag from 1 to 0 and opens the work
+PASS add-report: re-importing the same month refused, no duplicates
+PASS add-report: same month again as CSV rows also refused
+PASS issue-item: report shows a refusal before sign-off
+PASS issue-item: non-Outfall work item
+PASS set-cause: a cause without a note refused
+PASS set-cause: non-member without edit permission refused or allowed by project role
+PASS set-cause: unlisted cause refused
+PASS set-cause: not an over-the-limit item refused
+PASS set-cause from an over item for another item refused
+PASS set-24h: a date before the month refused
+PASS set-24h: written before phoned refused
+PASS issue-item: report lists every investigation and the 24-hour report on file
+PASS sign-off refused with an empty 24-hour record and missing causes
+PASS set-cause from the monthly report: recorded on every investigation of the month
+PASS set-cause from the monthly report for an item of another month refused
+PASS 24-hour record: partly filled and closed, sign-off still refused
+PASS clerk signoff_ready: blocked while the 24-hour record is incomplete
+PASS 24-hour record complete and closed: the report item says ready
+PASS draft packet before sign-off carries causes, notes and the 24-hour record
+PASS sign-off goes through
+PASS packet written to Confluence and recorded on the report
+PASS records are locked after sign-off
+PASS packet download is the HTML packet
+PASS audit trail chains
+PASS clerk signoff_ready: already signed off
+PASS clerk quarter_status: summary never claims a lead for a disagreement as agreement
+PASS JQL function: in and not in
+PASS JQL alias monthsToFlag
+PASS custom fields owned by this install carry the values
+PASS add-report: October from rows opens its own report
+PASS set-cause from the October report for a September item refused
+PASS October report with nothing over and no 24-hour report is ready
+
+63 passed, 0 failed
