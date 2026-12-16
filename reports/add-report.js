@@ -130,7 +130,7 @@ async function openWork(tracked, permit, assessed, outfalls) {
       updates.push({
         fields: {
           project, issuetype, labels: ['outfall', 'outfall-24h'],
-          summary: `24-hour report on file · ${name} maximum · outfall ${g.outfall} · ${label}`,
+          summary: `24-hour report · ${name} maximum · outfall ${g.outfall} · ${label}`,
           description: adf([
             `${name} broke its ${statOf(o)} limit at outfall ${g.outfall} in ${label}: ${formatValue(o.value)} ${o.unit} against ${formatValue(o.limitValue)}.`,
             'Your permit lists this pollutant for 24-hour reporting: a phone call to the permitting authority within 24 hours of becoming aware, and a written report within 5 days (40 CFR 122.41(l)(6)).',

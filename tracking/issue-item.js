@@ -14,6 +14,8 @@ import { requireProject } from '../jira/permissions.js';
 import { loadPermit } from '../permits/store.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
 import { itemByKey, itemsFor, liveStatus, saveCause, save24h } from './item-store.js';
+import { outfallView, epaLine } from './outfall-view.js';
+import { titleCase } from '../strip/words.js';
 
 export { CAUSES };
 
@@ -54,11 +56,29 @@ async function signedOff(npdes, month) {
   return report ? Boolean(await getIssueProperty(report.issue_key, PACKET_PROP)) : false;
 }
 
+/**
+ * The outfall panel's words, without the six-month cells (the page draws those from the permit).
+ * @param {any} permit @param {string} outfall @param {any} status
+ */
+export function outfallSummary(permit, outfall, status) {
+  if (!permit) return { view: null, epa: null, permitName: '' };
+  const v = outfallView(permit, outfall);
+  const months = typeof status?.monthsToFlag === 'number' ? status.monthsToFlag : v ? v.monthsToFlag : null;
+  return {
+    permitName: titleCase(permit.name),
+    view: v ? { name: v.name, monthsToFlag: v.monthsToFlag, limitText: v.limitText, sentence: v.sentence, target: v.target, kind: v.kind, next: v.next } : null,
+    epa: epaLine(status, months),
+  };
+}
+
 /** @param {string} issueKey */
 export async function issueItem(issueKey) {
   const item = await getIssueProperty(issueKey, ITEM_PROP);
   if (!item) return { item: null };
-  if (item.kind === 'outfall') return { item, status: await getIssueProperty(issueKey, STATUS_PROP) };
+  if (item.kind === 'outfall') {
+    const [status, permit] = await Promise.all([getIssueProperty(issueKey, STATUS_PROP), loadPermit(item.npdes)]);
+    return { item, status, ...outfallSummary(permit, item.outfall, status) };
+  }
 
   const monthText = monthLabel(monthIndex(item.month));
   if (item.kind === 'report') {
@@ -71,7 +91,7 @@ export async function issueItem(issueKey) {
     const live = b.items.filter((i) => b.status.get(i.issue_key)?.status !== 'Deleted');
     const list = blockerList(b.reports24h, b.noCause);
     return {
-      item, packet, causes: CAUSES, monthText, today: today(), locked: Boolean(packet),
+      item, packet, causes: CAUSES, monthText, today: today(), locked: Boolean(packet), reportKey: issueKey,
       investigations: live.filter((i) => i.kind === 'over').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
       reports24h: live.filter((i) => i.kind === '24h').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
       blockers: packet ? [] : list, ready: !packet && decide(b.reports24h, b.noCause).result === true,
@@ -81,9 +101,12 @@ export async function issueItem(issueKey) {
   // an over-the-limit item or a 24-hour report on file
   const row = await itemByKey(issueKey);
   if (!row) return { item: null };
-  const [permit, status, locked] = await Promise.all([loadPermit(item.npdes), liveStatus([issueKey]), signedOff(item.npdes, item.month)]);
+  const [permit, status, month] = await Promise.all([loadPermit(item.npdes), liveStatus([issueKey]), itemsFor(item.npdes, item.month)]);
+  const report = month.find((i) => i.kind === 'report');
+  const locked = report ? Boolean(await getIssueProperty(report.issue_key, PACKET_PROP)) : false;
   const view = itemView(row, status.get(issueKey), permit ? monthRows(permit, item.month) : [], await namesFor([row]));
-  return { item, causes: CAUSES, monthText, today: today(), locked, [item.kind === 'over' ? 'investigation' : 'report24h']: view };
+  return { item, causes: CAUSES, monthText, today: today(), locked, reportKey: report ? report.issue_key : '',
+    [item.kind === 'over' ? 'investigation' : 'report24h']: view };
 }
 
 /**
@@ -128,6 +151,34 @@ export async function setCause(contextKey, cause, accountId, note = '', targetKe
   await saveCause(key, cause, text, accountId);
   await appendAudit('cause', item.npdes, { key, month: item.month, cause, note: text, by: accountId, from: contextKey });
   return next;
+}
+
+/**
+ * One cause and note for several over-the-limit items of the monthly report at once. Every item
+ * is checked before any is written, so a refusal leaves nothing half-saved.
+ * @param {string} reportKey the monthly report whose panel is open
+ * @param {string[]} keys
+ * @param {string} cause @param {string} note @param {string} accountId
+ */
+export async function setCauses(reportKey, keys, cause, note, accountId) {
+  checkCause(cause);
+  const text = checkNote(note);
+  const list = [...new Set((Array.isArray(keys) ? keys : []).map((k) => String(k).trim().toUpperCase()).filter(Boolean))];
+  if (!list.length) throw new Error('Tick at least one item.');
+  if (list.length > 50) throw new Error('Tick at most 50 items at a time.');
+  const targets = [];
+  for (const k of list) {
+    if (k === reportKey) throw new Error(`${k} is the monthly report itself.`);
+    targets.push(await writableItem(reportKey, k, 'over', accountId, 'record a cause'));
+  }
+  const at = new Date().toISOString();
+  for (const { key, item } of targets) {
+    await setIssueProperty(key, ITEM_PROP, { ...item, cause, note: text, causeBy: accountId, causeAt: at });
+    await saveCause(key, cause, text, accountId);
+  }
+  const first = targets[0].item;
+  await appendAudit('cause', first.npdes, { keys: list, month: first.month, cause, note: text, by: accountId, from: reportKey });
+  return { saved: list, cause, note: text };
 }
 
 /**
