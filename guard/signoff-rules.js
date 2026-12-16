@@ -2,7 +2,7 @@
 // the panel, the mock bridge and the tests all run this same code.
 import { missing24h } from './record-checks.js';
 
-const CITE_24H = '(40 CFR 122.41(l)(6))';
+const CITE_24H = '40 CFR 122.41(l)(6)';
 
 /** "a", "a and b", "a, b and c" @param {string[]} list */
 function and(list) {
@@ -14,8 +14,8 @@ function and(list) {
  */
 
 /**
- * Every reason the month cannot be signed off yet, one sentence each.
- * @param {Report24hState[]} reports24h the month's 24-hour reports on file
+ * Every reason the month cannot be signed off yet, one sentence each, without the citation.
+ * @param {Report24hState[]} reports24h the month's 24-hour reports
  * @param {{ key: string }[]} noCause over-the-limit items without a cause and note
  * @returns {string[]}
  */
@@ -23,12 +23,11 @@ export function blockerList(reports24h, noCause) {
   const out = [];
   for (const r of reports24h) {
     const missing = missing24h(r);
-    const parts = [];
-    if (missing.length) parts.push(`has ${and(missing.map((m) => `no ${m}`))}`);
-    if (!r.done) parts.push('is still open');
-    if (parts.length) out.push(`24-hour report on file ${r.key} ${parts.join(' and ')} ${CITE_24H}`);
+    if (missing.length && !r.done) out.push(`24-hour report ${r.key} is missing the ${and(missing)}, and is still open`);
+    else if (missing.length) out.push(`24-hour report ${r.key} is missing the ${and(missing)}`);
+    else if (!r.done) out.push(`24-hour report ${r.key} is complete but still open`);
   }
-  if (noCause.length) out.push(`${and(noCause.map((i) => i.key))} ${noCause.length === 1 ? 'has' : 'have'} no recorded cause`);
+  if (noCause.length) out.push(`${and(noCause.map((i) => i.key))} ${noCause.length === 1 ? 'needs' : 'need'} a cause and note`);
   return out;
 }
 
@@ -41,5 +40,6 @@ export function blockerList(reports24h, noCause) {
 export function decide(reports24h, noCause) {
   const list = blockerList(reports24h, noCause);
   if (!list.length) return { result: true };
-  return { result: false, errorMessage: `Outfall: sign-off refused. ${list.join('; ')}.` };
+  const cite = list.some((b) => b.startsWith('24-hour')) ? ` 24-hour reports: ${CITE_24H}.` : '';
+  return { result: false, errorMessage: `Outfall: sign-off refused. ${list.join('. ')}.${cite} Fill these in on the Outfall panel of this work item.` };
 }

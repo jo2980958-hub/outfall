@@ -39,7 +39,7 @@ test('the reference has a length cap', () => {
   assert.throws(() => check24hRecord({ reference: 'r'.repeat(121) }, when), /under 120/);
 });
 test('missing fields are named in form order', () => {
-  assert.deepEqual(missing24h(null), ['date phoned', 'date the written report went', 'reference']);
-  assert.deepEqual(missing24h({ phonedOn: '2026-09-04', reference: 'x' }), ['date the written report went']);
+  assert.deepEqual(missing24h(null), ['phone date', 'written date', 'reference']);
+  assert.deepEqual(missing24h({ phonedOn: '2026-09-04', reference: 'x' }), ['written date']);
   assert.deepEqual(missing24h({ phonedOn: 'a', writtenOn: 'b', reference: 'c' }), []);
 });

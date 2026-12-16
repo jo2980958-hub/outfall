@@ -74,8 +74,8 @@ export function check24hRecord(input, { month, today }) {
  */
 export function missing24h(rec) {
   const out = [];
-  if (!rec?.phonedOn) out.push('date phoned');
-  if (!rec?.writtenOn) out.push('date the written report went');
+  if (!rec?.phonedOn) out.push('phone date');
+  if (!rec?.writtenOn) out.push('written date');
   if (!rec?.reference) out.push('reference');
   return out;
 }
