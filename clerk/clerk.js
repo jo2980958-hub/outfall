@@ -132,7 +132,7 @@ export async function open24hReportsAction({ npdesId }) {
   const rows = (await sql.prepare("SELECT issue_key, month FROM month_item WHERE npdes = ? AND kind = '24h'").bindParams(npdes).execute()).rows;
   if (!rows.length) return { npdesId: npdes, open: [], message: 'No 24-hour reports on file for this permit in Outfall.' };
   const status = await liveStatus(rows.map((r) => r.issue_key));
-  return { npdesId: npdes, open: rows.filter((r) => !status.get(r.issue_key)?.done).map((r) => ({ key: r.issue_key, month: r.month, summary: status.get(r.issue_key).summary, writtenReportDue: status.get(r.issue_key).duedate, status: status.get(r.issue_key).status })) };
+  return { npdesId: npdes, open: rows.filter((r) => !status.get(r.issue_key)?.done).map((r) => ({ key: r.issue_key, month: r.month, summary: status.get(r.issue_key).summary, status: status.get(r.issue_key).status })) };
 }
 
 /** signoff_ready */
@@ -144,7 +144,7 @@ export async function signoffReadyAction({ issueKey }) {
   if (packet) return { issueKey: key, ready: false, month: item.month, alreadySignedOff: true, message: `Already signed off by ${packet.signedBy} on ${String(packet.signedAt).slice(0, 10)}.`, packet: packet.page?.url || null };
   const d = await signoffGuard({ issue: { key } });
   return d.result ? { issueKey: key, ready: true, month: item.month, message: 'Nothing blocks sign-off.' }
-    : { issueKey: key, ready: false, month: item.month, message: d.errorMessage, instruction: 'Do not sign off. Close the 24-hour report or record the causes first.' };
+    : { issueKey: key, ready: false, month: item.month, message: d.errorMessage, instruction: 'Do not sign off. Complete and close the 24-hour report on file, or record the causes first.' };
 }
 
 /** Automation action: refresh months to flag on a work item and return it. */
