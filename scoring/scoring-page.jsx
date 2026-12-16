@@ -60,6 +60,13 @@ export function AccuracyDrawer({ onClose, onExamples }) {
             <p class="subtlest">Checked against EPA’s own quarterly flags for 32,334 permit-quarters in five states Outfall was never tuned on (Missouri, Michigan, California, Illinois, Colorado), fiscal 2023–2026.</p>
           </section>
 
+          <section class="acc-facts-2">
+            <h3 class="h-small">Next month’s ceiling</h3>
+            <p>In the same five states a limit was one bad month away and the next month was reported {int(card.ceiling.nextReported)} times. The plant stayed under Outfall’s ceiling {pct(card.ceiling.heldInside / card.ceiling.nextReported)} of the time and the count stayed open; every time it went past, the count completed. No exceptions in {int(card.ceiling.allNext)} cases across seven states.</p>
+            <h3 class="h-small">Why it matters</h3>
+            <p>In fiscal 2026 EPA flagged {int(card.impact.flaggedFy2026)} permits nationwide for effluent violations, about {int(card.impact.perQuarter)} each quarter. Within a year, {pct(card.impact.followedShare)} of newly flagged permits faced formal enforcement (median penalty ${int(card.impact.medianPenalty)} where one was set). Source: EPA ECHO quarterly noncompliance history and formal enforcement files.</p>
+          </section>
+
           <section>
             <h3 class="h-small">By state</h3>
             <div class="score-wrap" tabIndex={0} role="region" aria-label="Results by state">

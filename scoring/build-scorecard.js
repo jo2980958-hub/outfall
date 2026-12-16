@@ -34,8 +34,12 @@ for (const st of metrics.pooled.states) {
   for (const [k, v] of Object.entries(metrics.per_state[st].misses_by_class.false)) extra[k] = (extra[k] || 0) + v;
 }
 
+const impact = read('impact.json');
+const ceiling = read('ceiling.json');
 const card = {
   fiscalYears: metrics.fys, dev, held, pooled, missed, extra,
+  impact: { flaggedFy2026: impact.distinct_flagged_fy2026, perQuarter: Math.round(Object.values(impact.flagged_per_quarter_fy2026).reduce((a, b) => a + b, 0) / 4), followedShare: impact.share_followed, medianPenalty: impact.median_penalty_when_any },
+  ceiling: { nextReported: ceiling.heldOut.nextReported, heldInside: ceiling.heldOut.heldInside, wentPast: ceiling.heldOut.wentPast, contradictions: ceiling.all.contradictions, allNext: ceiling.all.nextReported },
   dmrRows: metrics.pooled.dmr_rows,
   command: 'npm run eval -- --state MO',
 };

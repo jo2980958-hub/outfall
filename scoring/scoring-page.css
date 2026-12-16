@@ -35,3 +35,5 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .acc-more { display: grid; gap: var(--o-space-150); }
 .acc-more summary { cursor: pointer; color: var(--o-link); font-weight: 500; }
 .acc-more[open] > * + * { margin-top: var(--o-space-150); }
+.acc-facts-2 { display: grid; gap: var(--o-space-100); }
+.acc-facts-2 h3 + p { margin-bottom: var(--o-space-100); }

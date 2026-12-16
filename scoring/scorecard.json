@@ -393,6 +393,19 @@
   "epa_flagged_prev_q": 38,
   "no_epa_flag_adjacent": 512
  },
+ "impact": {
+  "flaggedFy2026": 5339,
+  "perQuarter": 2691,
+  "followedShare": 0.129,
+  "medianPenalty": 7500
+ },
+ "ceiling": {
+  "nextReported": 13510,
+  "heldInside": 11139,
+  "wentPast": 2371,
+  "contradictions": 0,
+  "allNext": 33355
+ },
  "dmrRows": 11370682,
  "command": "npm run eval -- --state MO"
 }
