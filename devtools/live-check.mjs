@@ -150,32 +150,67 @@ await check('set-cause: non-member without edit permission refused or allowed by
   assert.ok(r.error ? /permission/.test(r.error) : r.cause === 'Treatment upset');
 });
 await check('set-cause: unlisted cause refused', async () => assert.match((await call('set-cause', { cause: 'aliens' }, admin, overs[0])).error, /listed causes/));
-await check('set-cause: not an over-the-limit item refused', async () => assert.match((await call('set-cause', { cause: 'Treatment upset' }, admin, report)).error, /not an over-the-limit item/));
+await check('set-cause: not an over-the-limit item refused', async () => assert.match((await call('set-cause', { cause: 'Treatment upset', note: 'Checked on site' }, admin, report)).error, /not an over-the-limit item/));
+await check('set-cause from an over item for another item refused', async () => assert.match((await call('set-cause', { cause: 'Treatment upset', note: 'Checked on site', issueKey: overs[1] }, admin, overs[0])).error, /Open .* itself/));
+await check('set-24h: a date before the month refused', async () => assert.match((await call('set-24h', { phonedOn: '2026-08-30' }, admin, h24)).error, /before Sep 2026/));
+await check('set-24h: written before phoned refused', async () => assert.match((await call('set-24h', { phonedOn: '2026-09-18', writtenOn: '2026-09-15' }, admin, h24)).error, /before the phone call/));
+await check('issue-item: report lists every investigation and the 24-hour report on file', async () => {
+  const r = await call('issue-item', {}, admin, report);
+  assert.deepEqual(r.investigations.map((i) => i.key).sort(), [...overs].sort());
+  assert.deepEqual(r.reports24h.map((i) => i.key), [h24]);
+  assert.ok(r.investigations.every((i) => i.values.length && i.values.every((v) => v.unit)));
+  assert.equal(r.ready, false);
+  assert.ok(r.blockers.some((b) => b.startsWith(`24-hour report on file ${h24} has no date phoned`)));
+});
 
 // ---- the guard, as Jira runs it ----
-await check('sign-off refused with open 24-hour report and missing causes', async () => {
+await check('sign-off refused with an empty 24-hour record and missing causes', async () => {
   const r = await op('transition', { key: report, id: '21' });
   assert.equal(r.ok, false);
   assert.match(r.error, /sign-off refused/);
-  assert.match(r.error, new RegExp(`24-hour report ${h24} is still open`));
+  assert.match(r.error, new RegExp(`24-hour report on file ${h24} has no date phoned, no date the written report went and no reference and is still open`));
   assert.match(r.error, /no recorded cause/);
 });
-await check('set-cause: recorded on every investigation', async () => {
-  for (const k of overs) assert.equal((await call('set-cause', { cause: 'Treatment upset', note: 'Clarifier upset after storm flow' }, admin, k)).cause, 'Treatment upset');
+await check('set-cause from the monthly report: recorded on every investigation of the month', async () => {
+  for (const k of overs.slice(1)) assert.equal((await call('set-cause', { cause: 'Treatment upset', note: 'Clarifier upset after storm flow', issueKey: k }, admin, report)).cause, 'Treatment upset');
+  assert.equal((await call('set-cause', { cause: 'Storm or high inflow', note: 'Storm flow on the 14th' }, admin, overs[0])).cause, 'Storm or high inflow');
+  const r = await call('issue-item', {}, admin, report);
+  assert.ok(r.investigations.every((i) => i.cause && i.note));
 });
-await check('sign-off still refused while the 24-hour report is open', async () => {
+await check('set-cause from the monthly report for an item of another month refused', async () => {
+  // the outfall item belongs to no month; the October report (added below) is checked there too
+  const outfallKey = (await jql(`issue.property[outfall.item].npdes = "${DEMO}" AND issue.property[outfall.item].kind = "outfall"`))[0];
+  assert.match((await call('set-cause', { cause: 'Treatment upset', note: 'Checked on site', issueKey: outfallKey }, admin, report)).error, /not an over-the-limit item/);
+});
+await check('24-hour record: partly filled and closed, sign-off still refused', async () => {
+  const saved = await call('set-24h', { phonedOn: '2026-09-15', issueKey: h24 }, admin, report);
+  assert.equal(saved.phonedOn, '2026-09-15');
+  assert.equal((await op('transition', { key: h24, id: '21' })).ok, true);
   await sleep(2000);
   const r = await op('transition', { key: report, id: '21' });
   assert.equal(r.ok, false);
+  assert.match(r.error, new RegExp(`24-hour report on file ${h24} has no date the written report went and no reference`));
+  assert.doesNotMatch(r.error, /still open/);
   assert.doesNotMatch(r.error, /no recorded cause/);
 });
-await check('clerk signoff_ready: blocked, tells the agent not to sign off', async () => {
+await check('clerk signoff_ready: blocked while the 24-hour record is incomplete', async () => {
   const r = await clerk('signoffReadyAction', { issueKey: report });
   assert.equal(r.ready, false);
   assert.match(r.instruction, /Do not sign off/);
 });
-await check('clerk open_24h_reports lists it', async () => assert.deepEqual((await clerk('open24hReportsAction', { npdesId: DEMO })).open.map((x) => x.key), [h24]));
-await check('closing the 24-hour report is not blocked', async () => assert.equal((await op('transition', { key: h24, id: '21' })).ok, true));
+await check('24-hour record complete and closed: the report item says ready', async () => {
+  await call('set-24h', { phonedOn: '2026-09-15', writtenOn: '2026-09-19', reference: 'DEP call log 4471' }, admin, h24);
+  const r = await call('issue-item', {}, admin, report);
+  assert.deepEqual(r.blockers, []);
+  assert.equal(r.ready, true);
+});
+await check('draft packet before sign-off carries causes, notes and the 24-hour record', async () => {
+  const r = await call('packet', {}, admin, report);
+  assert.equal(r.draft, true);
+  assert.match(r.filename, /^Draft-packet-/);
+  assert.match(r.html, /Note: Storm flow on the 14th\. Chosen by /);
+  assert.match(r.html, /Reference: DEP call log 4471/);
+});
 await check('sign-off goes through', async () => {
   await sleep(2000);
   assert.equal((await op('transition', { key: report, id: '21' })).ok, true);
@@ -186,8 +221,13 @@ await check('packet written to Confluence and recorded on the report', async () 
   assert.ok(r.packet, 'packet property');
   assert.match(r.packet.page.url, /\/wiki\/spaces\//);
 });
+await check('records are locked after sign-off', async () => {
+  assert.match((await call('set-cause', { cause: 'Treatment upset', note: 'Late change', issueKey: overs[0] }, admin, report)).error, /signed off, so its record is locked/);
+  assert.match((await call('set-24h', { reference: 'changed' }, admin, h24)).error, /signed off, so its record is locked/);
+});
 await check('packet download is the HTML packet', async () => {
   const r = await call('packet', {}, admin, report);
+  assert.equal(r.draft, false);
   assert.match(r.html, /I certify under penalty of law/);
   assert.match(r.html, /Every value against its limit/);
 });
@@ -222,11 +262,22 @@ await check('custom fields owned by this install carry the values', async () => 
 }));
 
 // ---- a second month from CSV rows ----
+let octReport;
 await check('add-report: October from rows opens its own report', async () => {
   const r = await call('add-report', { npdes: DEMO, rows: [{ limitId: lim.id, month: '2026-10', value: lim.limit * 0.5 }] });
   assert.equal(r.month, '2026-10');
   assert.equal(r.over, 0);
   assert.equal(r.created.length, 1);
+  octReport = r.created[0].key;
+});
+await check('set-cause from the October report for a September item refused', async () => {
+  const r = await call('set-cause', { cause: 'Treatment upset', note: 'Checked on site', issueKey: overs[0] }, admin, octReport);
+  assert.match(r.error, new RegExp(`${overs[0]} belongs to ${DEMO} Sep 2026, not to this monthly report \\(${DEMO} Oct 2026\\)`));
+});
+await check('October report with nothing over and no 24-hour report is ready', async () => {
+  const r = await call('issue-item', {}, admin, octReport);
+  assert.equal(r.ready, true);
+  assert.equal(r.investigations.length, 0);
 });
 
 console.log(`\n${results.length - failed} passed, ${failed} failed`);

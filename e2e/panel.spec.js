@@ -86,13 +86,13 @@ test('24-hour item: the record on file', async ({ page }) => {
 
 test('outfall item: months to flag, closest limit and next month’s ceiling', async ({ page }) => {
   await open(page, 'outfall');
-  await expect(page.getByText('1 month to flag').first()).toBeVisible();
+  await expect(page.getByText('1 month away').first()).toBeVisible();
   await expect(page.getByText('Closest limit')).toBeVisible();
   await expect(page.getByText(/To stay clear in Sep 2026, keep the .* monthly average at outfall 001 (at or below|below) [\d.]+ /)).toBeVisible();
 });
 
 test('glance: one line with a lozenge', async ({ page }) => {
   await open(page, 'outfall', 'outfall-glance');
-  await expect(page.locator('.glance .lozenge')).toHaveText('1 month to flag');
+  await expect(page.locator('.issue-glance .lozenge')).toHaveText('1 month away');
   await expect(page.getByText('closest limit Ammonia')).toBeVisible();
 });

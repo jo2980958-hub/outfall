@@ -37,7 +37,7 @@ function useAction() {
 /** The line under a button: what happened, in words. */
 function Outcome({ state, busyText }) {
   return (
-    <p class={`outcome${state.error ? ' outcome-error' : ''}`} role="status" aria-live="polite">
+    <p class={`issue-outcome${state.error ? ' issue-outcome-error' : ''}`} role="status" aria-live="polite">
       {state.busy ? busyText : state.error || state.done}
     </p>
   );
@@ -70,7 +70,7 @@ export function IssuePage({ context: ctx }) {
       </div>
     );
   }
-  if (!data) return compact ? <div class="glance" aria-busy="true"><span class="skeleton" style="height:16px;width:120px;display:block" /></div> : <Skeleton />;
+  if (!data) return compact ? <div class="issue-glance" aria-busy="true"><span class="skeleton" style="height:16px;width:120px;display:block" /></div> : <Skeleton />;
   const it = data.item;
   if (!it) {
     return compact ? null : (
@@ -90,7 +90,7 @@ function OutfallGlance({ item, status }) {
   if (!status || typeof status.monthsToFlag !== 'number') return null;
   const loz = statusLozenge(status.monthsToFlag);
   return (
-    <div class="glance">
+    <div class="issue-glance">
       <span class={`lozenge lozenge-${loz.tone}`}>{monthsPhrase(status.monthsToFlag)}</span>
       <span class="subtle">Outfall <span class="num">{item.outfall}</span>{status.driver ? <> · closest limit {status.driver}</> : null}</span>
     </div>
@@ -139,9 +139,9 @@ function OutfallPanel({ item, status }) {
         {loz && <span class={`lozenge lozenge-${loz.tone}`}>{loz.text}</span>}
       </div>
       {months !== null && months !== NO_DATA && (
-        <p class={`big tone-${loz.tone}`}>{monthsPhrase(months)}</p>
+        <p class={`issue-big issue-tone-${loz.tone}`}>{monthsPhrase(months)}</p>
       )}
-      <dl class="facts">
+      <dl class="issue-facts">
         {ceiling && (
           <>
             <dt>Closest limit</dt>
@@ -153,7 +153,7 @@ function OutfallPanel({ item, status }) {
       </dl>
       {ceiling && <Message tone={ceiling.kind === 'already' ? 'warning' : 'info'} title="Next month"><p>{ceiling.sentence}</p></Message>}
       {!permit && !error && <div class="skeleton" style="height:56px" aria-hidden="true" />}
-      {error && <p class="outcome outcome-error" role="alert">Could not load the permit: {error}</p>}
+      {error && <p class="issue-outcome issue-outcome-error" role="alert">Could not load the permit: {error}</p>}
     </div>
   );
 }
@@ -163,10 +163,10 @@ function OutfallPanel({ item, status }) {
 function Values({ values }) {
   if (!values?.length) return null;
   return (
-    <ul class="values">
+    <ul class="issue-values">
       {values.map((v) => (
         <li>
-          <span class="values-stat">{v.stat}</span>{' '}
+          <span class="issue-values-stat">{v.stat}</span>{' '}
           <b class="num">{formatValue(v.value)} {v.unit}</b>
           <span class="subtle"> against {SIGN[v.qualifier] || ''} <span class="num">{formatValue(v.limit)}</span>{v.pct !== null ? ` · ${v.pct}% over` : ''}</span>
         </li>
@@ -193,24 +193,24 @@ function CauseForm({ inv, causes, locked, fromReport, reload }) {
     });
   };
   if (locked) {
-    return inv.cause ? <p class="recorded">Cause: <b>{inv.cause}</b>. {inv.note}{inv.causeBy ? ` (${inv.causeBy})` : ''}</p> : <p class="subtle">No cause was recorded.</p>;
+    return inv.cause ? <p class="issue-recorded">Cause: <b>{inv.cause}</b>. {inv.note}{inv.causeBy ? ` (${inv.causeBy})` : ''}</p> : <p class="subtle">No cause was recorded.</p>;
   }
   return (
-    <form class="cause-form" onSubmit={save}>
-      <label class="field" for={`${id}-select`}>
+    <form class="issue-cause-form" onSubmit={save}>
+      <label class="issue-field" for={`${id}-select`}>
         <span>Cause</span>
         <select id={`${id}-select`} value={cause} disabled={state.busy} onChange={(e) => setCause(e.currentTarget.value)}>
           <option value="">Choose the cause…</option>
           {causes.map((c) => <option value={c}>{c}</option>)}
         </select>
       </label>
-      <label class="field field-wide" for={`${id}-note`}>
+      <label class="issue-field issue-field-wide" for={`${id}-note`}>
         <span>What happened (one line)</span>
         <input id={`${id}-note`} type="text" maxLength={500} value={note} disabled={state.busy} placeholder="e.g. Clarifier upset after storm flow on the 14th"
           onInput={(e) => setNote(e.currentTarget.value)} />
       </label>
-      <div class="form-end">
-        <button class="btn" type="submit" disabled={state.busy || !changed}>{state.busy ? 'Saving…' : 'Save cause'}</button>
+      <div class="issue-form-end">
+        <button class={`btn${fromReport ? '' : ' btn-primary'}`} type="submit" disabled={state.busy || !changed}>{state.busy ? 'Saving…' : 'Save cause'}</button>
         <Outcome state={state} busyText="Saving the cause…" />
       </div>
       {inv.cause && !changed && !state.done && <p class="subtlest">Recorded{inv.causeBy ? ` by ${inv.causeBy}` : ''}{inv.causeAt ? ` on ${inv.causeAt}` : ''}.</p>}
@@ -234,25 +234,25 @@ function RecordForm({ rec, today, locked, fromReport, reload }) {
     });
   };
   if (locked) {
-    return <p class="recorded">Phoned <b class="num">{rec.phonedOn || 'not recorded'}</b> · written report <b class="num">{rec.writtenOn || 'not recorded'}</b> · reference <b>{rec.reference || 'not recorded'}</b></p>;
+    return <p class="issue-recorded">Phoned <b class="num">{rec.phonedOn || 'not recorded'}</b> · written report <b class="num">{rec.writtenOn || 'not recorded'}</b> · reference <b>{rec.reference || 'not recorded'}</b></p>;
   }
   return (
-    <form class="record-form" onSubmit={save}>
-      <label class="field" for={`${id}-phoned`}>
+    <form class="issue-record-form" onSubmit={save}>
+      <label class="issue-field" for={`${id}-phoned`}>
         <span>Date the permitting authority was phoned</span>
         <input id={`${id}-phoned`} type="date" max={today} value={form.phonedOn} disabled={state.busy} onInput={set('phonedOn')} />
       </label>
-      <label class="field" for={`${id}-written`}>
+      <label class="issue-field" for={`${id}-written`}>
         <span>Date the written report went</span>
         <input id={`${id}-written`} type="date" max={today} value={form.writtenOn} disabled={state.busy} onInput={set('writtenOn')} />
       </label>
-      <label class="field field-wide" for={`${id}-ref`}>
+      <label class="issue-field issue-field-wide" for={`${id}-ref`}>
         <span>Reference</span>
         <input id={`${id}-ref`} type="text" maxLength={120} value={form.reference} disabled={state.busy} placeholder="Call log number, letter reference or the person you spoke to"
           onInput={set('reference')} />
       </label>
-      <div class="form-end">
-        <button class="btn" type="submit" disabled={state.busy || !changed}>{state.busy ? 'Saving…' : 'Save record'}</button>
+      <div class="issue-form-end">
+        <button class={`btn${fromReport ? '' : ' btn-primary'}`} type="submit" disabled={state.busy || !changed}>{state.busy ? 'Saving…' : 'Save record'}</button>
         <Outcome state={state} busyText="Saving the record…" />
       </div>
     </form>
@@ -340,15 +340,15 @@ function ReportPanel({ data, reload }) {
         </Message>
       ) : (
         <Message tone="warning" title={`${blockers.length} ${blockers.length === 1 ? 'thing blocks' : 'things block'} sign-off`}>
-          <ul class="blockers">{blockers.map((b) => <li>{b.replace(/ \(40 CFR 122\.41\(l\)\(6\)\)$/, '')}</li>)}</ul>
+          <ul class="issue-blockers">{blockers.map((b) => <li>{b.replace(/ \(40 CFR 122\.41\(l\)\(6\)\)$/, '')}</li>)}</ul>
         </Message>
       )}
 
-      <section class="month-part" aria-labelledby="over-head">
+      <section class="issue-month-part" aria-labelledby="over-head">
         <h3 class="h-small" id="over-head">Values over a limit ({data.investigations.length})</h3>
         {data.investigations.length ? data.investigations.map((inv) => (
-          <article class="month-item">
-            <div class="month-item-head">
+          <article class="issue-month-item">
+            <div class="issue-month-item-head">
               <p><b>{inv.name || inv.summary}</b> · outfall <span class="num">{inv.outfall}</span> · <span class="subtle">{inv.key}</span></p>
               <span class={`lozenge lozenge-${inv.cause && inv.note ? 'success' : 'danger'}`}>{inv.cause && inv.note ? 'Cause recorded' : 'Needs a cause'}</span>
             </div>
@@ -358,14 +358,14 @@ function ReportPanel({ data, reload }) {
         )) : <p class="subtle">No value went over its limit this month.</p>}
       </section>
 
-      <section class="month-part" aria-labelledby="h24-head">
+      <section class="issue-month-part" aria-labelledby="h24-head">
         <h3 class="h-small" id="h24-head">24-hour reports on file ({data.reports24h.length})</h3>
         <p class="subtlest">Outfall checks that the 24-hour reports for the month are on file before the monthly report is signed.</p>
         {data.reports24h.length ? data.reports24h.map((r) => {
           const loz = recordLozenge(r);
           return (
-            <article class="month-item">
-              <div class="month-item-head">
+            <article class="issue-month-item">
+              <div class="issue-month-item-head">
                 <p><b>{r.name || r.summary}</b> maximum · outfall <span class="num">{r.outfall}</span> · <span class="subtle">{r.key}{r.done ? '' : ', open'}</span></p>
                 <span class={`lozenge lozenge-${loz.tone}`}>{loz.text}</span>
               </div>
