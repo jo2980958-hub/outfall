@@ -1,6 +1,6 @@
 # Outfall
 
-Outfall tells a wastewater plant how many bad months stand between it and EPA's flag. On five states it never saw, its reading matched EPA's own quarterly flags with Cohen's kappa 0.75, and it was already warning before 71% of EPA's new flags.
+Outfall shows which wastewater permits are one bad month from an EPA flag, and what next month's results must stay under to avoid it. Tested on five states it never saw, it caught 82% of the quarters EPA flagged (58% to 96% by state).
 
 ## Who it's for
 
@@ -9,27 +9,27 @@ Outfall tells a wastewater plant how many bad months stand between it and EPA's 
 - **Corporate environmental teams** who need to know which sites are one bad month away before the quarter closes.
 - **Operators and lab analysts** who add the month's results and raise the 24-hour report when a daily maximum breaks.
 
-About 46,000 facilities hold individual NPDES permits. EPA's flag (significant noncompliance, 40 CFR 123.45) is arithmetic: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. From 21 December 2026 EPA must publish these results online every quarter. A civil penalty can reach $68,445 per day per violation.
+About 46,000 facilities hold individual NPDES permits. EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. A civil penalty can reach $68,445 per day per violation.
 
 ## Quick start
 
-In Jira, open **Apps → Outfall**. On a new site the page loads EPA's records for 300 permits in about 15 seconds, the casebook permits first, so the first screen is usable in two or three.
+In Jira, open **Apps → Outfall**. On a new site the page loads EPA's records for 300 permits once, in about 15 to 30 seconds.
 
-1. **Strip.** Lancaster's wastewater plant at the end of September 2025: one more month far over the limit on chlorine and EPA flags it. Press **Play the months**. EPA flagged the plant for October–December 2025; Outfall had shown one month to go for the three months before.
-2. **Against EPA.** Agreement, precision, recall and warning lead time on seven states, five of them never seen while building.
-3. **Board.** Every permit, worst first.
-4. **Track in Jira.** On the strip, pick `PA0026239 · Univ Area Joint Auth Spring Creek STP`, open the 24-hour list and tick fecal coliform, then **Track in Jira**. Outfall creates the project, an outfall work item and the sign-off guard on the workflow.
-5. **Add the Sep 2026 report.** Months to EPA flag drops from 1 to 0. Outfall opens the monthly report to sign off, one investigation per pollutant over its limit, and a 24-hour report for the fecal coliform maximum.
-6. **Sign off.** Move the monthly report to Done: Jira refuses and names the open 24-hour report and the investigations with no cause. Record causes in the Outfall panel, close the 24-hour report, sign off. Outfall writes the certification packet to Confluence (when installed there) and keeps it downloadable from the panel.
+1. The first screen says how many permits are close to an EPA flag, worst first, with one permit open beside the list: where it stands, next month's ceiling, the last six months of every monthly limit, and its history against EPA's quarterly codes.
+2. **How accurate is this?** shows how Outfall's reading compared with EPA's own flags on seven states, five of them never seen while building.
+3. **Try it on a real plant** opens Spring Creek (PA0026239). **Track in Jira** creates a project, an outfall work item and the sign-off check on the workflow.
+4. **Add the Sep 2026 report**: months to EPA's count drops from 1 to 0, and Outfall opens the monthly report, an investigation per pollutant over its limit, and a 24-hour report on file for fecal coliform.
+5. Move the monthly report to Done: refused. In its Outfall panel give each investigation a cause and a note, fill the 24-hour record, close the 24-hour report, and sign off. Outfall writes the certification packet to Confluence (when installed there) and keeps it downloadable.
 
-JQL: `issue in outfallsNearFlag(1)`, or `monthsToFlag <= 1`. The Rovo agent **Outfall permit clerk** and the MCP server expose six read-only actions on the same engine; Jira Automation gets one action.
+JQL: `issue in outfallsNearFlag(1)`, or `monthsToFlag <= 1`. The Rovo agent **Outfall permit clerk** and the MCP server expose seven read-only actions on the same engine; Jira Automation gets one action.
 
 ### Developers
 
 ```
 npm install
-npm test              # node:test: engine, evaluation, every bundled permit, features (1,801 tests)
-npm run e2e           # Playwright + axe on every screen, 3 widths x 2 themes (Python harness starts the UI)
+npm test              # node:test: engine, evaluation, every bundled permit, features (1,868 tests)
+npm run e2e           # Playwright + axe on every screen, 4 widths x 2 themes, on a stand-in for Jira (Python harness)
+node devtools/live-check.mjs <dev web trigger URL> <admin id> <member id>   # every resolver and error path on a live site
 npm run ui:dev -- --mode mock   # the Custom UI outside Jira, on the bundled snapshot
 npm run ui:build && forge deploy
 ```
@@ -51,7 +51,7 @@ The app ships a snapshot of 300 permits (Ohio and Pennsylvania majors with at le
 
 - **Rules as data.** `rules/*.json` hold the CFR text Outfall applies (123.45 Appendix A, 122.41(l)(6), 122.22(d)), each with a SHA-256 that the tests check.
 - **One engine.** `engine/` (plain JavaScript, no I/O) computes, for every monthly-average limit, the six-month window and the bad months still needed to meet EPA's arithmetic. The strip, the board, the work-item fields, the JQL function, the sign-off guard, the packet, the Rovo and MCP actions and the evaluation all call it. In the browser it runs on the same permit rows the server stores.
-- **Parity.** The engine matches the Python reading written on day one (`data-pipeline/s1-multiyear.py`) on every permit-month and permit-quarter of Ohio and Pennsylvania, FY2023–FY2026 (`eval/results/parity.json`).
+- **Parity.** The engine matches the reference implementation (`data-pipeline/s1-multiyear.py`) on every permit-month and permit-quarter of Ohio and Pennsylvania, FY2023–FY2026 (`eval/results/parity.json`).
 - **Held-out test.** The protocol (`eval/PROTOCOL.md`) was committed before any held-out data was read. The five states are the 10th to 14th by FY2025 permit-quarters after Ohio and Pennsylvania: Missouri, Michigan, California, Illinois, Colorado. One run.
 
 | | Permit-quarters | Kappa | Precision | Recall | New EPA flags warned | Median lead | False warnings per 100 |
@@ -65,7 +65,7 @@ The app ships a snapshot of 300 permits (Ohio and Pennsylvania majors with at le
 | Ohio (built on) | 13,057 | 0.72 | 0.75 | 0.79 | 70% | 1 | 15.4 |
 | Pennsylvania (built on) | 15,664 | 0.76 | 0.76 | 0.84 | 63% | 2 | 12.1 |
 
-A warning means one bad month or less from the arithmetic at the end of the month before the quarter begins. A quarter that starts with a warning is 4.5 times as likely to be flagged by EPA as the average quarter. Where the two readings differ, `eval/MISSES.md` files every case under a cause fixed before the run. The largest: EPA keeps a flag on from the previous quarter (49% of the flags Outfall missed). `npm run eval -- --state MO` rebuilds any state's numbers from the public files listed with their hashes in `eval/MANIFEST.json`.
+A warning means one bad month or less from the count at the end of the month before the quarter begins. About one warning in three (32%) was followed by an EPA flag the next quarter, 4.5 times the base rate. Without Missouri, which has half the new flags, 53% of new flags were warned. Where the two readings differ, `eval/MISSES.md` files every case under a cause fixed before the run. The largest: EPA keeps a flag on from the previous quarter (49% of the flags Outfall missed). `npm run eval -- --state MO` rebuilds any state's numbers from the public files listed with their hashes in `eval/MANIFEST.json`.
 
 ## Licence
 
