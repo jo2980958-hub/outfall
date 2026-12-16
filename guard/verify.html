@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outfall audit chain check</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1f2529; background: #f6f8f9; }
+  h1 { font-size: 22px; } textarea { width: 100%; min-height: 220px; font: 12px ui-monospace, monospace; }
+  button { font: inherit; padding: 6px 14px; border: 1px solid #1f2529; background: #fff; cursor: pointer; }
+  .ok { color: #0e6e68; font-weight: 600; } .bad { color: #b42318; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Check an Outfall audit chain</h1>
+<p>Paste the audit trail downloaded from the Outfall panel (JSON). This page recomputes every row's SHA-256 from the row before it, in your browser, with nothing sent anywhere.</p>
+<textarea id="rows" aria-label="Audit trail JSON"></textarea>
+<p><button id="check">Check the chain</button></p>
+<p id="out" role="status"></p>
+<script>
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+document.getElementById('check').onclick = async () => {
+  const out = document.getElementById('out');
+  let rows;
+  try { rows = JSON.parse(document.getElementById('rows').value); } catch { out.className = 'bad'; out.textContent = 'That is not JSON.'; return; }
+  for (const r of rows) {
+    const h = await sha256(`${r.prev_hash}|${r.at_ms}|${r.kind}|${r.npdes}|${r.detail}`);
+    if (h !== r.hash) { out.className = 'bad'; out.textContent = `Row ${r.seq} (${r.kind}) does not match its hash: the record was changed after it was written.`; return; }
+  }
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i].prev_hash !== rows[i - 1].hash && Number(rows[i].seq) === Number(rows[i - 1].seq) + 1) { out.className = 'bad'; out.textContent = `Row ${rows[i].seq} does not point at row ${rows[i - 1].seq}.`; return; }
+  }
+  out.className = 'ok'; out.textContent = `All ${rows.length} rows check out.`;
+};
+</script>
+</body>
+</html>

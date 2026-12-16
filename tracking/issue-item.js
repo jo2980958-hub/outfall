@@ -3,7 +3,7 @@ import { getIssueProperty, setIssueProperty } from '../jira/jira-rest.js';
 import { ITEM_PROP, STATUS_PROP } from './sync-items.js';
 import { PACKET_PROP, buildPacket } from '../guard/on-signoff.js';
 import { packetHtml } from '../guard/packet.js';
-import { appendAudit } from '../guard/audit.js';
+import { appendAudit, auditFor } from '../guard/audit.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 
 export const CAUSES = [
@@ -42,4 +42,12 @@ export async function packetDownload(issueKey) {
   const d = await buildPacket(issueKey);
   if (!d) return null;
   return { filename: `${d.title.replace(/[^A-Za-z0-9]+/g, '-')}.html`, html: packetHtml(d) };
+}
+
+/** The permit's audit trail, for guard/verify.html. @param {string} issueKey */
+export async function auditDownload(issueKey) {
+  const item = await getIssueProperty(issueKey, ITEM_PROP);
+  if (!item) return null;
+  const rows = await auditFor(item.npdes);
+  return { filename: `outfall-audit-${item.npdes}.json`, json: JSON.stringify(rows, null, 1) };
 }

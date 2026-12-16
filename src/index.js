@@ -6,7 +6,7 @@ import { loadPermit, boardRows } from '../permits/store.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
 import { trackPermit, trackedRow } from '../tracking/track-permit.js';
 import { addReport, bundledReport, isMaximum } from '../reports/add-report.js';
-import { issueItem, setCause, packetDownload } from '../tracking/issue-item.js';
+import { issueItem, setCause, packetDownload, auditDownload } from '../tracking/issue-item.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 import { onIssueUpdated } from '../guard/on-signoff.js';
 import { outfallsNearFlag } from '../jira/jql-function.js';
@@ -45,6 +45,7 @@ resolver.define('add-report', ({ payload, context }) => addReport(npdesOf(payloa
 resolver.define('issue-item', ({ context }) => issueItem(context.extension.issue.key));
 resolver.define('set-cause', ({ payload, context }) => setCause(context.extension.issue.key, payload.cause, context.accountId));
 resolver.define('packet', ({ context }) => packetDownload(context.extension.issue.key));
+resolver.define('audit', ({ context }) => auditDownload(context.extension.issue.key));
 resolver.define('rule-book', () => ({ books: RULE_BOOKS, snapshot: SNAPSHOT }));
 
 export const handler = resolver.getDefinitions();

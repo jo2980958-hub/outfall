@@ -17,3 +17,4 @@ html[data-module='outfall-panel'] body, html[data-module='outfall-glance'] body 
 .issue .btn { justify-self: start; }
 .compact { padding: 8px 10px; }
 .compact .issue-big { font-size: var(--step-1); }
+.issue-actions { display: flex; flex-wrap: wrap; gap: 8px; }

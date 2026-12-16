@@ -70,6 +70,16 @@ export function IssuePage({ context: ctx }) {
 
   // monthly report
   const p = data.packet;
+  const save = (text, type, filename) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const downloadAudit = async () => {
+    const r = await call('audit');
+    if (r) save(r.json, 'application/json', r.filename);
+  };
   const download = async () => {
     const r = await call('packet');
     if (!r) return;
@@ -94,7 +104,10 @@ export function IssuePage({ context: ctx }) {
           <p>{String(data.guard?.errorMessage || '').replace(/^Outfall: sign-off refused\. /, '')}</p>
         </div>
       )}
-      <button class="btn" onClick={download}>Download the certification packet</button>
+      <div class="issue-actions">
+        <button class="btn" onClick={download}>Download the certification packet</button>
+        <button class="btn btn-quiet" onClick={downloadAudit}>Download the audit trail</button>
+      </div>
     </div>
   );
 }

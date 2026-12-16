@@ -45,6 +45,7 @@ const handlers = {
   'issue-item': () => MOCK_ITEMS[params.get('item') || 'report'],
   'set-cause': () => ({}),
   packet: () => ({ filename: 'packet.html', html: '<p>packet</p>' }),
+  audit: () => ({ filename: 'audit.json', json: '[]' }),
 };
 
 export async function invoke(name, payload = {}) {
