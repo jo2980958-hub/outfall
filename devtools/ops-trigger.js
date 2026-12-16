@@ -78,8 +78,8 @@ export const OPS = {
       try { await jira('DELETE', route`/rest/api/3/project/${t.project_key}?enableUndo=false`); deleted = t.project_key; } catch (e) { deleted = String(e).slice(0, 200); }
     }
     await sql.prepare('DELETE FROM tracked WHERE npdes = ?').bindParams(q.npdes).execute();
+    await sql.prepare('DELETE FROM report_24h WHERE issue_key IN (SELECT issue_key FROM month_item WHERE npdes = ?)').bindParams(q.npdes).execute();
     await sql.prepare('DELETE FROM month_item WHERE npdes = ?').bindParams(q.npdes).execute();
-    try { await sql.prepare('DELETE FROM report_24h WHERE npdes = ?').bindParams(q.npdes).execute(); } catch (e) { /* older schema */ }
     await sql.prepare("DELETE FROM dmr_value WHERE npdes = ? AND source = 'import'").bindParams(q.npdes).execute();
     const s = statusOf(await loadPermit(q.npdes), SNAPSHOT.through);
     await sql.prepare('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES (?,?,?,?,?,?,?,?,?)')
