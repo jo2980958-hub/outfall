@@ -211,8 +211,10 @@ function EpaLine({ model, strip, month }) {
 function Timeline({ model, month, onMonth }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => {
-    const el = ref.current?.querySelector('.tl-now');
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // scroll the timeline sideways only; scrollIntoView would also move the page
+    const box = ref.current;
+    const el = box?.querySelector('.tl-now');
+    if (box && el) box.scrollLeft = Math.max(0, el.offsetLeft - box.clientWidth / 2);
   }, [month]);
   const n = model.timeline.length;
   return (

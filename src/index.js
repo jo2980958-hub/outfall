@@ -39,9 +39,21 @@ define('tracked', async ({ payload }) => {
   const t = await trackedRow(npdesOf(payload));
   return t ? { projectKey: t.project_key, list24h: JSON.parse(t.list24h || '[]') } : null;
 });
-define('next-report', ({ payload }) => {
-  const rows = bundledReport(npdesOf(payload));
-  return rows ? { month: rows[0].month, values: rows.length } : null;
+define('next-report', async ({ payload }) => {
+  const npdes = npdesOf(payload);
+  const rows = bundledReport(npdes);
+  if (!rows) return null;
+  // which daily or instantaneous maxima broke in it (the 24-hour list suggestion)
+  const p = await loadPermit(npdes);
+  const byId = new Map((p ? p.limits : []).map((l) => [l.id, l]));
+  const maximaOver = [...new Set(rows.filter((r) => {
+    const l = byId.get(r.limitId);
+    if (!l || !isMaximum(l) || r.value === null || r.nodi) return false;
+    const L = r.limit ?? l.limit;
+    const q = r.qualifier || l.qualifier;
+    return (q === '>=' || q === '>') ? r.value < L : r.value > L;
+  }).map((r) => byId.get(r.limitId).parameter))];
+  return { month: rows[0].month, values: rows.length, maximaOver };
 });
 define('maximum-limits', async ({ payload }) => {
   const p = await loadPermit(npdesOf(payload));

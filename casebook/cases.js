@@ -9,7 +9,7 @@ export const CASES = [
     title: 'Lancaster’s wastewater plant: three months of warning',
     facts: [
       'In July 2025 chlorine at outfall 001 came in far over its monthly limit. From that month Outfall counted one bad month to EPA’s flag.',
-      'September brought a far-over month for suspended solids too, and October a second one: EPA’s arithmetic was met.',
+      'September brought a far-over month for suspended solids too, and October a second one: EPA’s six-month count was met.',
       'EPA flagged the plant for October–December 2025 (FY2026 Q1), three months after the count first reached one.',
     ],
     quarter: '20261',

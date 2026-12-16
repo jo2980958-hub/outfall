@@ -75,7 +75,7 @@ export function HomePage() {
           <Message
             title="Know which permits are one bad month from an EPA flag"
             actions={<>
-              <button class="btn btn-primary" onClick={walkthrough}>Try it on a real plant</button>
+              <button class="btn" onClick={walkthrough}>Try it on a real plant</button>
               <button class="btn btn-subtle" onClick={dismissWelcome}>Dismiss</button>
             </>}
           >

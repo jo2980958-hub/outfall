@@ -4,7 +4,14 @@
 import { kvs } from '@forge/kvs';
 import { graph } from '@forge/teamwork-graph';
 import { boardRows } from '../permits/store.js';
-import { titleCase, pollutantName, monthsPhrase, quarterLabel } from '../strip/words.js';
+import { titleCase, pollutantName, quarterLabel } from '../strip/words.js';
+
+/** Standalone wording for search results, where the app's context isn't on screen. @param {number} n */
+function graphPhrase(n) {
+  if (n === 0) return "EPA's six-month count met";
+  if (n >= 99) return 'no recent reports';
+  return `${n} bad month${n === 1 ? '' : 's'} from EPA's six-month count`;
+}
 import { monthLabel, monthIndex } from '../engine/calendar.js';
 
 const KEY = 'graph-connection';
@@ -12,14 +19,14 @@ const KEY = 'graph-connection';
 /** One graph object for one permit. Pure. */
 export function graphObject(r, now = new Date()) {
   const where = [r.city, r.state].filter(Boolean).join(', ');
-  const text = `${titleCase(r.name)} (${where}), NPDES permit ${r.npdes}: ${monthsPhrase(r.monthsToFlag).toLowerCase()} as of ${monthLabel(monthIndex(r.asOf))}`
+  const text = `${titleCase(r.name)} (${where}), NPDES permit ${r.npdes}: ${graphPhrase(r.monthsToFlag)} as of ${monthLabel(monthIndex(r.asOf))}`
     + `${r.driverName ? `, closest limit ${pollutantName(r.driverName)} at outfall ${r.driverOutfall}` : ''}. `
     + `EPA's latest quarterly code: ${r.epaLastFlag || 'none'}${r.epaLastQuarter ? ` (${quarterLabel(r.epaLastQuarter)})` : ''}.`;
   return {
     schemaVersion: '1.0',
     id: `outfall-${r.npdes}`,
     updateSequenceNumber: now.getTime(),
-    displayName: `${titleCase(r.name)} · ${monthsPhrase(r.monthsToFlag)}`,
+    displayName: `${titleCase(r.name)} · ${graphPhrase(r.monthsToFlag)}`,
     description: text,
     url: `https://echo.epa.gov/detailed-facility-report?fid=${r.npdes}`,
     createdAt: now.toISOString(),

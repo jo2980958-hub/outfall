@@ -1,5 +1,10 @@
 /* Permits: list and detail side by side on wide screens */
-.permits { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); min-height: calc(100vh - 57px); }
+.permits { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .permits { height: calc(100vh - 57px); min-height: 560px; }
+  .permits-list, .permits-detail { overflow-y: auto; }
+  .permit-rows { overflow: visible; }
+}
 .permits-list { border-right: 1px solid var(--o-border); padding: var(--o-space-300); display: flex; flex-direction: column; gap: var(--o-space-200); min-width: 0; }
 .permits-head { display: grid; gap: var(--o-space-100); }
 .permits-tools { display: flex; flex-wrap: wrap; gap: var(--o-space-100); }
@@ -12,7 +17,7 @@
 }
 .field-search { flex: 1 1 160px; }
 .field-search input { width: 100%; }
-.permit-rows { list-style: none; margin: 0 calc(-1 * var(--o-space-100)); padding: 0; display: grid; gap: 2px; overflow-y: auto; }
+.permit-rows { list-style: none; margin: 0 calc(-1 * var(--o-space-100)); padding: 0; display: grid; gap: 2px; }
 .permit-row {
   width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--o-space-150); align-items: start;
   padding: var(--o-space-100) var(--o-space-100); border: 0; border-radius: var(--o-radius); background: transparent; text-align: left; cursor: pointer;

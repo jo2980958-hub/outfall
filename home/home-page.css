@@ -3,7 +3,6 @@
 .home-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-100) var(--o-space-300);
   padding: var(--o-space-150) var(--o-space-300); border-bottom: 1px solid var(--o-border); background: var(--o-surface);
-  position: sticky; top: 0; z-index: 5;
 }
 .brand { display: flex; align-items: center; gap: var(--o-space-100); }
 .tabs { display: flex; gap: var(--o-space-050); }

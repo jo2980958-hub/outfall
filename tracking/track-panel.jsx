@@ -1,12 +1,23 @@
-// The Jira side of a permit on the strip: track it (with its 24-hour list), then add the next
-// month's report and see the work Outfall opened.
+// The Jira side of a permit: track it, then add each month's report and see the work Outfall opened.
 import { useEffect, useState } from 'preact/hooks';
+import './track-panel.css';
 import { call, context, openUrl } from '../ui/api.js';
+import { Message } from '../ui/icons.jsx';
 import { pollutantName, monthLabel } from '../strip/words.js';
 import { monthIndex, monthKey } from '../engine/calendar.js';
 import { blankSheet, parseReport } from '../reports/report-csv.js';
 
-const KIND_WORDS = { report: 'Monthly report to sign off', over: 'Over the limit', '24h': '24-hour report' };
+const KIND_WORDS = { report: 'Monthly report to sign off', over: 'Investigation: value over its limit', '24h': '24-hour report on file' };
+
+/**
+ * Pollutants whose daily or instantaneous maximum broke in the next report: the ones a permit
+ * that lists them for 24-hour reporting would have phoned in. Shown as a suggestion with its reason.
+ * @param {any[]} maxima
+ * @param {any} next
+ */
+function suggested(maxima, next) {
+  return next && next.maximaOver ? maxima.filter((m) => next.maximaOver.includes(m.parameter)).map((m) => m.parameter) : [];
+}
 
 /** @param {{ npdes: string, permit: any, onChanged: () => void }} props */
 export function TrackPanel({ npdes, permit, onChanged }) {
@@ -23,9 +34,13 @@ export function TrackPanel({ npdes, permit, onChanged }) {
     let live = true;
     setTracked(undefined); setResult(null); setError(''); setPick([]);
     context().then((c) => live && setSite(c.siteUrl || ''));
-    call('tracked', { npdes }).then((t) => live && setTracked(t));
-    call('next-report', { npdes }).then((n) => live && setNext(n));
-    call('maximum-limits', { npdes }).then((m) => live && setMaxima(m || []));
+    Promise.all([call('tracked', { npdes }), call('next-report', { npdes }), call('maximum-limits', { npdes })])
+      .then(([t, n, m]) => {
+        if (!live) return;
+        setTracked(t); setNext(n); setMaxima(m || []);
+        setPick(suggested(m || [], n));
+      })
+      .catch((e) => live && (setTracked(null), setError(String(e.message || e))));
     return () => { live = false; };
   }, [npdes]);
 
@@ -35,58 +50,74 @@ export function TrackPanel({ npdes, permit, onChanged }) {
     try { await fn(); } catch (e) { setError(String(e.message || e)); } finally { setBusy(''); }
   };
 
-  if (tracked === undefined) return null;
+  if (tracked === undefined) return <div class="skeleton" style={{ height: '72px' }} aria-hidden="true" />;
 
   if (!tracked) {
+    const why = suggested(maxima, next);
     return (
       <section class="track" aria-labelledby="track-title">
-        <h2 id="track-title">Track this permit in Jira</h2>
-        <p>Outfall creates a project for <span class="num">{npdes}</span>, one work item per outfall, and puts the sign-off guard on the project’s workflow.</p>
+        <div class="track-text">
+          <h2 id="track-title" class="h-medium">Track this permit in Jira</h2>
+          <p class="subtle">A project with a work item for each outfall. Each month’s report then opens an investigation for every pollutant over its limit, and the monthly sign-off waits until each has a cause.</p>
+        </div>
+        <div class="track-actions">
+          <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('track', async () => {
+            const r = await call('track', { npdes, list24h: pick });
+            setTracked({ projectKey: r.projectKey, list24h: pick });
+            onChanged();
+          })}>{busy === 'track' ? 'Creating the project…' : 'Track in Jira'}</button>
+        </div>
         {maxima.length > 0 && (
           <details class="track-more">
-          <summary>24-hour reporting list ({pick.length ? `${pick.length} chosen` : 'none chosen'})</summary>
-          <fieldset class="track-24h">
-            <legend>Tick the pollutants the permit lists for 24-hour reporting of a daily-maximum breach (from the permit’s conditions)</legend>
-            {maxima.map((m) => (
-              <label>
-                <input type="checkbox" checked={pick.includes(m.parameter)}
-                  onChange={(e) => setPick(e.currentTarget.checked ? [...pick, m.parameter] : pick.filter((p) => p !== m.parameter))} />
-                <span>{pollutantName(m.name)} <small>{String(m.statDesc || '').toLowerCase()}</small></span>
-              </label>
-            ))}
-          </fieldset>
+            <summary>24-hour reporting list ({pick.length ? `${pick.length} chosen` : 'none chosen'})</summary>
+            <p class="subtle">Tick the pollutants your permit lists for 24-hour reporting. When a month’s report shows one of them broke its daily maximum, Outfall asks for the 24-hour report to be on file before the month is signed off.</p>
+            {why.length > 0 && <p class="subtlest">Suggested: {why.map((c) => pollutantName(maxima.find((m) => m.parameter === c)?.name)).join(', ')}, because its daily maximum broke in {monthLabel(monthIndex(next.month))}.</p>}
+            <fieldset class="track-24h">
+              <legend class="visually-hidden">Pollutants listed for 24-hour reporting</legend>
+              {maxima.map((m) => (
+                <label>
+                  <input type="checkbox" checked={pick.includes(m.parameter)}
+                    onChange={(e) => setPick(e.currentTarget.checked ? [...pick, m.parameter] : pick.filter((x) => x !== m.parameter))} />
+                  <span>{pollutantName(m.name)} <span class="subtlest">{String(m.statDesc || '').toLowerCase().replace('mx', 'max')}</span></span>
+                </label>
+              ))}
+            </fieldset>
           </details>
         )}
-        <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('track', async () => {
-          const r = await call('track', { npdes, list24h: pick });
-          setTracked({ projectKey: r.projectKey, list24h: pick });
-          setResult({ tracked: r });
-          onChanged();
-        })}>{busy === 'track' ? 'Creating the project…' : 'Track in Jira'}</button>
-        {error && <p class="track-error" role="alert">{error}</p>}
+        {error && <div class="track-wide"><Message tone="danger" title="Couldn't track this permit">{error}</Message></div>}
       </section>
     );
   }
 
   return (
     <section class="track" aria-labelledby="track-title">
-      <h2 id="track-title">
-        Tracked in Jira as <button class="btn-link num" onClick={() => openUrl(`${site}/jira/core/projects/${tracked.projectKey}/board`)}>{tracked.projectKey}</button>
-      </h2>
+      <div class="track-text">
+        <h2 id="track-title" class="h-medium">In Jira as <button class="btn-link num" onClick={() => openUrl(`${site}/jira/core/projects/${tracked.projectKey}/board`)}>{tracked.projectKey}</button></h2>
+        {next && !result?.report && <p class="subtle">The {monthLabel(monthIndex(next.month))} report is ready to add: {next.values} values from EPA’s records.</p>}
+      </div>
       {next && !result?.report && (
-        <p>
-          EPA’s records for this permit run one month past the snapshot: the <b>{monthLabel(monthIndex(next.month))}</b> report ({next.values} values).
-          Add it as this month’s report.
-        </p>
+        <div class="track-actions">
+          <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('report', async () => {
+            const r = await call('add-report', { npdes });
+            setResult({ report: r });
+            onChanged();
+          })}>{busy === 'report' ? 'Adding the report…' : `Add the ${monthLabel(monthIndex(next.month))} report`}</button>
+        </div>
       )}
-      {next && !result?.report && (
-        <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('report', async () => {
-          const r = await call('add-report', { npdes });
-          setResult({ report: r });
-          onChanged();
-        })}>{busy === 'report' ? 'Adding the report…' : `Add the ${monthLabel(monthIndex(next.month))} report`}</button>
+      {result?.report && (
+        <div class="track-wide">
+          <Message tone="success" title={`${monthLabel(monthIndex(result.report.month))} added: months to EPA’s count went from ${result.report.before} to ${result.report.after}`}>
+            <p>{result.report.values} values, {result.report.over} over a limit across {result.report.investigations} {result.report.investigations === 1 ? 'pollutant' : 'pollutants'}. Outfall opened:</p>
+            <ul class="track-created">
+              {result.report.created.map((c) => (
+                <li><button class="btn-link num" onClick={() => browse(c.key)}>{c.key}</button> {KIND_WORDS[c.kind] || c.kind}</li>
+              ))}
+            </ul>
+            <p class="subtlest">Open the monthly report work item: its Outfall panel takes every cause on one screen.</p>
+          </Message>
+        </div>
       )}
-      <details class="track-more">
+      <details class="track-more track-wide">
         <summary>Add a month from the lab’s results (CSV)</summary>
         <CsvReport permit={permit} busy={busy} onRows={(rows) => run('csv', async () => {
           const r = await call('add-report', { npdes, rows });
@@ -94,25 +125,12 @@ export function TrackPanel({ npdes, permit, onChanged }) {
           onChanged();
         })} />
       </details>
-      {result?.report && (
-        <div class="track-result" role="status">
-          <p>
-            <b>{monthLabel(monthIndex(result.report.month))}</b> added: {result.report.values} values, {result.report.over} over a limit across {result.report.investigations} {result.report.investigations === 1 ? 'pollutant' : 'pollutants'}.
-            Months to EPA flag went from <b class="num">{result.report.before}</b> to <b class="num">{result.report.after}</b>.
-          </p>
-          <ul>
-            {result.report.created.map((c) => (
-              <li><button class="btn-link num" onClick={() => browse(c.key)}>{c.key}</button> {KIND_WORDS[c.kind] || c.kind}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {error && <p class="track-error" role="alert">{error}</p>}
+      {error && <div class="track-wide"><Message tone="danger" title="That didn't work">{error}</Message></div>}
     </section>
   );
 }
 
-/** Upload a filled sheet (or an ECHO-style export) for any month. */
+/** Upload a filled sheet (or an EPA-style export) for any month. */
 function CsvReport({ permit, busy, onRows }) {
   const [note, setNote] = useState('');
   const latest = permit ? permit.values.reduce((m, v) => Math.max(m, monthIndex(v[1])), 0) : 0;
@@ -132,7 +150,7 @@ function CsvReport({ permit, busy, onRows }) {
   if (!permit) return null;
   return (
     <div class="track-csv">
-      <p>Download the blank sheet for {monthLabel(latest + 1)}, fill in the values, and add it here. EPA’s own CSV columns work too.</p>
+      <p class="subtle">Download the blank sheet for {monthLabel(latest + 1)}, fill in the values, and add it here. EPA’s own CSV columns work too.</p>
       <div class="track-csv-row">
         <button class="btn" onClick={sheet}>Download the blank sheet</button>
         <label class="btn">
@@ -140,7 +158,7 @@ function CsvReport({ permit, busy, onRows }) {
           <input type="file" accept=".csv,text/csv" class="visually-hidden" disabled={Boolean(busy)} onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) read(f); }} />
         </label>
       </div>
-      {note && <p class="track-note" role="status">{note}</p>}
+      {note && <p class="subtlest" role="status">{note}</p>}
     </div>
   );
 }

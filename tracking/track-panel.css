@@ -1,0 +1,21 @@
+/* The Jira block on a permit */
+.track {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--o-space-150) var(--o-space-300); align-items: center;
+  padding: var(--o-space-200) var(--o-space-300); border: 1px solid var(--o-border); border-radius: var(--o-radius-large); background: var(--o-surface);
+}
+.track-text { display: grid; gap: var(--o-space-050); min-width: 0; }
+.track-text .subtle { max-width: 70ch; }
+.track-actions { display: flex; gap: var(--o-space-100); }
+.track-wide, .track-more { grid-column: 1 / -1; }
+.track-more summary { cursor: pointer; color: var(--o-link); font-weight: 500; min-height: 24px; }
+.track-more[open] { display: grid; gap: var(--o-space-100); }
+.track-24h { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--o-space-050) var(--o-space-200); }
+.track-24h label { display: flex; gap: var(--o-space-100); align-items: flex-start; min-height: 24px; }
+.track-24h input { flex: none; width: 16px; height: 16px; margin-top: 2px; accent-color: var(--o-brand); }
+.track-created { margin: var(--o-space-100) 0; padding-left: 18px; display: grid; gap: 2px; }
+.track-csv { display: grid; gap: var(--o-space-100); }
+.track-csv-row { display: flex; flex-wrap: wrap; gap: var(--o-space-100); }
+.track-csv label.btn:focus-within { outline: 2px solid var(--o-focus); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .track { grid-template-columns: 1fr; padding: var(--o-space-200); }
+}

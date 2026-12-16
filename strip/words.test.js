@@ -24,8 +24,8 @@ test('formatValue rounds by magnitude', () => {
 });
 test('monthsPhrase', () => {
   assert.equal(monthsPhrase(0), 'Six-month count met');
-  assert.equal(monthsPhrase(1), '1 month to flag');
-  assert.equal(monthsPhrase(2), '2 months to flag');
+  assert.equal(monthsPhrase(1), '1 month away');
+  assert.equal(monthsPhrase(2), '2 months away');
   assert.equal(monthsPhrase(99), 'No recent reports');
 });
 test('stripSentence tones', () => {

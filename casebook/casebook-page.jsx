@@ -12,7 +12,7 @@ import { NO_DATA } from '../engine/window.js';
 export function CasebookPage({ onOpen }) {
   return (
     <section class="casebook" aria-labelledby="cb-title">
-      <h1 id="cb-title">Three Ohio permits, read from EPA’s own records</h1>
+      <header class="cb-head"><h1 id="cb-title" class="h-xlarge">Three real permits, three lessons</h1><p class="subtle">Each one is from EPA’s own records and opens at the month that matters.</p></header>
       <ol class="cases">
         {CASES.map((c, i) => <Case c={c} n={i + 1} onOpen={onOpen} />)}
       </ol>
@@ -26,12 +26,12 @@ function Case({ c, n, onOpen }) {
   const at = monthIndex(c.open);
   return (
     <li class="case">
-      <p class="case-kind">Case {n} · {c.kind}</p>
-      <h2>{c.title}</h2>
-      {model && <p class="case-id">{titleCase(model.permit.name)} · <span class="num">{c.npdes}</span> · {quarterLabel(c.quarter)}</p>}
+      <p class="case-kind"><span class="lozenge lozenge-info">{c.kind}</span></p>
+      <h2 class="h-medium">{c.title}</h2>
+      {model && <p class="case-id subtlest">{titleCase(model.permit.name)} · <span class="num">{c.npdes}</span> · {quarterLabel(c.quarter)}</p>}
       <ul class="case-facts">{c.facts.map((f) => <li>{f}</li>)}</ul>
       {model && <MiniTimeline model={model} at={at} />}
-      <button class="btn btn-primary" onClick={() => onOpen(c.npdes, c.open)}>Open the strip at {monthLabel(at)}</button>
+      <button class="btn" onClick={() => onOpen(c.npdes, c.open)}>Open at {monthLabel(at)}</button>
     </li>
   );
 }
@@ -49,7 +49,7 @@ function MiniTimeline({ model, at }) {
           <span style={{ gridColumn: `${q.start - model.first + 1} / span 3` }} />
         ))}
       </div>
-      <div class="mini-ends num"><span>{monthLabel(model.first)}</span><span class="mini-key"><i class="k k-1" /> one month away <i class="k k-0" /> arithmetic met <i class="k k-epa" /> EPA flagged</span><span>{monthLabel(model.last)}</span></div>
+      <div class="mini-ends num"><span>{monthLabel(model.first)}</span><span class="mini-key"><i class="k k-1" /> one month away <i class="k k-0" /> count met <i class="k k-epa" /> EPA flagged</span><span>{monthLabel(model.last)}</span></div>
     </div>
   );
 }

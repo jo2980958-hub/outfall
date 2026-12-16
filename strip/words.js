@@ -63,7 +63,7 @@ export function formatValue(v) {
 export function monthsPhrase(n) {
   if (n === NO_DATA) return 'No recent reports';
   if (n === 0) return 'Six-month count met';
-  return n === 1 ? '1 month to flag' : `${n} months to flag`;
+  return n === 1 ? '1 month away' : `${n} months away`;
 }
 
 /**
