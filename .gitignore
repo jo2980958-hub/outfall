@@ -9,3 +9,7 @@ static/ui/
 e2e/out/
 eval/cache/
 data-pipeline/out/
+spikes/app/AGENTS.md
+spikes/app/README.md
+spikes/app/.eslintrc
+spikes/app/package-lock.json
