@@ -5,14 +5,6 @@
   padding: var(--o-space-150) var(--o-space-300); border-bottom: 1px solid var(--o-border); background: var(--o-surface);
 }
 .brand { display: flex; align-items: center; gap: var(--o-space-100); }
-.tabs { display: flex; gap: var(--o-space-050); }
-.tabs button {
-  height: 32px; padding: 0 var(--o-space-150); border: 0; border-radius: var(--o-radius); background: transparent;
-  color: var(--o-text-subtle); font-weight: 500; cursor: pointer; position: relative;
-}
-.tabs button:hover { background: var(--o-neutral-bg); color: var(--o-text); }
-.tabs button[aria-selected='true'] { color: var(--o-selected-text); }
-.tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -13px; height: 2px; background: var(--o-selected-text); border-radius: 1px; }
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--o-space-150); }
 .home-welcome { padding: var(--o-space-200) var(--o-space-300) 0; }
 .welcome { display: flex; align-items: center; gap: var(--o-space-150); padding: var(--o-space-100) var(--o-space-300); background: var(--o-info-bg); border-bottom: 1px solid var(--o-border); }
@@ -25,7 +17,6 @@
 .home-main { flex: 1; }
 @media (max-width: 760px) {
   .home-bar { padding: var(--o-space-100) var(--o-space-200); gap: var(--o-space-100) var(--o-space-150); }
-  .tabs button[aria-selected='true']::after { bottom: -9px; }
   .bar-end { margin-left: 0; width: 100%; justify-content: space-between; }
   .home-welcome { padding: var(--o-space-150) var(--o-space-200) 0; }
   .welcome { flex-wrap: wrap; padding: var(--o-space-100) var(--o-space-200); }

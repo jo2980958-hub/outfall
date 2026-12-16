@@ -32,8 +32,8 @@ export function accuracyFacts(c = card) {
   };
 }
 
-/** @param {{ onClose: () => void }} props */
-export function AccuracyDrawer({ onClose }) {
+/** @param {{ onClose: () => void, onExamples?: () => void }} props */
+export function AccuracyDrawer({ onClose, onExamples }) {
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => {
     const prev = document.activeElement;
@@ -54,61 +54,57 @@ export function AccuracyDrawer({ onClose }) {
           <button class="btn btn-subtle" onClick={onClose} aria-label="Close"><Icon name="close" size={20} /></button>
         </header>
         <div class="drawer-body">
-          <p>We checked Outfall against the flags EPA itself gave, on five states it was never tuned on: Missouri, Michigan, California, Illinois and Colorado, fiscal years 2023 to 2026. The test was written down before any of their data was read, then run once.</p>
-
-          <ul class="acc-facts">
-            <li><b class="num">{pct(p.recall)}</b> of the quarters EPA flagged, Outfall flagged too. By state: {pct(f.recall.lo.recall)} in {f.recall.lo.name} to {pct(f.recall.hi.recall)} in {f.recall.hi.name}.</li>
-            <li><b class="num">{pct(p.precision)}</b> of the quarters Outfall flagged, EPA flagged too. By state: {pct(f.precision.lo.precision)} to {pct(f.precision.hi.precision)}.</li>
-            <li>Before <b class="num">{pct(p.shareWarned)}</b> of EPA’s new flags ({int(p.warned)} of {int(p.newFlags)}), Outfall already showed one bad month or less to go. By state: {pct(f.warned.lo.shareWarned)} in {f.warned.lo.name} to {pct(f.warned.hi.shareWarned)} in {f.warned.hi.name}; {pct(f.warnedNoMo)} without Missouri, which has half the new flags.</li>
-            <li>A warning is not a verdict. About one warning in three (<span class="num">{pct(p.warningPrecision)}</span>) was followed by an EPA flag the next quarter. Of the {int(f.extraTotal)} quarters Outfall flagged and EPA didn’t, EPA flagged {int(f.extraNext)} the quarter after.</li>
-          </ul>
-
-          <figure class="acc-lead">
-            <figcaption class="h-small">How long the warning had been showing before EPA’s new flag</figcaption>
-            <div class="lead-bars">
-              {p.leadDist.map(([m, n]) => (
-                <div class="lead-row">
-                  <span class="lead-label">{m === 6 ? '6+ months' : m === 1 ? '1 month' : `${m} months`}</span>
-                  <span class="lead-track"><span class="lead-bar" style={{ width: `${(n / maxDist) * 100}%` }} /></span>
-                  <span class="lead-n num">{int(n)}</span>
-                </div>
-              ))}
-            </div>
-            <p class="subtlest">The lookback stops at six months. No warning before {int(p.newFlags - p.warned)} of the new flags.</p>
-          </figure>
-
-          <div class="score-wrap" tabIndex={0} role="region" aria-label="Every state, scored the same way">
-            <table class="score-table">
-              <caption class="h-small">Every state, scored the same way</caption>
-              <thead>
-                <tr>
-                  <th scope="col">State</th>
-                  <th scope="col" class="r">Quarters</th>
-                  <th scope="col" class="r"><abbr title="Cohen's kappa: agreement beyond chance, 0 to 1">Agreement</abbr></th>
-                  <th scope="col" class="r">EPA agreed</th>
-                  <th scope="col" class="r">Caught EPA’s</th>
-                  <th scope="col" class="r">Warned first</th>
-                </tr>
-              </thead>
-              <tbody>
-                {card.held.map((r) => <Row r={r} />)}
-                <Row r={{ ...p, name: 'Five states together' }} strong />
-                <tr class="sep"><th colspan={6} scope="rowgroup" class="subtlest">States the engine was built on</th></tr>
-                {card.dev.map((r) => <Row r={r} />)}
-              </tbody>
-            </table>
-          </div>
-          <p class="subtlest">Agreement is Cohen’s kappa: 0 is chance, 1 is perfect. Plain “% agree” isn’t used because EPA flags so few quarters that guessing “never” would already agree on most of them.</p>
+          <section class="acc-answer">
+            <p class="h-medium">Outfall warned ahead of {Math.round(p.shareWarned * 10)} in 10 new EPA flags, usually by a month.</p>
+            <p>About 1 warning in 3 is followed by a flag the next quarter: a warning means one bad month is left, so a good month usually avoids the flag. When EPA does flag a quarter, Outfall had flagged it too {pct(p.recall)} of the time.</p>
+            <p class="subtlest">Checked against EPA’s own quarterly flags for 32,334 permit-quarters in five states Outfall was never tuned on (Missouri, Michigan, California, Illinois, Colorado), fiscal 2023–2026.</p>
+          </section>
 
           <section>
-            <h3 class="h-medium">Why they differ</h3>
-            <p class="subtle">EPA flagged {int(missedTotal)} quarters Outfall didn’t. Each is filed under the first reason that fits, in an order fixed before the run:</p>
+            <h3 class="h-small">By state</h3>
+            <div class="score-wrap" tabIndex={0} role="region" aria-label="Results by state">
+              <table class="score-table">
+                <thead>
+                  <tr>
+                    <th scope="col">State</th>
+                    <th scope="col" class="r">Warned a month or more early</th>
+                    <th scope="col" class="r">Of EPA’s flags, Outfall caught</th>
+                    <th scope="col" class="r">Of Outfall’s flags, EPA agreed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {card.held.map((r) => <Row r={r} />)}
+                  <Row r={{ ...p, name: 'All five' }} strong />
+                </tbody>
+              </table>
+            </div>
+            <p class="subtlest">Without Missouri, which has half the new flags, {pct(f.warnedNoMo)} of new flags were warned.</p>
+          </section>
+
+          <details class="acc-more">
+            <summary>Details</summary>
+            <figure class="acc-lead">
+              <figcaption class="h-small">How long the warning had been showing before EPA’s new flag</figcaption>
+              <div class="lead-bars">
+                {p.leadDist.map(([m, n]) => (
+                  <div class="lead-row">
+                    <span class="lead-label">{m === 6 ? '6+ months' : m === 1 ? '1 month' : `${m} months`}</span>
+                    <span class="lead-track"><span class="lead-bar" style={{ width: `${(n / maxDist) * 100}%` }} /></span>
+                    <span class="lead-n num">{int(n)}</span>
+                  </div>
+                ))}
+              </div>
+            </figure>
+            <h3 class="h-small">When Outfall and EPA differ</h3>
+            <p class="subtle">EPA flagged {int(missedTotal)} quarters Outfall didn’t. The reasons:</p>
             <ul class="why">
               {MISSED.map(([k, title, why]) => <li><span class="num why-n">{int(card.missed[k] || 0)}</span><span><b>{title}.</b> {why}</span></li>)}
             </ul>
-          </section>
+            <p class="subtle">Of the {int(f.extraTotal)} quarters Outfall flagged and EPA didn’t, EPA flagged {int(f.extraNext)} the quarter after.</p>
+            <p class="subtlest">Every number rebuilds from EPA’s public files with <code>{card.command}</code>; the method is in the repository under eval/.</p>
+          </details>
 
-          <p class="subtlest">Rebuild any state’s numbers from EPA’s public files: <code>{card.command}</code>. The protocol and file hashes are in the repository under eval/.</p>
+          {onExamples && <button class="btn-link" onClick={onExamples}>See three worked examples from EPA’s records</button>}
         </div>
       </aside>
     </div>
@@ -119,11 +115,9 @@ function Row({ r, strong }) {
   return (
     <tr class={strong ? 'strong' : ''}>
       <th scope="row">{r.name}</th>
-      <td class="r num">{int(r.n)}</td>
-      <td class="r num">{r.kappa.toFixed(2)}</td>
-      <td class="r num">{pct(r.precision)}</td>
-      <td class="r num">{pct(r.recall)}</td>
       <td class="r num">{pct(r.shareWarned)}</td>
+      <td class="r num">{pct(r.recall)}</td>
+      <td class="r num">{pct(r.precision)}</td>
     </tr>
   );
 }

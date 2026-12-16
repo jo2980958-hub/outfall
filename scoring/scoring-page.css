@@ -31,3 +31,7 @@
 .why-n { text-align: right; font-weight: 653; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: var(--o-neutral-bg); padding: 1px 4px; border-radius: 3px; }
 @media (max-width: 760px) { .drawer-body, .drawer-head { padding: var(--o-space-200); } }
+.acc-answer { display: grid; gap: var(--o-space-100); padding: var(--o-space-200); border-radius: var(--o-radius-large); background: var(--o-river-subtle); }
+.acc-more { display: grid; gap: var(--o-space-150); }
+.acc-more summary { cursor: pointer; color: var(--o-link); font-weight: 500; }
+.acc-more[open] > * + * { margin-top: var(--o-space-150); }

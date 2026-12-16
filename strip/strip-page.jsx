@@ -99,6 +99,7 @@ export function StripPage({ npdes, startMonth, version = 0, onChanged = () => {}
         <div class="status-text">
           <p class="status-when"><span class={`lozenge lozenge-${lz.tone}`}>{lz.text}</span> <span class="subtlest">{atLatest ? 'Latest month on record:' : 'Showing'} {monthLabel(month)}</span></p>
           <h2 class="h-large status-says">{sentence.text}</h2>
+          <LastCeiling model={model} strip={s} month={month} />
           <Ceiling model={model} strip={s} month={month} />
           <EpaLine model={model} strip={s} month={month} />
         </div>
@@ -109,13 +110,18 @@ export function StripPage({ npdes, startMonth, version = 0, onChanged = () => {}
       <section class="six" aria-labelledby="six-title">
         <header class="six-head">
           <h2 id="six-title" class="h-medium">Last six months, every monthly limit</h2>
-          <p class="subtlest">Bars show each month’s result against its limit (solid line) and the far-over line (dashed). “EPA” marks a value EPA’s own records counted as over.</p>
+          <p class="six-legend subtlest">
+            <span><i class="lg-line lg-limit" /> limit that month</span>
+            <span><i class="lg-line lg-far" /> far over the limit</span>
+            <span><i class="lg-dot" /> EPA counted the value as over</span>
+            <span>n.d. not detected · – no result</span>
+          </p>
         </header>
         <div class="six-table" role="table" aria-label={`Monthly limits, six months to ${monthLabel(month)}`}>
           <div class="six-row six-row-head" role="row">
             <span role="columnheader" class="c-limit">Limit</span>
             {s.rows[0] && s.rows[0].cells.map((c) => <span role="columnheader" class="c-month">{monthLabel(c.month).slice(0, 3)}</span>)}
-            <span role="columnheader" class="c-count">To EPA’s count</span>
+            <span role="columnheader" class="c-count">Status</span>
           </div>
           {rows.map((r) => <LimitRow r={r} />)}
           {s.rows.length === 0 && <p class="subtle six-none">No monthly-limit results in these six months.</p>}
@@ -129,7 +135,7 @@ export function StripPage({ npdes, startMonth, version = 0, onChanged = () => {}
 
       <section class="history" aria-labelledby="history-title">
         <header class="history-head">
-          <h2 id="history-title" class="h-medium">History against EPA’s quarterly codes</h2>
+          <h2 id="history-title" class="h-medium">History</h2>
           <div class="history-controls" role="group" aria-label="Step through the months">
             <button class="btn btn-subtle" onClick={() => { setPlaying(false); setMonth(Math.max(model.first + 5, month - 1)); }} disabled={month <= model.first + 5} aria-label="Previous month">‹ Previous</button>
             <button class="btn" onClick={() => { if (month >= model.last) setMonth(model.first + 5); setPlaying(!playing); }} aria-pressed={playing}>
@@ -163,8 +169,7 @@ function LimitRow({ r }) {
       </span>
       {r.cells.map((c) => <span role="cell" class="c-month"><StripCell cell={c} limit={r.limit} farLine={r.farLine} /></span>)}
       <span role="cell" class="c-count">
-        <StaffGauge months={r.monthsToFlag} max={r.farLine === null ? 4 : 2} />
-        <span class={`count count-${Math.min(r.monthsToFlag, 2)}`}>{monthsPhrase(r.monthsToFlag)}</span>
+        <span class={`lozenge lozenge-${statusLozenge(r.monthsToFlag).tone}`}>{monthsPhrase(r.monthsToFlag)}</span>
       </span>
     </div>
   );
@@ -177,12 +182,61 @@ function Ceiling({ model, strip, month }) {
   const c = ceilingFor(model.series.get(r.limit.id), r.limit.group, month, r.limit.qualifier, (r.cells.filter((x) => x.reported).pop() || {}).limitThen ?? r.limit.limit);
   const unit = (r.cells.filter((x) => x.reported).pop() || {}).unit || r.limit.unit;
   const name = pollutantName(r.limit.name).toLowerCase().replace(/^e\. coli/, 'E. coli').replace(/^ph$/, 'pH');
-  if (c.kind === 'already') return <p class="ceiling">Next month can’t undo it: the six months already hold enough breaches. EPA decides on the flag when the quarter closes.</p>;
+  if (c.kind === 'already') return <p class="ceiling">Next month can’t change this: the six months EPA counts already hold enough breaches.</p>;
   if (c.kind === 'none') return null;
   return (
-    <p class="ceiling">
-      To stay clear in {monthLabel(c.next)}, keep the {name} monthly average at outfall {r.limit.outfall} {c.direction} <b class="num">{formatValue(c.bound)} {unit}</b>
-      {c.kind === 'far' ? ' (the far-over line).' : ' (the limit itself).'}
+    <div class="ceiling">
+      <p>
+        To keep the count from completing in {monthLabel(c.next)}, keep the {name} monthly average at outfall {r.limit.outfall} {c.direction} <b class="num">{formatValue(c.bound)} {unit}</b>
+        {c.kind === 'far' ? ' (the far-over line).' : ' (the limit).'}
+      </p>
+      <Tally bound={c.bound} direction={c.direction} unit={unit} />
+    </div>
+  );
+}
+
+/** Mid-month: from the samples so far, what the rest must average to stay on the right side. */
+function Tally({ bound, direction, unit }) {
+  const [samples, setSamples] = useState('');
+  const [planned, setPlanned] = useState('');
+  const vals = samples.split(/[\s,;]+/).map(Number).filter((x) => Number.isFinite(x) && samples.trim() !== '');
+  const n = Number(planned);
+  let out = '';
+  if (vals.length && n > vals.length) {
+    const need = (bound * n - vals.reduce((a, b) => a + b, 0)) / (n - vals.length);
+    if (direction === 'below') out = need <= 0 ? `Already over: even zeros can’t bring the average under ${formatValue(bound)} ${unit}.` : `The remaining ${n - vals.length} samples must average under ${formatValue(need)} ${unit}.`;
+    else out = `The remaining ${n - vals.length} samples must average above ${formatValue(need)} ${unit}.`;
+  } else if (vals.length && n && n <= vals.length) {
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    out = `This month’s average is ${formatValue(avg)} ${unit}: ${(direction === 'below' ? avg < bound : avg > bound) ? 'on the right side' : 'past'} the ${formatValue(bound)} ${unit} mark.`;
+  }
+  return (
+    <details class="tally">
+      <summary>Check this month’s samples so far</summary>
+      <div class="tally-fields">
+        <label class="field"><span class="subtlest">Results so far ({unit}, comma separated)</span><input value={samples} onInput={(e) => setSamples(e.currentTarget.value)} placeholder="e.g. 0.9, 1.6" /></label>
+        <label class="field"><span class="subtlest">Samples this month</span><input type="number" min="1" max="31" value={planned} onInput={(e) => setPlanned(e.currentTarget.value)} placeholder="e.g. 4" /></label>
+      </div>
+      {out && <p role="status">{out}</p>}
+    </details>
+  );
+}
+
+/** How the month on screen did against the ceiling the month before set. */
+function LastCeiling({ model, strip, month }) {
+  const r = strip.driver;
+  if (!r || month - 1 < model.first + 5) return null;
+  const prevCells = stripAt(model, month - 1).rows.find((x) => x.limit.id === r.limit.id);
+  if (!prevCells || prevCells.monthsToFlag !== 1) return null;
+  const lastPrev = prevCells.cells.filter((x) => x.reported).pop() || {};
+  const c = ceilingFor(model.series.get(r.limit.id), r.limit.group, month - 1, r.limit.qualifier, lastPrev.limitThen ?? r.limit.limit);
+  if (c.kind !== 'limit' && c.kind !== 'far') return null;
+  const now = r.cells[r.cells.length - 1];
+  if (!now || !now.reported) return null;
+  const held = c.direction === 'below' ? now.value < c.bound : now.value > c.bound;
+  return (
+    <p class={`last-ceiling ${held ? 'held' : 'broke'}`}>
+      {monthLabel(month)} came in at <b class="num">{formatValue(now.value)} {now.unit}</b> against a ceiling of <b class="num">{formatValue(c.bound)} {lastPrev.unit || now.unit}</b>{held ? ', so the count stayed open.' : ', completing the count.'}
     </p>
   );
 }
@@ -195,9 +249,10 @@ function EpaLine({ model, strip, month }) {
   const lead = next ? leadBefore(model, next.yq) : 0;
   const parts = [];
   if (q && q.epa) {
-    parts.push(<>EPA for {quarterPlain(yq)}: <b>{epaCodeWords(q.epa).replace(/^EPA:? ?/, '')}</b>.</>);
-    if (strip.monthsToFlag === 0 && !FLAGGED.has(q.epa)) parts.push(<> The count says a flag is due, but the flag is EPA’s decision, and here EPA did not flag the quarter.</>);
-    if (strip.monthsToFlag > 0 && FLAGGED.has(q.epa)) parts.push(<> EPA often keeps a flag on from an earlier quarter until the plant is back in compliance.</>);
+    if (FLAGGED.has(q.epa)) parts.push(<>EPA has flagged {quarterPlain(yq)}.</>);
+    else parts.push(<>EPA’s code for {quarterPlain(yq)}: {epaCodeWords(q.epa).replace(/^EPA:? ?/, '').replace(/^EPA /, '')}.</>);
+    if (strip.monthsToFlag === 0 && !FLAGGED.has(q.epa)) parts.push(<> The flag is EPA’s decision; here it did not flag the quarter.</>);
+    if (strip.monthsToFlag > 0 && FLAGGED.has(q.epa)) parts.push(<> EPA keeps a flag on until the plant is back in compliance; the count above is for the next six months.</>);
   } else if (q) {
     parts.push(<>EPA hasn’t published its code for {quarterPlain(yq)} yet.</>);
   }
@@ -236,13 +291,18 @@ function Timeline({ model, month, onMonth }) {
               ><span class="tl-bar" /></button>
             );
           })}
-          {model.quarters.map((q) => (
-            <span class={`tl-q${q.epaFlag ? ' tl-q-flag' : ''}`} style={{ gridColumn: `${q.start - model.first + 1} / span 3` }} title={`${quarterPlain(q.yq)}: ${epaCodeWords(q.epa)}`}>
-              {q.epaFlag ? 'EPA flag' : ''}
-            </span>
-          ))}
-          {model.timeline.filter((t) => t.month % 12 === 0).map((t) => (
-            <span class="tl-year subtlest" style={{ gridColumn: `${t.month - model.first + 1} / span 6` }}>{Math.floor(t.month / 12)}</span>
+          {model.quarters.map((q) => {
+            const start = Math.max(1, q.start - model.first + 1);
+            const span = Math.min(3, n - start + 1);
+            if (span < 1) return null;
+            return (
+              <span class={`tl-q${q.epaFlag ? ' tl-q-flag' : ''}`} style={{ gridColumn: `${start} / span ${span}` }} title={`${quarterPlain(q.yq)}: ${epaCodeWords(q.epa)}`}>
+                {q.epaFlag && span === 3 ? 'EPA' : ''}
+              </span>
+            );
+          })}
+          {model.timeline.filter((t) => t.month % 12 === 0 && n - (t.month - model.first) >= 4).map((t) => (
+            <span class="tl-year subtlest" style={{ gridColumn: `${t.month - model.first + 1} / span 4` }}>{Math.floor(t.month / 12)}</span>
           ))}
         </div>
       </div>
@@ -250,7 +310,7 @@ function Timeline({ model, month, onMonth }) {
         <span><i class="sw sw-0" /> Flag due</span>
         <span><i class="sw sw-1" /> 1 bad month away</span>
         <span><i class="sw sw-2" /> Clear</span>
-        <span><i class="sw sw-epa" /> Quarter EPA flagged</span>
+        <span><i class="sw sw-epa" /> EPA flagged that quarter</span>
       </figcaption>
     </figure>
   );
