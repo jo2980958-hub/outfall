@@ -7,6 +7,7 @@ for (const w of [320, 375, 768, 900, 1024, 1280, 1440]) {
   test(`no overlap between list and permit at ${w}px`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: 900 });
     await page.goto('/?module=outfall-home');
+    await page.getByRole('radio', { name: /^All/ }).click();
     await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close');
     const list = await page.locator('.permits-list').boundingBox();
     const detail = await page.locator('.permits-detail').boundingBox();

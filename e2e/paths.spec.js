@@ -4,30 +4,43 @@ import { test, expect } from '@playwright/test';
 
 async function openExamples(page) {
   await page.getByRole('button', { name: 'How accurate is this?' }).click();
-  await page.getByRole('button', { name: /See three worked examples/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /See three worked examples/ }).click();
 }
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/?module=outfall-home');
-  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close to an EPA flag');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('Your permits');
 });
 
-test('first screen: close permits grouped, one bad month away first, its ceiling on screen', async ({ page }) => {
+async function allPermits(page) {
+  await page.getByRole('radio', { name: /^All/ }).click();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close to an EPA flag');
+}
+
+test('first screen: your permits, with Spring Creek and its ceiling open beside them', async ({ page }) => {
+  await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
+  await expect(page.locator('.detail h1')).toHaveText('Univ Area Joint Auth Spring Creek STP');
+  await expect(page.locator('.hero-says')).toHaveText(/Keep September’s ammonia average below 1\.4 mg\/L to stay off EPA’s flag\./);
+});
+
+test('all permits: close permits grouped, one bad month away first, its ceiling on screen', async ({ page }) => {
+  await allPermits(page);
   const h = page.getByRole('heading', { level: 1 }).first();
   await expect(h).toHaveText(/^\d+ of 300 permits are close to an EPA flag$/);
   const groups = await page.locator('.group-title').allTextContents();
   expect(groups[0]).toMatch(/^One bad month away/);
-  expect(groups[1]).toMatch(/^Flag due/);
+  expect(groups[1]).toMatch(/^Already at EPA’s count/);
   await expect(page.locator('.permit-row').first().locator('.lozenge')).toHaveText('1 bad month away');
   await expect(page.locator('.permit-row').first().locator('.pr-hint')).toContainText(' under ');
-  await expect(page.getByText(/To keep the count from completing in Sep 2026/)).toBeVisible();
+  await expect(page.locator('.hero-says')).toContainText('to stay off EPA’s flag');
 });
 
 test('the list and the permit page name the same limit', async ({ page }) => {
+  await allPermits(page);
   const hint = await page.locator('.permit-row').first().locator('.pr-hint').textContent();
   const pollutant = hint.split(' under ')[0].toLowerCase();
-  await expect(page.locator('.status-says')).toContainText(new RegExp(pollutant, 'i'));
+  await expect(page.locator('.hero-says')).toContainText(new RegExp(pollutant, 'i'));
 });
 
 test('filters: all permits, one state, search, empty state', async ({ page }) => {
@@ -47,9 +60,10 @@ test('filters: all permits, one state, search, empty state', async ({ page }) =>
 });
 
 test('a permit row opens that permit', async ({ page }) => {
+  await allPermits(page);
   await page.locator('.permit-row', { hasText: 'Milford City WWTP' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Milford City WWTP');
-  await expect(page.getByText('Last six months, every monthly limit')).toBeVisible();
+  await expect(page.getByText('Every monthly limit, last six months')).toBeVisible();
 });
 
 test('limits print in the unit of the values (no load limit over concentrations)', async ({ page }) => {
@@ -64,7 +78,7 @@ test('limits print in the unit of the values (no load limit over concentrations)
 test('one month away shows the monthly ceiling', async ({ page }) => {
   await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
-  await expect(page.getByText(/To keep the count from completing in Oct 2025, keep the .* below/)).toBeVisible();
+  await expect(page.locator('.hero-says')).toHaveText(/Keep October’s .* average below .* to stay off EPA’s flag\./);
 });
 
 test('history: replay and step', async ({ page }) => {
@@ -100,8 +114,7 @@ test('examples open each permit at its month', async ({ page }) => {
 });
 
 test('walkthrough: try it on a real plant, track, add September', async ({ page }) => {
-  await page.getByRole('radio', { name: /^Your permits/ }).click();
-  await page.getByRole('button', { name: 'Try it on a real plant' }).click();
+    await page.getByRole('button', { name: 'Open Spring Creek' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Univ Area Joint Auth Spring Creek STP');
   await page.getByText(/24-hour reporting list/).click();
   await expect(page.getByText(/Suggested: Fecal coliform, because its daily maximum broke in Sep 2026/)).toBeVisible();
@@ -113,8 +126,7 @@ test('walkthrough: try it on a real plant, track, add September', async ({ page 
 });
 
 test('a filled CSV sheet adds a month', async ({ page }) => {
-  await page.getByRole('radio', { name: /^Your permits/ }).click();
-  await page.getByRole('button', { name: 'Try it on a real plant' }).click();
+    await page.getByRole('button', { name: 'Open Spring Creek' }).click();
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/In Jira as/)).toBeVisible();
   await page.getByText(/Add a month from the lab/).click();
@@ -129,16 +141,14 @@ test('a filled CSV sheet adds a month', async ({ page }) => {
 });
 
 test('first run: no tracked permits shows Find your permit; tracking one fills Your permits', async ({ page }) => {
-  await page.getByRole('radio', { name: /^Your permits/ }).click();
   await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
-  await page.getByRole('button', { name: 'Try it on a real plant' }).click();
+  await page.getByRole('button', { name: 'Open Spring Creek' }).click();
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/In Jira as/)).toBeVisible();
 });
 
 test('spring creek after September: the month is read against last month’s ceiling', async ({ page }) => {
-  await page.getByRole('radio', { name: /^Your permits/ }).click();
-  await page.getByRole('button', { name: 'Try it on a real plant' }).click();
+    await page.getByRole('button', { name: 'Open Spring Creek' }).click();
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await page.getByRole('button', { name: /Add the Sep 2026 report/ }).click();
   await expect(page.getByText(/Sep 2026 came in at .* against a ceiling of 1\.4 mg\/L, completing the count/)).toBeVisible();
@@ -153,6 +163,7 @@ test('in-month tally: what the rest of the samples must average', async ({ page 
 
 test('phone: the list, then one permit with a way back', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
+  await allPermits(page);
   await page.locator('.permit-row').nth(1).click();
   await expect(page.locator('.permits-list')).toBeHidden();
   await page.getByRole('button', { name: 'All permits' }).click();
