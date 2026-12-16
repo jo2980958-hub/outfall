@@ -26,7 +26,6 @@ html[data-module='outfall-glance'] body { background: var(--o-surface); }
 .issue-values { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .issue-values li { overflow-wrap: anywhere; }
 .issue-values-stat { color: var(--o-text-subtle); }
-.issue-values-stat::first-letter { text-transform: uppercase; }
 
 /* monthly report: one block per item */
 .issue-month-part { display: grid; gap: var(--o-space-100); }

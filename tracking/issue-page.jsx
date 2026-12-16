@@ -16,6 +16,14 @@ import { NO_DATA } from '../engine/window.js';
 const errorText = (e) => String((e && e.message) || e).replace(/^Error: /, '');
 const SIGN = { '<=': 'at most', '<': 'under', '>=': 'at least', '>': 'over' };
 
+/** ECHO's statistic abbreviations in words: "wkly avg" -> "Weekly average". @param {string} stat */
+export function statWords(stat) {
+  const s = String(stat || '').toLowerCase()
+    .replace(/\bwkly\b/, 'weekly').replace(/\bmo\b/, 'monthly').replace(/\bgeo\b/, 'geometric').replace(/\binst\b/, 'instantaneous')
+    .replace(/\bavg\b/, 'average').replace(/\b(mx|max)\b/, 'maximum').replace(/\bmn\b|\bmin\b/, 'minimum').replace(/\s+/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /**
  * One button's loading, success and error states.
  * @returns {[{ busy: boolean, done: string, error: string }, (fn: () => Promise<string | void>) => Promise<void>]}
@@ -114,9 +122,11 @@ export function outfallCeiling(permit, outfall) {
   const next = monthLabel(c.next);
   const unit = last?.unit || row.limit.unit;
   let sentence;
-  if (c.kind === 'limit' || c.kind === 'far') {
-    const edge = c.kind === 'limit' ? (c.direction === 'below' ? 'at or below' : 'at or above') : c.direction;
-    sentence = `To stay clear in ${next}, keep the ${name} monthly average at outfall ${outfall} ${edge} ${formatValue(c.bound)} ${unit}.`;
+  if (c.kind === 'limit') {
+    sentence = `To stay clear in ${next}, keep the ${name} monthly average at outfall ${outfall} ${c.direction === 'below' ? 'at or below' : 'at or above'} ${formatValue(c.bound)} ${unit}.`;
+  } else if (c.kind === 'far') {
+    sentence = `To stay clear in ${next}, keep the ${name} monthly average at outfall ${outfall} ${c.direction} ${formatValue(c.bound)} ${unit}. `
+      + `One more month that far past the ${formatValue(limit)} ${unit} limit completes EPA’s six-month count.`;
   } else if (c.kind === 'already') {
     sentence = `EPA’s six-month count on ${name} at outfall ${outfall} is already met; no ${next} result changes that.`;
   } else {
@@ -136,7 +146,7 @@ function OutfallPanel({ item, status }) {
     <div class="issue">
       <div class="issue-title">
         <h2 class="h-medium">Outfall <span class="num">{item.outfall}</span></h2>
-        {loz && <span class={`lozenge lozenge-${loz.tone}`}>{loz.text}</span>}
+        {months === NO_DATA && <span class={`lozenge lozenge-${loz.tone}`}>{loz.text}</span>}
       </div>
       {months !== null && months !== NO_DATA && (
         <p class={`issue-big issue-tone-${loz.tone}`}>{monthsPhrase(months)}</p>
@@ -166,9 +176,9 @@ function Values({ values }) {
     <ul class="issue-values">
       {values.map((v) => (
         <li>
-          <span class="issue-values-stat">{v.stat}</span>{' '}
+          <span class="issue-values-stat">{statWords(v.stat)}</span>{' '}
           <b class="num">{formatValue(v.value)} {v.unit}</b>
-          <span class="subtle"> against {SIGN[v.qualifier] || ''} <span class="num">{formatValue(v.limit)}</span>{v.pct !== null ? ` · ${v.pct}% over` : ''}</span>
+          <span class="subtle"> · limit {SIGN[v.qualifier] || ''} <span class="num">{formatValue(v.limit)}</span> {v.unit}{v.pct !== null ? ` · ${v.pct}% over` : ''}</span>
         </li>
       ))}
     </ul>
