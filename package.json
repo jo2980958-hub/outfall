@@ -1,0 +1,15 @@
+{
+  "name": "outfall",
+  "version": "1.0.0",
+  "description": "Months to EPA's flag for every permitted outfall, inside Jira.",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test",
+    "eval": "node eval/run-eval.js",
+    "leadtime": "node eval/run-eval.js --only lead",
+    "ui:build": "vite build --config ui/vite.config.js",
+    "ui:dev": "vite --config ui/vite.config.js"
+  }
+}
