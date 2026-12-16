@@ -16,7 +16,7 @@ export function RuleBookPage() {
       <p class="rb-lede">Every number Outfall shows comes from these rules applied to EPA’s own monthly records. The quotes are the regulation’s text; each carries the SHA-256 the build checks.</p>
       {data.books.map((b) => (
         <section class="rb-book">
-          <h2>{b.id} <small>version {b.version}{b.effective ? ` · in force since ${b.effective}` : ''}</small></h2>
+          <h2>{b.id} <small>text as of {b.version}</small></h2>
           {b.rules.map((r) => (
             <article class="rb-rule">
               <h3>{r.title}</h3>
@@ -46,7 +46,7 @@ export function RuleBookPage() {
           Source: {s.source}. Snapshot SHA-256 <span class="num">{s.sha256}</span>.
         </p>
         <p>Which permits: Ohio and Pennsylvania permits with at least one month over a monthly-average limit since October 2022; majors first, then in SHA-1 order of the permit id, 150 per state, plus the casebook permits. Outfall makes no calls outside Atlassian.</p>
-        <button class="btn" disabled={Boolean(reload)} onClick={async () => { setReload('Reloading…'); const p = await call('reload-seed'); setReload(`Reloading EPA records: ${p.done} of ${p.total}. The Outfall page shows progress.`); }}>
+        <button class="btn btn-primary" disabled={Boolean(reload)} onClick={async () => { setReload('Reloading…'); const p = await call('reload-seed'); setReload(`Reloading EPA records: ${p.done} of ${p.total}. The Outfall page shows progress.`); }}>
           Reload EPA records
         </button>
         {reload && <p role="status">{reload}</p>}

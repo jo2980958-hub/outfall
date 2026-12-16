@@ -56,14 +56,14 @@ export function AccuracyDrawer({ onClose }) {
         <div class="drawer-body">
           <p>We checked Outfall against the flags EPA itself gave, on five states it was never tuned on: Missouri, Michigan, California, Illinois and Colorado, fiscal years 2023 to 2026. The test was written down before any of their data was read, then run once.</p>
 
-          <ul class="facts">
+          <ul class="acc-facts">
             <li><b class="num">{pct(p.recall)}</b> of the quarters EPA flagged, Outfall flagged too. By state: {pct(f.recall.lo.recall)} in {f.recall.lo.name} to {pct(f.recall.hi.recall)} in {f.recall.hi.name}.</li>
             <li><b class="num">{pct(p.precision)}</b> of the quarters Outfall flagged, EPA flagged too. By state: {pct(f.precision.lo.precision)} to {pct(f.precision.hi.precision)}.</li>
             <li>Before <b class="num">{pct(p.shareWarned)}</b> of EPA’s new flags ({int(p.warned)} of {int(p.newFlags)}), Outfall already showed one bad month or less to go. By state: {pct(f.warned.lo.shareWarned)} in {f.warned.lo.name} to {pct(f.warned.hi.shareWarned)} in {f.warned.hi.name}; {pct(f.warnedNoMo)} without Missouri, which has half the new flags.</li>
             <li>A warning is not a verdict. About one warning in three (<span class="num">{pct(p.warningPrecision)}</span>) was followed by an EPA flag the next quarter. Of the {int(f.extraTotal)} quarters Outfall flagged and EPA didn’t, EPA flagged {int(f.extraNext)} the quarter after.</li>
           </ul>
 
-          <figure class="lead">
+          <figure class="acc-lead">
             <figcaption class="h-small">How long the warning had been showing before EPA’s new flag</figcaption>
             <div class="lead-bars">
               {p.leadDist.map(([m, n]) => (

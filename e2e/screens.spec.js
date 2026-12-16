@@ -4,10 +4,10 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 const SCREENS = [
-  { name: 'strip', query: 'module=outfall-home', ready: 'End of Sep 2025' },
-  { name: 'board', query: 'module=outfall-home', tab: 'Board', ready: 'permits are one bad month' },
-  { name: 'casebook', query: 'module=outfall-home', tab: 'Casebook', ready: 'Three Ohio permits' },
-  { name: 'against-epa', query: 'module=outfall-home', tab: 'Against EPA', ready: 'five states Outfall never saw' },
+  { name: 'permits', query: 'module=outfall-home', ready: 'permits are close to an EPA flag' },
+  { name: 'permit-detail', query: 'module=outfall-home', open: 'Milford City WWTP', ready: 'Last six months, every monthly limit' },
+  { name: 'examples', query: 'module=outfall-home', tab: 'Examples', ready: 'Three real permits' },
+  { name: 'accuracy', query: 'module=outfall-home', drawer: true, ready: 'five states it was never tuned on' },
   { name: 'seed-progress', query: 'module=outfall-home&seed=loading', ready: 'Loading EPA records' },
   { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'things block sign-off' },
   { name: 'panel-report-signed', query: 'module=outfall-panel&item=report-signed', ready: 'Signed off by Janet O' },
@@ -17,7 +17,7 @@ const SCREENS = [
   { name: 'glance', query: 'module=outfall-glance&item=outfall', ready: 'closest limit' },
   { name: 'rule-book', query: 'module=outfall-admin', ready: 'Outfall rule book' },
 ];
-const WIDTHS = [280, 768, 1440];
+const WIDTHS = [375, 768, 1280, 1440];
 const THEMES = ['light', 'dark'];
 
 for (const s of SCREENS) {
@@ -30,6 +30,8 @@ for (const s of SCREENS) {
         await page.setViewportSize({ width: w, height: 900 });
         await page.goto(`/?${s.query}&theme=${theme}`);
         if (s.tab) await page.getByRole('tab', { name: s.tab }).click();
+        if (s.open) await page.getByRole('button', { name: new RegExp(s.open) }).first().click();
+        if (s.drawer) await page.getByRole('button', { name: 'How accurate is this?' }).click();
         await expect(page.getByText(s.ready, { exact: false }).first()).toBeVisible();
         const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
         const summary = axe.violations.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target})`);
