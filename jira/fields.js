@@ -11,7 +11,9 @@ let fieldIds = null;
 async function ids() {
   if (fieldIds) return fieldIds;
   const all = await get(route`/rest/api/3/field`);
-  const find = (m) => all.find((f) => f.schema?.custom === extensionKey(m) || String(f.key || '').endsWith(`__${m}`))?.id || null;
+  // Only this installation's own fields: a second install of Outfall (another environment) on the
+  // same site owns fields with the same names, and writing to those answers 403.
+  const find = (m) => all.find((f) => f.schema?.custom === extensionKey(m))?.id || null;
   fieldIds = { months: find(FIELD_MONTHS), epa: find(FIELD_EPA) };
   return fieldIds;
 }
@@ -29,4 +31,10 @@ export async function writeFields(items) {
     await put(route`/rest/api/3/app/field/${u.fieldId}/value`, { updates: [{ issueIds: u.issueIds, value: u.value }] });
   }
   return f;
+}
+
+/** Which field ids this installation owns (for checks and the rule book). */
+export async function ownedFieldIds() {
+  fieldIds = null;
+  return ids();
 }

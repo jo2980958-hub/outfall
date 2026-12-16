@@ -7,8 +7,10 @@ import { invoke, view, realtime, router } from '@forge/bridge';
  * @param {object} [payload]
  * @returns {Promise<T>}
  */
-export function call(name, payload) {
-  return invoke(name, payload);
+export async function call(name, payload) {
+  const r = await invoke(name, payload);
+  if (r && typeof r === 'object' && !Array.isArray(r) && typeof r.error === 'string') throw new Error(r.error);
+  return r;
 }
 
 export async function context() {

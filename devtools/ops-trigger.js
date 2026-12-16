@@ -13,6 +13,9 @@ import { sql } from '@forge/sql';
 import { statusOf } from '../permits/status.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
 import * as clerk from '../clerk/clerk.js';
+import { hasPermissions } from '../jira/permissions.js';
+import { ownedFieldIds } from '../jira/fields.js';
+import { handler } from '../src/index.js';
 
 const json = (o, status = 200) => ({ statusCode: status, headers: { 'Content-Type': ['application/json'] }, body: JSON.stringify(o) });
 
@@ -35,6 +38,22 @@ export const OPS = {
   },
   clerk: (q, b) => clerk[q.fn](b),
   graph: () => syncGraph(),
+  users: async () => {
+    const all = await jira('GET', route`/rest/api/3/users/search?maxResults=50`);
+    const humans = all.filter((u) => u.accountType === 'atlassian' && u.active);
+    return Promise.all(humans.map(async (u) => ({ accountId: u.accountId, name: u.displayName, admin: await hasPermissions(u.accountId, { global: ['ADMINISTER'] }) })));
+  },
+  fields: async (q) => {
+    const ids = await ownedFieldIds();
+    const out = { ids };
+    if (q.key) {
+      const i = await jira('GET', route`/rest/api/3/issue/${q.key}?fields=${[ids.months, ids.epa].filter(Boolean).join(',')}`);
+      out.values = i.fields;
+    }
+    return out;
+  },
+  // call a UI resolver exactly as the page does: { call, payload, account, issueKey }
+  resolver: async (q, b) => handler({ call: { functionKey: b.call, payload: b.payload || {} }, context: { accountId: b.account, extension: b.issueKey ? { issue: { key: b.issueKey } } : {} } }),
   // reset a tracked permit for another demo run: project to trash, imported months removed
   purge: async (q) => {
     // permanently delete a project already in the trash (dev site only)

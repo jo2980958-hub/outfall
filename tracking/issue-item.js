@@ -5,6 +5,9 @@ import { PACKET_PROP, buildPacket } from '../guard/on-signoff.js';
 import { packetHtml } from '../guard/packet.js';
 import { appendAudit, auditFor } from '../guard/audit.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
+import { requireProject } from '../jira/permissions.js';
+import { get } from '../jira/jira-rest.js';
+import { route } from '@forge/api';
 
 export const CAUSES = [
   'Treatment upset',
@@ -28,9 +31,11 @@ export async function issueItem(issueKey) {
 
 /** @param {string} issueKey @param {string} cause @param {string} accountId */
 export async function setCause(issueKey, cause, accountId) {
-  if (!CAUSES.includes(cause)) throw new Error('Pick one of the listed causes');
+  if (!CAUSES.includes(cause)) throw new Error('Pick one of the listed causes.');
   const item = await getIssueProperty(issueKey, ITEM_PROP);
-  if (!item || item.kind !== 'over') throw new Error(`${issueKey} is not an over-the-limit item`);
+  if (!item || item.kind !== 'over') throw new Error(`${issueKey} is not an over-the-limit item.`);
+  const issue = await get(route`/rest/api/3/issue/${issueKey}?fields=project`);
+  await requireProject(accountId, issue.fields.project.id, ['EDIT_ISSUES'], 'record a cause');
   const next = { ...item, cause, causeBy: accountId, causeAt: new Date().toISOString() };
   await setIssueProperty(issueKey, ITEM_PROP, next);
   await appendAudit('cause', item.npdes, { key: issueKey, month: item.month, cause, by: accountId });

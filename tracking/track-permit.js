@@ -9,6 +9,7 @@ import { statusOf } from '../permits/status.js';
 import { titleCase, pollutantName, monthsPhrase } from '../strip/words.js';
 import { appendAudit } from '../guard/audit.js';
 import { syncOutfallItems } from './sync-items.js';
+import { requireJiraAdmin } from '../jira/permissions.js';
 
 const TEMPLATE = 'com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking';
 
@@ -31,7 +32,11 @@ export async function trackPermit(npdes, accountId, list24h = []) {
   const existing = await trackedRow(npdes);
   if (existing) return { projectKey: existing.project_key, already: true };
   const permit = await loadPermit(npdes);
-  if (!permit) throw new Error(`${npdes} is not in Outfall's records`);
+  if (!permit) throw new Error(`${npdes} is not in Outfall's records.`);
+  await requireJiraAdmin(accountId);
+  const codes = new Set(permit.limits.map((l) => l.parameter));
+  const bad = (Array.isArray(list24h) ? list24h : []).filter((c) => !codes.has(c));
+  if (!Array.isArray(list24h) || bad.length) throw new Error(`The 24-hour list names pollutants ${npdes} has no limit for (${bad.join(', ')}).`);
   const key = projectKeyFor(npdes);
   let project;
   try {

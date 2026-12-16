@@ -16,6 +16,9 @@ import { assessReport, worstPerMonth, isMaximum } from './assess.js';
 import { titleCase, pollutantName, formatValue } from '../strip/words.js';
 import { syncOutfallItems, ITEM_PROP } from '../tracking/sync-items.js';
 import { appendAudit } from '../guard/audit.js';
+import { search } from '../jira/jira-rest.js';
+import { requireProject } from '../jira/permissions.js';
+import { validateRows } from './validate-rows.js';
 
 export const BOARD_CHANNEL = 'outfall-board';
 
@@ -44,10 +47,24 @@ export function bundledReport(npdes) {
 export async function addReport(npdes, rows, accountId) {
   const permit = await loadPermit(npdes);
   if (!permit) throw new Error(`${npdes} is not in Outfall's records`);
-  const report = rows && rows.length ? rows : bundledReport(npdes);
-  if (!report || !report.length) throw new Error(`No report to add for ${npdes}`);
   const tracked = (await sql.prepare('SELECT * FROM tracked WHERE npdes = ?').bindParams(npdes).execute()).rows[0];
-  const list24h = tracked ? JSON.parse(tracked.list24h || '[]') : [];
+  if (!tracked) throw new Error(`Track ${npdes} in Jira before adding its reports.`);
+  await requireProject(accountId, tracked.project_id, ['CREATE_ISSUES'], 'add a report');
+  let report;
+  if (rows) {
+    const v = validateRows(rows, permit);
+    if (!v.ok) throw new Error(v.error);
+    report = v.rows;
+  } else {
+    report = bundledReport(npdes);
+  }
+  if (!report || !report.length) throw new Error(`No report to add for ${npdes}.`);
+  const month = report[0].month;
+  const existing = await search(`project = ${tracked.project_key} AND issue.property[${ITEM_PROP}].kind = "report" AND issue.property[${ITEM_PROP}].month = "${month}"`, ['summary']);
+  if (existing.length) {
+    throw new Error(`${monthLabel(monthIndex(month))} is already added for ${npdes} (${existing[0].key}). Outfall opens a month's work once; correct values on that report's items.`);
+  }
+  const list24h = JSON.parse(tracked.list24h || '[]');
   const assessed = assessReport(permit, report, list24h);
   const known = new Set(permit.limits.map((l) => l.id));
   const values = worstPerMonth(report, permit).filter((r) => known.has(r.limitId)).map((r) => [r.limitId, r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', 'import', npdes]);
@@ -59,12 +76,8 @@ export async function addReport(npdes, rows, accountId) {
   await sql.prepare('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES (?,?,?,?,?,?,?,?,?)')
     .bindParams(st.npdes, st.asOf, st.monthsToFlag, st.driverLimit, st.driverName, st.driverOutfall, st.epaLastFlag, st.epaLastQuarter, Date.now()).execute();
 
-  let created = [];
-  let outfalls = [];
-  if (tracked) {
-    outfalls = await syncOutfallItems(npdes, updated);
-    created = await openWork(tracked, updated, assessed, outfalls);
-  }
+  const outfalls = await syncOutfallItems(npdes, updated);
+  const created = await openWork(tracked, updated, assessed, outfalls);
   const audit = await appendAudit('import', npdes, { month: assessed.month, values: values.length, before: assessed.before, after: assessed.after, created: created.map((c) => c.key), by: accountId });
   try {
     await publishGlobal(BOARD_CHANNEL, JSON.stringify({ npdes, month: assessed.month, monthsToFlag: st.monthsToFlag, at: Date.now() }));
@@ -72,7 +85,7 @@ export async function addReport(npdes, rows, accountId) {
     console.log(`realtime publish failed: ${e}`);
   }
   return { npdes, month: assessed.month, values: values.length, before: assessed.before, after: assessed.after,
-    over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked ? tracked.project_key : null, audit: audit.hash };
+    over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked.project_key, audit: audit.hash };
 }
 
 async function openWork(tracked, permit, assessed, outfalls) {
