@@ -132,4 +132,20 @@ export function statusLozenge(n) {
   return { tone: 'success', text: 'Clear' };
 }
 
+/**
+ * Very small concentrations (mercury is limited in millionths of a mg/L) read in ng/L instead.
+ * @param {number} limit a representative value for the row (its limit)
+ * @param {string} unit
+ */
+export function displayScale(limit, unit) {
+  if (unit === 'mg/L' && Number.isFinite(limit) && Math.abs(limit) > 0 && Math.abs(limit) < 0.001) return { factor: 1e6, unit: 'ng/L' };
+  return { factor: 1, unit };
+}
+
+/** A value with its unit, in the display scale for that unit. @param {number | null} v @param {string} unit @param {number} [ref] */
+export function amount(v, unit, ref = v ?? 0) {
+  const sc = displayScale(ref, unit);
+  return `${formatValue(v === null || v === undefined ? null : v * sc.factor)} ${sc.unit}`;
+}
+
 export { monthLabel, quarterLabel };

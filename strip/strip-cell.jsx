@@ -6,8 +6,8 @@ const W = 72;
 const H = 88;
 const TOP = 2.2; // the scale tops out at 2.2 x the limit
 
-/** @param {{ cell: any, limit: any, farLine: number | null }} props */
-export function StripCell({ cell, limit, farLine }) {
+/** @param {{ cell: any, limit: any, farLine: number | null, scale?: { factor: number, unit: string } }} props */
+export function StripCell({ cell, limit, farLine, scale = { factor: 1, unit: '' } }) {
   const higherIsWorse = limit.qualifier !== '>=' && limit.qualifier !== '>';
   const L = cell.limitThen ?? limit.limit;
   const unit = cell.unit || limit.unit;
@@ -31,7 +31,7 @@ export function StripCell({ cell, limit, farLine }) {
         {ratio !== null && ratio > TOP && <path class="cell-clip" d={`M${W / 2 - 12} 7 l12 -6 l12 6`} />}
         {cell.epaOver && <circle class="cell-epa-dot" cx={W - 7} cy={7} r={4} />}
       </svg>
-      <span class="cell-value num">{cell.reported ? formatValue(cell.value) : cell.nodi ? nodiShort(cell.nodi) : '–'}</span>
+      <span class="cell-value num">{cell.reported ? formatValue(cell.value * scale.factor) : cell.nodi ? nodiShort(cell.nodi) : '–'}</span>
     </div>
   );
 }

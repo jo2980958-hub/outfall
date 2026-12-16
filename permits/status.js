@@ -4,6 +4,7 @@ import { buildSeries, permitStatus, NO_DATA } from '../engine/permit.js';
 import { monthIndex, monthKey } from '../engine/calendar.js';
 import { engineInputs } from './from-bundle.js';
 import { ceilingFor } from '../strip/ceiling.js';
+import { prepare, stripAt } from '../strip/strip-model.js';
 import { pollutantName } from '../strip/words.js';
 
 /** EPA quarterly codes that mean the effluent flag (significant noncompliance, effluent). */
@@ -17,7 +18,10 @@ export function statusOf(p, asOf) {
   const { limits, readings } = engineInputs(p);
   const series = buildSeries(limits, readings);
   const st = permitStatus(limits, series, monthIndex(asOf));
-  const driver = st.limits[0] ? limits.find((l) => l.id === st.limits[0].id) : undefined;
+  // the same limit the permit page leads with (strip ordering), so the list and the page agree
+  const view = stripAt(prepare(p), monthIndex(asOf));
+  const driver = view.rows[0] && view.rows[0].monthsToFlag === st.monthsToFlag ? view.rows[0].limit
+    : (st.limits[0] ? limits.find((l) => l.id === st.limits[0].id) : undefined);
   const quarters = (p.quarters || []).filter((q) => q[1] && q[1].trim());
   const last = quarters[quarters.length - 1];
   // next month's ceiling for the limit driving the count, in the unit of its latest value

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import './board-page.css';
 import { StripPage } from '../strip/strip-page.jsx';
-import { titleCase, statusLozenge, formatValue } from '../strip/words.js';
+import { titleCase, statusLozenge, amount } from '../strip/words.js';
 import { Icon } from '../ui/icons.jsx';
 
 export const WALKTHROUGH_NPDES = 'PA0026239';
@@ -11,7 +11,7 @@ export const WALKTHROUGH_NPDES = 'PA0026239';
 /** "Ammonia under 1.4 mg/L" for a row one bad month away. */
 export function ceilingShort(c) {
   if (!c || (c.kind !== 'limit' && c.kind !== 'far')) return '';
-  return `${c.pollutant} ${c.direction === 'below' ? 'under' : 'above'} ${formatValue(c.bound)} ${c.unit}`;
+  return `${c.pollutant} ${c.direction === 'below' ? 'under' : 'above'} ${amount(c.bound, c.unit)}`;
 }
 
 /**

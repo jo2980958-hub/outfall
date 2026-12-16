@@ -7,9 +7,8 @@ import { Icon, Message } from '../ui/icons.jsx';
 import { prepare, stripAt, nextEpaFlag, leadBefore } from './strip-model.js';
 import { ceilingFor } from './ceiling.js';
 import { StripCell } from './strip-cell.jsx';
-import { StaffGauge } from './staff-gauge.jsx';
 import { TrackPanel } from '../tracking/track-panel.jsx';
-import { titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterPlain, epaCodeWords, statusLozenge } from './words.js';
+import { titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterPlain, epaCodeWords, statusLozenge, amount, displayScale } from './words.js';
 import { monthIndex, fiscalQuarter } from '../engine/calendar.js';
 import { NO_DATA } from '../engine/window.js';
 
@@ -95,7 +94,6 @@ export function StripPage({ npdes, startMonth, version = 0, onChanged = () => {}
       </header>
 
       <section class={`status status-${sentence.tone}`} aria-live="polite">
-        <StaffGauge months={s.monthsToFlag} size="large" />
         <div class="status-text">
           <p class="status-when"><span class={`lozenge lozenge-${lz.tone}`}>{lz.text}</span> <span class="subtlest">{atLatest ? 'Latest month on record:' : 'Showing'} {monthLabel(month)}</span></p>
           <h2 class="h-large status-says">{sentence.text}</h2>
@@ -157,7 +155,8 @@ function limitText(r) {
   const L = last ? last.limitThen : r.limit.limit;
   const unit = last ? last.unit : r.limit.unit;
   const others = [...new Set(seen.map((c) => c.limitThen).filter((x) => x !== L))];
-  return `${BELOW[r.limit.qualifier] || ''} ${formatValue(L)} ${unit}${others.length ? ` (${others.map(formatValue).join(', ')} in other months)` : ''}`;
+  const sc = displayScale(L, unit);
+  return `${BELOW[r.limit.qualifier] || ''} ${amount(L, unit, L)}${others.length ? ` (${others.map((x) => formatValue(x * sc.factor)).join(', ')} in other months)` : ''}`;
 }
 
 function LimitRow({ r }) {
@@ -167,7 +166,7 @@ function LimitRow({ r }) {
         <span class="c-name">{pollutantName(r.limit.name)}</span>
         <span class="subtlest">Outfall {r.limit.outfall} · {limitText(r)} · monthly average</span>
       </span>
-      {r.cells.map((c) => <span role="cell" class="c-month"><StripCell cell={c} limit={r.limit} farLine={r.farLine} /></span>)}
+      {r.cells.map((c) => <span role="cell" class="c-month"><StripCell cell={c} limit={r.limit} farLine={r.farLine} scale={displayScale((r.cells.find((x) => x.reported) || {}).limitThen ?? r.limit.limit, (r.cells.find((x) => x.reported) || {}).unit || r.limit.unit)} /></span>)}
       <span role="cell" class="c-count">
         <span class={`lozenge lozenge-${statusLozenge(r.monthsToFlag).tone}`}>{monthsPhrase(r.monthsToFlag)}</span>
       </span>
@@ -187,10 +186,10 @@ function Ceiling({ model, strip, month }) {
   return (
     <div class="ceiling">
       <p>
-        To keep the count from completing in {monthLabel(c.next)}, keep the {name} monthly average at outfall {r.limit.outfall} {c.direction} <b class="num">{formatValue(c.bound)} {unit}</b>
+        To keep the count from completing in {monthLabel(c.next)}, keep the {name} monthly average at outfall {r.limit.outfall} {c.direction} <b class="num">{amount(c.bound, unit, c.bound)}</b>
         {c.kind === 'far' ? ' (the far-over line).' : ' (the limit).'}
       </p>
-      <Tally bound={c.bound} direction={c.direction} unit={unit} />
+      <Tally bound={c.bound * displayScale(c.bound, unit).factor} direction={c.direction} unit={displayScale(c.bound, unit).unit} />
     </div>
   );
 }
@@ -236,7 +235,7 @@ function LastCeiling({ model, strip, month }) {
   const held = c.direction === 'below' ? now.value < c.bound : now.value > c.bound;
   return (
     <p class={`last-ceiling ${held ? 'held' : 'broke'}`}>
-      {monthLabel(month)} came in at <b class="num">{formatValue(now.value)} {now.unit}</b> against a ceiling of <b class="num">{formatValue(c.bound)} {lastPrev.unit || now.unit}</b>{held ? ', so the count stayed open.' : ', completing the count.'}
+      {monthLabel(month)} came in at <b class="num">{amount(now.value, now.unit, c.bound)}</b> against a ceiling of <b class="num">{amount(c.bound, lastPrev.unit || now.unit, c.bound)}</b>{held ? ', so the count stayed open.' : ', completing the count.'}
     </p>
   );
 }

@@ -5,7 +5,7 @@
 
 /* the status: the one job of this screen */
 .status {
-  display: grid; grid-template-columns: auto 1fr; gap: var(--o-space-200); align-items: start;
+  display: grid; grid-template-columns: 1fr; gap: var(--o-space-200); align-items: start;
   padding: var(--o-space-200) var(--o-space-300); border-radius: var(--o-radius-large);
   background: var(--o-surface-raised); box-shadow: var(--o-shadow-raised); border-left: 4px solid var(--o-success);
 }
