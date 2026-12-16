@@ -1,20 +1,65 @@
-/* Outfall panel and glance on a work item */
-html[data-module='outfall-panel'] body, html[data-module='outfall-glance'] body { background-image: none; }
-.issue { padding: 12px 14px; display: grid; gap: 10px; }
-.issue p { margin: 0; }
-.issue-quiet { color: var(--ink-2); font-size: var(--step--1); }
-.issue-head { font-weight: 600; font-size: var(--step-1); }
-.issue-count { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
-.issue-big { font-size: var(--step-2); font-weight: 600; line-height: 1.1; }
-.tone-0 { color: var(--far); } .tone-1 { color: var(--limit); } .tone-2 { color: var(--within); }
-.tone-ok { color: var(--within); font-weight: 500; }
-.issue-cause { display: grid; gap: 4px; max-width: 360px; }
-.issue-cause span { font-size: var(--step--1); color: var(--ink-2); }
-.issue-cause select { min-height: 32px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-raised); padding: 0 8px; }
-/* the refusal slip: a torn-off bench-sheet slip, vermilion rule on the left */
-.slip { border: 1px solid var(--far); border-left: 6px solid var(--far); background: var(--far-wash); padding: 10px 12px; display: grid; gap: 4px; }
-.slip-title { font-weight: 600; color: var(--far); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--step--1); }
-.issue .btn { justify-self: start; }
-.compact { padding: 8px 10px; }
-.compact .issue-big { font-size: var(--step-1); }
-.issue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Outfall on a Jira work item: the panel and the one-line glance. Jira draws the frame; this
+   only lays out what is inside it, on the Atlassian tokens from ui/base.css. */
+html[data-module='outfall-panel'] body,
+html[data-module='outfall-glance'] body { background: var(--o-surface); }
+
+.issue { display: grid; gap: var(--o-space-200); padding: var(--o-space-100) var(--o-space-050) var(--o-space-200); max-width: 760px; }
+.issue-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-100); }
+.issue-title h2 { min-width: 0; overflow-wrap: anywhere; }
+
+.big { font-size: 20px; line-height: 24px; font-weight: 653; }
+.tone-danger { color: var(--o-danger); }
+.tone-warning { color: var(--o-warning); }
+.tone-success { color: var(--o-success); }
+.tone-default { color: var(--o-text-subtle); }
+
+/* outfall facts: label above value at phone width, side by side when there is room */
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--o-space-050) var(--o-space-200); margin: 0; }
+.facts dt { color: var(--o-text-subtle); }
+.facts dd { margin: 0; }
+@media (max-width: 420px) {
+  .facts { grid-template-columns: 1fr; gap: 0; }
+  .facts dd { margin-bottom: var(--o-space-100); }
+}
+
+/* the values that broke */
+.values { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.values li { overflow-wrap: anywhere; }
+.values-stat { color: var(--o-text-subtle); }
+.values-stat::first-letter { text-transform: uppercase; }
+
+/* monthly report: one block per item */
+.month-part { display: grid; gap: var(--o-space-100); }
+.month-item {
+  display: grid; gap: var(--o-space-100);
+  padding: var(--o-space-150) 0; border-top: 1px solid var(--o-border);
+}
+.month-item-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--o-space-100); }
+.blockers { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
+
+/* forms */
+.cause-form, .record-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--o-space-100) var(--o-space-150); align-items: end; }
+.field { display: grid; gap: var(--o-space-050); min-width: 0; }
+.field > span { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--o-text-subtle); }
+.field-wide { grid-column: 1 / -1; }
+.field select, .field input {
+  width: 100%; min-height: 36px; padding: 0 var(--o-space-100);
+  border: 2px solid var(--o-border); border-radius: var(--o-radius);
+  background: var(--o-surface-sunken); color: var(--o-text);
+}
+.field select:hover, .field input:hover { background: var(--o-surface-hovered); }
+.field select:focus, .field input:focus { border-color: var(--o-focus); background: var(--o-surface); outline: none; }
+.field input::placeholder { color: var(--o-text-subtlest); }
+.form-end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-150); }
+.recorded { overflow-wrap: anywhere; }
+
+/* what an action did */
+.outcome { min-height: 20px; color: var(--o-text-subtle); }
+.outcome:empty { min-height: 0; }
+.outcome-error { color: var(--o-danger); }
+
+.issue-actions { display: flex; flex-wrap: wrap; gap: var(--o-space-200); padding-top: var(--o-space-150); border-top: 1px solid var(--o-border); }
+.issue-actions > div { display: grid; gap: var(--o-space-050); justify-items: start; }
+
+/* glance: one line */
+.glance { display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-100); padding: var(--o-space-050) 0; }
