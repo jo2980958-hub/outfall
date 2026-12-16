@@ -25,6 +25,9 @@ import { fiscalQuarter } from './calendar.js';
  * @property {number} month       month index
  * @property {number | null} value standard units; null when nothing was reported
  * @property {string} [nodi]      no-data indicator; a coded value is never a breach
+ * @property {string} [qualifier] the limit in force for this report, when it differs from the
+ *                                LimitDef (seasonal or modified limits share one series)
+ * @property {number} [limit]     as above, the limit value in force for this report
  */
 
 /**
@@ -41,8 +44,10 @@ export function buildSeries(limits, readings) {
   for (const r of readings) {
     const l = byId.get(r.limitId);
     if (!l || r.value === null || r.value === undefined || r.nodi) continue;
-    if (!isQualifier(l.qualifier) || !Number.isFinite(l.limit)) continue;
-    addReading(/** @type {import('./window.js').Series} */ (out.get(l.id)), r.month, /** @type {any} */ (l.qualifier), l.limit, r.value);
+    const qualifier = r.qualifier ?? l.qualifier;
+    const limit = r.limit ?? l.limit;
+    if (!isQualifier(qualifier) || !Number.isFinite(limit)) continue;
+    addReading(/** @type {import('./window.js').Series} */ (out.get(l.id)), r.month, qualifier, limit, r.value);
   }
   return out;
 }
