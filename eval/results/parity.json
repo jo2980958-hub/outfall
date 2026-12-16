@@ -52,5 +52,140 @@
   "summary_fields_compared": 17,
   "summary_differences": [],
   "identical": true
+ },
+ "MO": {
+  "checked": "2026-12-16",
+  "fys": "2023-2026",
+  "dmr_rows": 1803520,
+  "permits": {
+   "oracle": 2915,
+   "js": 2915
+  },
+  "permit_months": {
+   "oracle": 100167,
+   "js": 100167
+  },
+  "permit_quarters": {
+   "oracle": 35287,
+   "js": 35287
+  },
+  "flagged_permit_quarters": {
+   "oracle": 4509,
+   "js": 4509
+  },
+  "lines_only_in_oracle": 0,
+  "lines_only_in_js": 0,
+  "examples": [],
+  "summary_fields_compared": 17,
+  "summary_differences": [],
+  "identical": true
+ },
+ "MI": {
+  "checked": "2026-12-16",
+  "fys": "2023-2026",
+  "dmr_rows": 1306482,
+  "permits": {
+   "oracle": 784,
+   "js": 784
+  },
+  "permit_months": {
+   "oracle": 32052,
+   "js": 32052
+  },
+  "permit_quarters": {
+   "oracle": 10979,
+   "js": 10979
+  },
+  "flagged_permit_quarters": {
+   "oracle": 439,
+   "js": 439
+  },
+  "lines_only_in_oracle": 0,
+  "lines_only_in_js": 0,
+  "examples": [],
+  "summary_fields_compared": 17,
+  "summary_differences": [],
+  "identical": true
+ },
+ "CA": {
+  "checked": "2026-12-16",
+  "fys": "2023-2026",
+  "dmr_rows": 1833840,
+  "permits": {
+   "oracle": 324,
+   "js": 324
+  },
+  "permit_months": {
+   "oracle": 13608,
+   "js": 13608
+  },
+  "permit_quarters": {
+   "oracle": 4574,
+   "js": 4574
+  },
+  "flagged_permit_quarters": {
+   "oracle": 362,
+   "js": 362
+  },
+  "lines_only_in_oracle": 0,
+  "lines_only_in_js": 0,
+  "examples": [],
+  "summary_fields_compared": 17,
+  "summary_differences": [],
+  "identical": true
+ },
+ "IL": {
+  "checked": "2026-12-16",
+  "fys": "2023-2026",
+  "dmr_rows": 2923102,
+  "permits": {
+   "oracle": 1703,
+   "js": 1703
+  },
+  "permit_months": {
+   "oracle": 74416,
+   "js": 74416
+  },
+  "permit_quarters": {
+   "oracle": 25822,
+   "js": 25822
+  },
+  "flagged_permit_quarters": {
+   "oracle": 1950,
+   "js": 1950
+  },
+  "lines_only_in_oracle": 0,
+  "lines_only_in_js": 0,
+  "examples": [],
+  "summary_fields_compared": 17,
+  "summary_differences": [],
+  "identical": true
+ },
+ "CO": {
+  "checked": "2026-12-16",
+  "fys": "2023-2026",
+  "dmr_rows": 3503738,
+  "permits": {
+   "oracle": 1645,
+   "js": 1645
+  },
+  "permit_months": {
+   "oracle": 42252,
+   "js": 42252
+  },
+  "permit_quarters": {
+   "oracle": 13147,
+   "js": 13147
+  },
+  "flagged_permit_quarters": {
+   "oracle": 1566,
+   "js": 1566
+  },
+  "lines_only_in_oracle": 0,
+  "lines_only_in_js": 0,
+  "examples": [],
+  "summary_fields_compared": 17,
+  "summary_differences": [],
+  "identical": true
  }
 }

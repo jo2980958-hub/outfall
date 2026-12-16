@@ -58,7 +58,7 @@ function deepDiff(a, b, path, diffs) {
 async function parity(state) {
   const fys = ['2023', '2024', '2025', '2026'];
   const { out, readings } = await evaluateState({
-    state, fys, raw: resolve(ROOT, 'data/raw'), qncrFile: DEV_QNCR[state], ref: resolve(ROOT, 'eval/ref'),
+    state, fys, raw: resolve(ROOT, 'data/raw'), qncrFile: DEV_QNCR[state] ?? resolve(ROOT, 'data/raw', state, `qncr_${state}.csv.gz`), ref: resolve(ROOT, 'eval/ref'),
   });
   const js = dumpLines(readings);
   await writeFile(resolve(CACHE, `js_${state}.tsv.gz`), gzipSync(`${js.join('\n')}\n`));
