@@ -84,11 +84,11 @@ test('one month away shows the monthly ceiling', async ({ page }) => {
 test('history: replay and step', async ({ page }) => {
   await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
-  await expect(page.getByText('Showing Sep 2025')).toBeVisible();
+  await expect(page.getByText('Showing: Sep 2025')).toBeVisible();
   await page.getByRole('button', { name: 'Next month' }).click();
-  await expect(page.getByText('Showing Oct 2025')).toBeVisible();
+  await expect(page.getByText('Showing: Oct 2025')).toBeVisible();
   await page.getByRole('button', { name: 'Previous month' }).click();
-  await expect(page.getByText('Showing Sep 2025')).toBeVisible();
+  await expect(page.getByText('Showing: Sep 2025')).toBeVisible();
   await page.getByRole('button', { name: /Replay history/ }).click();
   await expect(page.getByRole('button', { name: /Pause/ })).toBeVisible();
   await page.getByRole('button', { name: /Pause/ }).click();

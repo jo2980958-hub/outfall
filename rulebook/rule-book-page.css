@@ -1,20 +1,22 @@
-/* Rule book (Jira settings → Apps) */
-.rb { padding: var(--o-space-300); max-width: 960px; display: grid; gap: var(--o-space-300); }
+/* Outfall settings (admin page) */
+.rb { padding: var(--o-space-300); display: grid; gap: var(--o-space-300); max-width: 1200px; }
 .rb h1 { font-size: 24px; line-height: 28px; font-weight: 653; }
-.rb-lede { color: var(--o-text-subtle); max-width: 74ch; }
-.rb-book { display: grid; gap: var(--o-space-200); padding: var(--o-space-200) var(--o-space-300); border: 1px solid var(--o-border); border-radius: var(--o-radius-large); }
-.rb-book h2 { font-size: 16px; line-height: 20px; font-weight: 653; }
-.rb-book h2 small { font-weight: 400; color: var(--o-text-subtlest); font-size: 12px; margin-left: var(--o-space-100); }
-.rb-rule { display: grid; gap: var(--o-space-100); padding-bottom: var(--o-space-200); border-bottom: 1px solid var(--o-border); }
-.rb-rule:last-of-type { border-bottom: 0; }
-.rb-rule h3 { font-size: 14px; font-weight: 653; }
-.rb blockquote { margin: 0; padding: var(--o-space-100) var(--o-space-200); border-left: 2px solid var(--o-border-bold); background: var(--o-surface-sunken); border-radius: 0 var(--o-radius) var(--o-radius) 0; }
-.rb blockquote footer { margin-top: var(--o-space-050); font-size: 12px; color: var(--o-text-subtlest); }
+.rb-card { display: grid; gap: var(--o-space-200); padding: var(--o-space-300); border: 1px solid var(--o-border); border-radius: var(--o-radius-large); background: var(--o-surface); }
+.rb-data { grid-template-columns: minmax(0, 1fr) auto; align-items: start; border-top: 4px solid var(--o-river); }
+.rb-data > div:first-child { display: grid; gap: var(--o-space-100); }
+.rb-big { font-size: 18px; line-height: 26px; max-width: 60ch; }
+.rb-action { display: grid; gap: var(--o-space-100); justify-items: end; max-width: 260px; text-align: right; }
+.rb-wide { grid-column: 1 / -1; }
+.rb-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--o-space-200) var(--o-space-300); }
+.rb-rule { display: grid; gap: var(--o-space-050); align-content: start; padding-top: var(--o-space-150); border-top: 1px solid var(--o-border); }
+.rb-verify summary { cursor: pointer; color: var(--o-link); }
+.rb-quote { display: grid; gap: var(--o-space-050); padding-top: var(--o-space-150); border-top: 1px solid var(--o-border); }
+.rb blockquote { margin: 0; padding: var(--o-space-100) var(--o-space-200); border-left: 2px solid var(--o-border-bold); background: var(--o-surface-sunken); }
 .rb-hash { font-size: 11px; color: var(--o-text-subtlest); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.rb-source { font-size: 12px; color: var(--o-text-subtlest); }
-.rb-terms { display: grid; grid-template-columns: 120px 1fr; gap: var(--o-space-100) var(--o-space-200); margin: 0; }
-.rb-terms dt { font-weight: 653; }
-.rb-terms dd { margin: 0; color: var(--o-text-subtle); }
-.rb .btn { justify-self: start; }
 .rb p, .rb blockquote { overflow-wrap: anywhere; }
-@media (max-width: 760px) { .rb { padding: var(--o-space-200); } .rb-book { padding: var(--o-space-200); } .rb-terms { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .rb { padding: var(--o-space-200); }
+  .rb-card { padding: var(--o-space-200); }
+  .rb-data { grid-template-columns: 1fr; }
+  .rb-action { justify-items: start; text-align: left; }
+}

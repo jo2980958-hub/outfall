@@ -25,7 +25,7 @@ modules:
       resource: ui
       resolver:
         function: resolver
-      title: Outfall rule book
+      title: Outfall settings
   jira:customField:
     - key: months-to-flag-field
       name: Months to EPA flag

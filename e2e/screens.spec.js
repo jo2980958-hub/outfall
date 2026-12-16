@@ -16,7 +16,7 @@ const SCREENS = [
   { name: 'panel-over', query: 'module=outfall-panel&item=over', ready: 'times the limit' },
   { name: 'panel-24h', query: 'module=outfall-panel&item=24h', ready: 'Date the permitting authority was phoned' },
   { name: 'glance', query: 'module=outfall-glance&item=outfall', ready: '1 bad month away' },
-  { name: 'rule-book', query: 'module=outfall-admin', ready: 'Outfall rule book' },
+  { name: 'settings', query: 'module=outfall-admin', ready: 'Outfall settings' },
 ];
 const WIDTHS = [375, 768, 1280, 1440];
 const THEMES = ['light', 'dark'];

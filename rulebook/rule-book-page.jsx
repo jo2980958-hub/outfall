@@ -1,56 +1,98 @@
-// Admin page: the rules Outfall applies, each with its CFR text and hash, and where the data
-// comes from. The only screen where EPA's own terms are headings.
+// Outfall settings (Jira settings → Apps): where EPA's records stand, the one action (reload them),
+// and the rules Outfall applies in plain words. Citations and hashes sit behind "Verification details".
 import { useEffect, useState } from 'preact/hooks';
 import './rule-book-page.css';
 import { call } from '../ui/api.js';
+import { Message } from '../ui/icons.jsx';
+import { monthLabel } from '../strip/words.js';
+import { monthIndex } from '../engine/calendar.js';
+
+const PLAIN = {
+  'far-over': 'Two months far over a limit in six',
+  chronic: 'Four months over a limit in six',
+  'late-report': 'A monthly report more than 30 days late',
+  schedule: 'A compliance date missed by 90 days',
+  'public-reports': 'EPA publishes the results',
+  '24-hour': 'Report within 24 hours, in writing within 5 days',
+  '24-hour-list': 'What needs a 24-hour report',
+  certification: 'The signatory’s statement',
+};
+const USED = new Set(['far-over', 'chronic', '24-hour', '24-hour-list', 'certification']);
 
 export function RuleBookPage() {
   const [data, setData] = useState(/** @type {any} */ (null));
-  const [reload, setReload] = useState('');
-  useEffect(() => { call('rule-book').then(setData); }, []);
-  if (!data) return <div class="rb" aria-busy="true"><p>Loading the rule book…</p></div>;
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(/** @type {{ busy?: boolean, text?: string, tone?: string }} */ ({}));
+  const load = () => (call('settings').catch(() => call('rule-book'))).then(setData).catch((e) => setError(String(e.message || e)));
+  useEffect(() => { load(); }, []);
+
+  if (error) return <div class="rb"><Message tone="danger" title="Settings could not load">{error} Reload the page to try again.</Message></div>;
+  if (!data) {
+    return (
+      <div class="rb" aria-busy="true">
+        <h1>Outfall settings</h1>
+        <div class="skeleton" style={{ height: '120px' }} />
+        <div class="skeleton" style={{ height: '320px' }} />
+      </div>
+    );
+  }
   const s = data.snapshot;
+  const p = data.progress;
+  const loaded = !p || p.state === 'loaded';
+  const rules = data.books.flatMap((b) => b.rules.map((r) => ({ ...r, book: b })));
+  const doReload = async () => {
+    setReload({ busy: true });
+    try {
+      const r = await call('reload-seed');
+      setReload({ text: `Reloading EPA’s records: ${r.done} of ${r.total} parts so far. Permits and history refresh as they load.`, tone: 'info' });
+      setTimeout(load, 3000);
+    } catch (e) {
+      setReload({ text: String(e.message || e), tone: 'danger' });
+    }
+  };
+
   return (
     <div class="rb">
-      <h1>Outfall rule book</h1>
-      <p class="rb-lede">Every number Outfall shows comes from these rules applied to EPA’s own monthly records. The quotes are the regulation’s text; each carries the SHA-256 the build checks.</p>
-      {data.books.map((b) => (
-        <section class="rb-book">
-          <h2>{b.id} <small>text as of {b.version}{b.effective ? ` · ${b.effective}` : ''}</small></h2>
-          {b.rules.map((r) => (
-            <article class="rb-rule">
-              <h3>{r.title}</h3>
-              <p class="rb-plain">{r.plain}</p>
-              <blockquote><p>{r.quote}</p><footer>{r.citation}</footer></blockquote>
-              <p class="rb-hash num">sha256 {r.quoteSha256}</p>
-            </article>
+      <h1>Outfall settings</h1>
+
+      <section class="rb-card rb-data" aria-labelledby="data-title">
+        <div>
+          <h2 id="data-title" class="h-medium">EPA records</h2>
+          <p class="rb-big">{loaded ? <>Monthly reports through <b>{monthLabel(monthIndex(s.through))}</b> for {s.permits} permits in Ohio and Pennsylvania.</> : <>Loading: {p.done} of {p.total} parts.</>}</p>
+          <p class="subtle">{s.values.toLocaleString('en-US')} monthly results against {s.limits.toLocaleString('en-US')} permit limits, from EPA’s public ECHO files.{data.loadedMs ? ` Loaded on this site ${new Date(data.loadedMs).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}.` : ''} Outfall makes no calls outside Atlassian.</p>
+        </div>
+        <div class="rb-action">
+          <button class="btn btn-primary" disabled={reload.busy} onClick={doReload}>{reload.busy ? 'Starting…' : 'Reload EPA records'}</button>
+          <p class="subtlest">Only Jira administrators can reload. Tracked permits and their work items are kept.</p>
+        </div>
+        {reload.text && <div class="rb-wide"><Message tone={reload.tone === 'danger' ? 'danger' : 'info'}>{reload.text}</Message></div>}
+      </section>
+
+      <section class="rb-card" aria-labelledby="rules-title">
+        <h2 id="rules-title" class="h-medium">The rules Outfall applies</h2>
+        <ul class="rb-rules">
+          {rules.filter((r) => USED.has(r.id)).map((r) => (
+            <li class="rb-rule">
+              <h3 class="h-small">{PLAIN[r.id] || r.title}</h3>
+              <p>{r.plain}</p>
+              <p class="subtlest">{r.citation}</p>
+            </li>
           ))}
-          <p class="rb-source">{b.source}</p>
-        </section>
-      ))}
-      <section class="rb-book">
-        <h2>Terms</h2>
-        <dl class="rb-terms">
-          <dt>SNC</dt><dd>Significant noncompliance. On screen: “EPA’s flag”. Quarterly codes E and X.</dd>
-          <dt>TRC</dt><dd>Technical review criteria: 1.4 × the limit (Group I pollutants), 1.2 × (Group II). On screen: “far over the limit”.</dd>
-          <dt>DMR</dt><dd>Discharge monitoring report. On screen: “monthly report”.</dd>
-          <dt>QNCR / HLRNC</dt><dd>EPA’s quarterly noncompliance report and its code per permit-quarter.</dd>
-          <dt>E90</dt><dd>EPA’s violation code on a single value over its effluent limit. On screen: EPA’s key under each value.</dd>
-          <dt>NODI</dt><dd>No-data indicator on a value (for example B, not detected).</dd>
-        </dl>
+        </ul>
       </section>
-      <section class="rb-book">
-        <h2>Data</h2>
-        <p>
-          {s.permits} permits ({s.limits.toLocaleString('en-US')} limits, {s.values.toLocaleString('en-US')} monthly values) through {s.through}, fiscal years {s.fiscalYears.join(', ')}.
-          Source: {s.source}. Snapshot SHA-256 <span class="num">{s.sha256}</span>.
-        </p>
-        <p>Which permits: Ohio and Pennsylvania permits with at least one month over a monthly-average limit since October 2022; majors first, then in SHA-1 order of the permit id, 150 per state, plus the casebook permits. Outfall makes no calls outside Atlassian.</p>
-        <button class="btn btn-primary" disabled={Boolean(reload)} onClick={async () => { setReload('Reloading…'); const p = await call('reload-seed'); setReload(`Reloading EPA records: ${p.done} of ${p.total}. The Outfall page shows progress.`); }}>
-          Reload EPA records
-        </button>
-        {reload && <p role="status">{reload}</p>}
-      </section>
+
+      <details class="rb-card rb-verify">
+        <summary class="h-small">Verification details</summary>
+        <p class="subtle">The regulation’s text as stored in the app, each with the SHA-256 the build checks. Text as of {data.books[0].version}, from the eCFR.</p>
+        {rules.map((r) => (
+          <div class="rb-quote">
+            <p class="h-small">{r.citation}</p>
+            <blockquote><p>{r.quote}</p></blockquote>
+            <p class="rb-hash">{r.book.id} · {r.id} · sha256 {r.quoteSha256}</p>
+          </div>
+        ))}
+        <p class="subtle">Data: {s.source}. Snapshot sha256 {s.sha256}. Which permits: Ohio and Pennsylvania major permits with at least one month over a monthly-average limit since October 2022, in a fixed order, plus the worked examples.</p>
+      </details>
     </div>
   );
 }

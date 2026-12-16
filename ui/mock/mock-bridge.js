@@ -37,6 +37,8 @@ const handlers = {
   },
   track: ({ npdes }) => { tracked.set(npdes, `${npdes.slice(0, 2)}${npdes.slice(-5)}`); return { projectKey: tracked.get(npdes) }; },
   'rule-book': () => ({ books: RULE_BOOKS, snapshot: index }),
+  settings: () => ({ progress: handlers.progress(), loadedMs: Date.UTC(2026, 11, 16, 9, 0), snapshot: index, books: RULE_BOOKS }),
+  'reload-seed': () => ({ state: 'loading', done: 1, total: index.chunks }),
   prefs: () => ({}),
   'set-prefs': (p) => p,
   'add-report': ({ npdes, rows }) => {
