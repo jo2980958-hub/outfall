@@ -1,6 +1,6 @@
 /* One permit in detail */
 .detail { display: grid; gap: var(--o-space-300); max-width: 1120px; }
-.detail-head { display: flex; flex-wrap: wrap; gap: var(--o-space-150) var(--o-space-300); align-items: flex-end; justify-content: space-between; }
+.detail-head { display: grid; gap: var(--o-space-050); }
 .detail-head .subtle { margin-top: var(--o-space-050); }
 
 /* the status: the one job of this screen */
@@ -108,3 +108,31 @@
 .tally-fields { display: flex; flex-wrap: wrap; gap: var(--o-space-150); }
 .tally-fields .field { display: grid; gap: 2px; }
 .tally-fields input { width: 200px; }
+
+/* hero: one sentence, the signature six months, one action */
+.hero {
+  display: grid; gap: var(--o-space-200); padding: var(--o-space-300); border-radius: var(--o-radius-large);
+  background: var(--o-surface-raised); box-shadow: var(--o-shadow-raised); border-top: 4px solid var(--o-success);
+}
+.hero-limit { border-top-color: var(--o-warning-bold); }
+.hero-far { border-top-color: var(--o-danger-bold); }
+.hero-quiet { border-top-color: var(--o-border-bold); }
+.hero-when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-100); }
+.hero-says { font-size: 28px; line-height: 34px; font-weight: 653; letter-spacing: -0.01em; max-width: 34ch; text-wrap: balance; color: var(--o-text); }
+.hero-sub { max-width: 68ch; color: var(--o-text-subtle); font-size: 16px; line-height: 24px; }
+.driver { margin: 0; display: grid; gap: var(--o-space-100); }
+.driver-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 120px)); gap: var(--o-space-150); }
+.cell-big { padding: var(--o-space-100); background: var(--o-surface-sunken); border-radius: var(--o-radius); }
+.cell-big .cell-plot { width: 100%; max-width: 104px; height: auto; background: var(--o-surface); }
+.cell-big .cell-month { display: block; font-size: 12px; color: var(--o-text-subtle); }
+.cell-big .cell-value { font-size: 16px; line-height: 22px; font-weight: 653; }
+.hero .track { border: 0; padding: 0; background: transparent; border-top: 1px solid var(--o-border); padding-top: var(--o-space-200); border-radius: 0; }
+@media (max-width: 760px) {
+  .hero { padding: var(--o-space-200); }
+  .hero-says { font-size: 22px; line-height: 28px; }
+  .driver-cells { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .cell-big { padding: 4px; }
+  .cell-big .cell-value { font-size: 13px; }
+  .cell-big .cell-month { font-size: 11px; }
+}
+.cell-limit-text { font-size: 12px; line-height: 16px; color: var(--o-text-subtlest); }

@@ -28,13 +28,13 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
   const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
 
   // your permits when you have some; everything otherwise
-  const view = scope || (tracked.length ? 'mine' : 'all');
+  const view = scope || 'mine';
   const q = query.trim().toLowerCase();
   const base = view === 'mine' ? tracked : (rows || []);
   const shown = base.filter((r) => (state === 'all' || r.state === state) && (!q || `${r.name} ${r.city} ${r.npdes}`.toLowerCase().includes(q)));
   const groups = [
     { key: 'one', title: 'One bad month away', rows: shown.filter((r) => r.monthsToFlag === 1) },
-    { key: 'due', title: 'Flag due', note: 'The six months EPA counts already hold enough breaches.', rows: shown.filter((r) => r.monthsToFlag === 0) },
+    { key: 'due', title: 'Already at EPA’s count', note: 'The six months EPA counts already hold enough breaches for a flag.', rows: shown.filter((r) => r.monthsToFlag === 0) },
     { key: 'clear', title: 'Clear', rows: shown.filter((r) => r.monthsToFlag > 1) },
   ];
   const all = rows || [];
@@ -42,7 +42,8 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
 
   // default selection: the first permit one bad month away, so next month's ceiling is on screen
   const firstAway = groups[0].rows[0] || groups[1].rows[0] || shown[0];
-  const selected = focus?.npdes || firstAway?.npdes || '';
+  // with nothing tracked yet, the walkthrough plant fills the page instead of an empty pane
+  const selected = focus?.npdes || firstAway?.npdes || (rows ? WALKTHROUGH_NPDES : '');
   useEffect(() => {
     if (!focus) return;
     if (window.matchMedia('(max-width: 1023px)').matches) detailRef.current?.scrollIntoView({ block: 'start' });
@@ -65,7 +66,7 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
           ) : view === 'mine' ? (
             <>
               <h1 id="permits-title" class="h-xlarge">Your permits</h1>
-              <p class="subtle">{summary(tracked)}</p>
+              {tracked.length > 0 && <p class="subtle">{summary(tracked)}</p>}
             </>
           ) : (
             <>
@@ -99,10 +100,9 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
         {rows && view === 'mine' && tracked.length === 0 && (
           <div class="first-run">
             <h2 class="h-medium">Find your permit</h2>
-            <p class="subtle">Search above by plant name, town or NPDES permit ID, then track it in Jira. Or start with a real plant that is one bad month from EPA’s count.</p>
+            <p class="subtle">Search above by plant name, town or permit ID, then track it in Jira. Open on the right: Spring Creek in State College, Pennsylvania, a real plant one bad month from EPA’s count.</p>
             <div class="first-run-actions">
-              <button class="btn btn-primary" onClick={tryIt}>Try it on a real plant</button>
-              <button class="btn btn-subtle" onClick={() => setScope('all')}>Browse all {all.length}</button>
+              <button class="btn" onClick={() => setScope('all')}>Browse all {all.length} permits</button>
             </div>
             <button class="btn-link" onClick={onExamples}>See three worked examples</button>
           </div>
@@ -155,7 +155,7 @@ function summary(rows) {
   if (!rows.length) return 'You aren’t tracking a permit yet.';
   const parts = [];
   if (one) parts.push(`${one} one bad month away`);
-  if (due) parts.push(`${due} with a flag due`);
+  if (due) parts.push(`${due} already at EPA’s count`);
   return parts.length ? `${rows.length} tracked: ${parts.join(', ')}.` : `${rows.length} tracked, all clear.`;
 }
 

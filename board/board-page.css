@@ -20,7 +20,7 @@
 
 .permit-groups { display: grid; gap: var(--o-space-300); }
 .permit-group { display: grid; gap: var(--o-space-100); }
-.group-title { font-size: 12px; line-height: 16px; font-weight: 653; text-transform: uppercase; letter-spacing: 0.03em; color: var(--o-text-subtle); }
+.group-title { font-size: 14px; line-height: 20px; font-weight: 653; color: var(--o-text); }
 .group-note { margin-top: -4px; }
 .permit-group > .btn { justify-self: start; }
 .permit-rows { list-style: none; margin: 0 calc(-1 * var(--o-space-100)); padding: 0; display: grid; gap: 2px; }

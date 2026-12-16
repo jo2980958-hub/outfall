@@ -47,6 +47,12 @@ export function pollutantName(s) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+/** A pollutant name inside a sentence: "Ammonia" -> "ammonia", but "E. coli" and "BOD" stay. @param {string} name */
+export function inSentence(name) {
+  if (/^[A-Z][a-z]/.test(name) && !/^E\. coli/.test(name)) return name.charAt(0).toLowerCase() + name.slice(1);
+  return name;
+}
+
 /** @param {number | null} v */
 export function formatValue(v) {
   if (v === null || v === undefined || !Number.isFinite(v)) return '—';
@@ -62,7 +68,7 @@ export function formatValue(v) {
 /** @param {number} n months to flag */
 export function monthsPhrase(n) {
   if (n === NO_DATA) return 'No recent reports';
-  if (n === 0) return 'Flag due';
+  if (n === 0) return 'At EPA’s count';
   return n === 1 ? '1 bad month away' : `${n} bad months away`;
 }
 
@@ -71,7 +77,7 @@ export function monthsPhrase(n) {
  * @param {{ monthsToFlag: number, driver: any, month: number }} s
  */
 export function stripSentence(s) {
-  const what = s.driver ? pollutantName(s.driver.limit.name) : '';
+  const what = s.driver ? inSentence(pollutantName(s.driver.limit.name)) : '';
   const outfall = s.driver ? `outfall ${s.driver.limit.outfall}` : '';
   if (s.monthsToFlag === NO_DATA) return { tone: 'quiet', text: `No monthly reports in the six months to ${monthLabel(s.month)}.` };
   if (s.monthsToFlag === 0) {
@@ -126,7 +132,7 @@ export function quarterPlain(yq) {
 
 /** Status of a permit for list rows. @param {number} n */
 export function statusLozenge(n) {
-  if (n === 0) return { tone: 'danger', text: 'Flag due' };
+  if (n === 0) return { tone: 'danger', text: 'At EPA’s count' };
   if (n === 1) return { tone: 'warning', text: '1 bad month away' };
   if (n === NO_DATA) return { tone: 'default', text: 'No recent reports' };
   return { tone: 'success', text: 'Clear' };

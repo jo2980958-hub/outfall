@@ -57,8 +57,8 @@ export function TrackPanel({ npdes, permit, onChanged }) {
     return (
       <section class="track" aria-labelledby="track-title">
         <div class="track-text">
-          <h2 id="track-title" class="h-medium">Track this permit in Jira</h2>
-          <p class="subtle">A project with a work item for each outfall. Each month’s report then opens an investigation for every pollutant over its limit, and the monthly sign-off waits until each has a cause.</p>
+          <h2 id="track-title" class="h-small">Track this permit in Jira</h2>
+          <p class="subtle">Each month’s report opens an investigation for every pollutant over its limit, and the sign-off waits until each has a cause.</p>
         </div>
         <div class="track-actions">
           <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('track', async () => {
@@ -92,7 +92,7 @@ export function TrackPanel({ npdes, permit, onChanged }) {
   return (
     <section class="track" aria-labelledby="track-title">
       <div class="track-text">
-        <h2 id="track-title" class="h-medium">In Jira as <button class="btn-link num" onClick={() => openUrl(`${site}/jira/core/projects/${tracked.projectKey}/board`)}>{tracked.projectKey}</button></h2>
+        <h2 id="track-title" class="h-small">In Jira as <button class="btn-link num" onClick={() => openUrl(`${site}/jira/core/projects/${tracked.projectKey}/board`)}>{tracked.projectKey}</button></h2>
         {next && !result?.report && <p class="subtle">The {monthLabel(monthIndex(next.month))} report is ready to add: {next.values} values from EPA’s records.</p>}
       </div>
       {next && !result?.report && (

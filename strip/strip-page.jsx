@@ -84,30 +84,24 @@ export function StripPage({ npdes, startMonth, version = 0, onChanged = () => {}
   return (
     <article class="detail" aria-labelledby="detail-title">
       <header class="detail-head">
-        <div>
-          <h1 id="detail-title" class="h-xlarge">{titleCase(p.name)}</h1>
-          <p class="subtle">
-            {[p.city, p.state].filter(Boolean).join(', ')} · <span class="num">{p.npdes}</span> · {p.major ? 'major' : 'minor'} {p.facilityType === 'POTW' ? 'municipal plant' : 'industrial discharger'}
-            {p.water ? <> · discharges to {titleCase(p.water)}</> : null}
-          </p>
-        </div>
+        <h1 id="detail-title" class="h-xlarge">{titleCase(p.name)}</h1>
+        <p class="subtle">
+          {[p.city, p.state === 'OH' ? 'Ohio' : p.state === 'PA' ? 'Pennsylvania' : p.state].filter(Boolean).join(', ')}. Permit <span class="num">{p.npdes}</span>, {p.major ? 'major' : 'minor'} {p.facilityType === 'POTW' ? 'municipal plant' : 'industrial discharger'}{p.water ? <>, discharging to {titleCase(p.water)}</> : null}.
+        </p>
       </header>
 
-      <section class={`status status-${sentence.tone}`} aria-live="polite">
-        <div class="status-text">
-          <p class="status-when"><span class={`lozenge lozenge-${lz.tone}`}>{lz.text}</span> <span class="subtlest">{atLatest ? 'Latest month on record:' : 'Showing'} {monthLabel(month)}</span></p>
-          <h2 class="h-large status-says">{sentence.text}</h2>
-          <LastCeiling model={model} strip={s} month={month} />
-          <Ceiling model={model} strip={s} month={month} />
-          <EpaLine model={model} strip={s} month={month} />
-        </div>
+      <section class={`hero hero-${sentence.tone}`} aria-live="polite" aria-labelledby="hero-says">
+        <p class="hero-when"><span class={`lozenge lozenge-${lz.tone}`}>{lz.text}</span> <span class="subtlest">{atLatest ? 'Latest month on record' : 'Showing'}: {monthLabel(month)}</span></p>
+        <Headline model={model} strip={s} month={month} sentence={sentence} />
+        <LastCeiling model={model} strip={s} month={month} />
+        {s.driver && <DriverStrip r={s.driver} />}
+        <EpaLine model={model} strip={s} month={month} />
+        <TrackPanel npdes={p.npdes} permit={p} onChanged={onChanged} />
       </section>
-
-      <TrackPanel npdes={p.npdes} permit={p} onChanged={onChanged} />
 
       <section class="six" aria-labelledby="six-title">
         <header class="six-head">
-          <h2 id="six-title" class="h-medium">Last six months, every monthly limit</h2>
+          <h2 id="six-title" class="h-medium">Every monthly limit, last six months</h2>
           <p class="six-legend subtlest">
             <span><i class="lg-line lg-limit" /> limit that month</span>
             <span><i class="lg-line lg-far" /> far over the limit</span>
@@ -174,23 +168,47 @@ function LimitRow({ r }) {
   );
 }
 
-/** What next month must stay under, for the limit driving the count. */
-function Ceiling({ model, strip, month }) {
+/** The one sentence: next month's ceiling when one bad month is left, otherwise where the permit stands. */
+function Headline({ model, strip, month, sentence }) {
   const r = strip.driver;
-  if (!r || strip.monthsToFlag > 1) return null;
-  const c = ceilingFor(model.series.get(r.limit.id), r.limit.group, month, r.limit.qualifier, (r.cells.filter((x) => x.reported).pop() || {}).limitThen ?? r.limit.limit);
-  const unit = (r.cells.filter((x) => x.reported).pop() || {}).unit || r.limit.unit;
-  const name = pollutantName(r.limit.name).toLowerCase().replace(/^e\. coli/, 'E. coli').replace(/^ph$/, 'pH');
-  if (c.kind === 'already') return <p class="ceiling">Next month can’t change this: the six months EPA counts already hold enough breaches.</p>;
-  if (c.kind === 'none') return null;
+  const sub = <p class="hero-sub">{sentence.text}</p>;
+  if (!r || strip.monthsToFlag > 1) {
+    return <><h2 id="hero-says" class="hero-says">{strip.monthsToFlag === NO_DATA ? 'No monthly results in the last six months.' : 'No limit is close to EPA’s count.'}</h2>{strip.monthsToFlag !== NO_DATA && <p class="hero-sub">It would take {strip.monthsToFlag} bad months in a row to bring a flag.</p>}</>;
+  }
+  const last = r.cells.filter((x) => x.reported).pop() || {};
+  const c = ceilingFor(model.series.get(r.limit.id), r.limit.group, month, r.limit.qualifier, last.limitThen ?? r.limit.limit);
+  const unit = last.unit || r.limit.unit;
+  const name = pollutantName(r.limit.name).replace(/^E\. coli/, 'E. coli');
+  const lower = name.charAt(0).toLowerCase() + name.slice(1);
+  const monthName = (m) => ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m % 12];
+  if (c.kind === 'already' || strip.monthsToFlag === 0) {
+    return <><h2 id="hero-says" class="hero-says">This plant is at EPA’s count: a flag is due.</h2>{sub}<p class="hero-sub subtle">Next month can’t change this; the six months EPA counts already hold enough breaches.</p></>;
+  }
+  if (c.kind === 'none') return <><h2 id="hero-says" class="hero-says">One bad month from EPA’s count.</h2>{sub}</>;
   return (
-    <div class="ceiling">
-      <p>
-        To keep the count from completing in {monthLabel(c.next)}, keep the {name} monthly average at outfall {r.limit.outfall} {c.direction} <b class="num">{amount(c.bound, unit, c.bound)}</b>
-        {c.kind === 'far' ? ' (the far-over line).' : ' (the limit).'}
-      </p>
+    <>
+      <h2 id="hero-says" class="hero-says">
+        Keep {monthName(c.next)}’s {lower} average {c.direction} <span class="num">{amount(c.bound, unit, c.bound)}</span> to stay off EPA’s flag.
+      </h2>
+      <p class="hero-sub">{sentence.text} {c.kind === 'far' ? `The limit itself is ${amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}; ${amount(c.bound, unit, c.bound)} is the far-over line.` : ''}</p>
       <Tally bound={c.bound * displayScale(c.bound, unit).factor} direction={c.direction} unit={displayScale(c.bound, unit).unit} />
-    </div>
+    </>
+  );
+}
+
+/** The limit driving the count, its six months drawn large. */
+function DriverStrip({ r }) {
+  const first = r.cells.find((x) => x.reported) || {};
+  const scale = displayScale(first.limitThen ?? r.limit.limit, first.unit || r.limit.unit);
+  return (
+    <figure class="driver" aria-label={`${pollutantName(r.limit.name)} at outfall ${r.limit.outfall}, last six months`}>
+      <div class="driver-cells">
+        {r.cells.map((c) => <StripCell cell={c} limit={r.limit} farLine={r.farLine} scale={scale} big />)}
+      </div>
+      <figcaption class="subtlest">
+        {pollutantName(r.limit.name)}, outfall {r.limit.outfall}, monthly average, {limitText(r)}. Solid line: the limit that month. Dashed: far over it. Dot: EPA counted the value as over.
+      </figcaption>
+    </figure>
   );
 }
 

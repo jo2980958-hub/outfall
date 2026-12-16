@@ -6,8 +6,8 @@ const W = 72;
 const H = 88;
 const TOP = 2.2; // the scale tops out at 2.2 x the limit
 
-/** @param {{ cell: any, limit: any, farLine: number | null, scale?: { factor: number, unit: string } }} props */
-export function StripCell({ cell, limit, farLine, scale = { factor: 1, unit: '' } }) {
+/** @param {{ cell: any, limit: any, farLine: number | null, scale?: { factor: number, unit: string }, big?: boolean }} props */
+export function StripCell({ cell, limit, farLine, scale = { factor: 1, unit: '' }, big = false }) {
   const higherIsWorse = limit.qualifier !== '>=' && limit.qualifier !== '>';
   const L = cell.limitThen ?? limit.limit;
   const unit = cell.unit || limit.unit;
@@ -22,8 +22,8 @@ export function StripCell({ cell, limit, farLine, scale = { factor: 1, unit: '' 
     cell.epaOver ? '. EPA counted it as over.' : cell.reported ? '. EPA did not count it as over.' : ''}`;
   const disagree = cell.reported && cell.over !== cell.epaOver;
   return (
-    <div class={`cell cell-${state}${disagree ? ' cell-disagree' : ''}`} role="img" aria-label={label} title={label}>
-      <span class="cell-month" aria-hidden="true">{monthLabel(cell.month).slice(0, 3)}</span>
+    <div class={`cell cell-${state}${disagree ? ' cell-disagree' : ''}${big ? ' cell-big' : ''}`} role="img" aria-label={label} title={label}>
+      <span class="cell-month" aria-hidden="true">{big ? monthLabel(cell.month) : monthLabel(cell.month).slice(0, 3)}</span>
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true" class="cell-plot">
         {ratio !== null && <rect class="cell-bar" x={W / 2 - 12} width="24" y={y(ratio)} height={H - y(ratio)} rx="2" />}
         <line class="cell-limit" x1="0" x2={W} y1={y(1)} y2={y(1)} />
@@ -32,6 +32,7 @@ export function StripCell({ cell, limit, farLine, scale = { factor: 1, unit: '' 
         {cell.epaOver && <circle class="cell-epa-dot" cx={W - 7} cy={7} r={4} />}
       </svg>
       <span class="cell-value num">{cell.reported ? formatValue(cell.value * scale.factor) : cell.nodi ? nodiShort(cell.nodi) : '–'}</span>
+      {big && cell.reported && <span class="cell-limit-text num">limit {formatValue(L * scale.factor)}</span>}
     </div>
   );
 }
