@@ -64,7 +64,7 @@
   }
  ],
  "slicers": {
-  "dmr": "data-pipeline/slice_dmrs.py <zip> data/raw <FY> MO MI CA IL CO",
+  "dmr": "data-pipeline/slice-dmrs.py <zip> data/raw <FY> MO MI CA IL CO",
   "qncr": "data-pipeline/slice-heldout-qncr.py npdes_downloads.zip data/raw MO MI CA IL CO"
  }
 }

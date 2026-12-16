@@ -1,6 +1,6 @@
 // Lead time: was the warning (some monthly-average limit one bad month or less from EPA's
 // arithmetic) showing before EPA's new flag? Definitions are research/epa/leadtime/leadtime.py's,
-// as data-pipeline/s1_multiyear.py runs them over several fiscal years.
+// as data-pipeline/s1-multiyear.py runs them over several fiscal years.
 
 import { fiscalQuarter, quarterStart, previousQuarter } from '../engine/calendar.js';
 import { NO_DATA } from '../engine/permit.js';
@@ -92,7 +92,7 @@ export function lead({ readings, qncr, quarters, onQuarter }) {
 }
 
 /**
- * The lead-time block s1_multiyear.py prints.
+ * The lead-time block s1-multiyear.py prints.
  * @param {object} a
  * @param {Map<string, import('./engine-pass.js').PermitReading>} a.readings
  * @param {Map<string, string>} a.qncr

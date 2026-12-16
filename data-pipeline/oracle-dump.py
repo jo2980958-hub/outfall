@@ -1,10 +1,10 @@
-# Run the frozen oracle (s1_multiyear.py) unchanged and dump its per-permit internals for the
+# Run the frozen oracle (s1-multiyear.py) unchanged and dump its per-permit internals for the
 # JavaScript parity check: months-to-flag at the end of every permit-month, and every
 # permit-quarter with a reading (flagged or not).
 # Usage: python3 -I oracle-dump.py <rawroot> <qncr.csv.gz> <refdir> <ST> <FY,FY,...> <out.tsv.gz> <summary.json>
 import sys, os, io, gzip, json, runpy, contextlib
 RAW, QF, REF, ST, FYS, OUT, SUMMARY = sys.argv[1:8]
-oracle = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's1_multiyear.py')
+oracle = os.path.join(os.path.dirname(os.path.abspath(__file__)), 's1-multiyear.py')
 sys.argv = [oracle, RAW, QF, REF, ST, FYS]
 buf = io.StringIO()
 with contextlib.redirect_stdout(buf):

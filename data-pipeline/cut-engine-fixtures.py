@@ -1,5 +1,5 @@
 # Cut golden fixtures for the engine's unit tests from real ECHO DMR rows. Expected values come
-# from the oracle's own rules (s1_multiyear.py), never from the JavaScript engine.
+# from the oracle's own rules (s1-multiyear.py), never from the JavaScript engine.
 # Usage: python3 -I cut-engine-fixtures.py <rawroot> <refdir> <cachedir> <outdir>
 #   <cachedir>/oracle_<ST>.tsv.gz are oracle-dump.py outputs for OH and PA.
 import csv, gzip, sys, json, collections, hashlib

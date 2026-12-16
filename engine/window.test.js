@@ -27,7 +27,7 @@ function series(pattern, start = M0) {
   return s;
 }
 
-/** The oracle's months_to_flag (s1_multiyear.py), transcribed over the same series. */
+/** The oracle's months_to_flag (s1-multiyear.py), transcribed over the same series. */
 function oracleMonthsToFlag(/** @type {import('./window.js').Series} */ s, /** @type {string} */ g, /** @type {number} */ m) {
   const trc = g === '1' ? 40 : g === '2' ? 20 : null;
   let best = 99;

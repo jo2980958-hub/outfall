@@ -1,5 +1,5 @@
 // Permit-quarter agreement with EPA's quarterly flag (QNCR HLRNC E or X), as
-// data-pipeline/s1_multiyear.py scores it. Positive: E, X. Negative: N, V. Any other code
+// data-pipeline/s1-multiyear.py scores it. Positive: E, X. Negative: N, V. Any other code
 // (or no row) leaves the quarter out.
 
 import { quarterStart, previousQuarter } from '../engine/calendar.js';

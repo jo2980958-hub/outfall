@@ -4,7 +4,7 @@ import {
   monthIndex, monthKey, monthIndexFromEcho, monthLabel, fiscalQuarter, quarterStart, previousQuarter, quarterLabel,
 } from './calendar.js';
 
-// The oracle's fiscal-quarter formula (s1_multiyear.py fyq), written out again here.
+// The oracle's fiscal-quarter formula (s1-multiyear.py fyq), written out again here.
 /** @param {number} m */
 function oracleFyq(m) {
   const y = Math.floor(m / 12);

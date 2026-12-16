@@ -1,5 +1,5 @@
 # Build the S2 seed bundle: N real permits (OH+PA) with any monthly-average exceedance, chunked.
-# Usage: python3 -I build_seed.py <rawroot> <refdir> <outdir> <FY,FY,..> <per_state> <chunk_size>
+# Usage: python3 -I spike-build-seed.py <rawroot> <refdir> <outdir> <FY,FY,..> <per_state> <chunk_size>
 import csv, gzip, sys, collections, json, os
 ROOT, REF, OUT, FYS, PER, CH = sys.argv[1:7]; FYS = FYS.split(','); PER = int(PER); CH = int(CH)
 stat = {r['STATISTICAL_BASE_CODE']: r['STATISTICAL_BASE_MONTHLY_AVG'] for r in csv.DictReader(open(f'{REF}/REF_STATISTICAL_BASE.csv'))}

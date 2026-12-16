@@ -1,6 +1,6 @@
 # S1: re-run the frozen spike engine (research/epa/spike/snc2.py permit-quarter test + research/epa/leadtime/leadtime.py)
 # on FY2023-FY2026 DMR slices, so six-month windows carry in across fiscal years. Rules are unchanged from the spike.
-# Usage: python3 -I s1_multiyear.py <rawroot> <qncr.csv.gz> <refdir> <ST> <FY,FY,...>
+# Usage: python3 -I s1-multiyear.py <rawroot> <qncr.csv.gz> <refdir> <ST> <FY,FY,...>
 import csv, gzip, sys, collections, statistics, json
 ROOT, QF, REF, ST, FYS = sys.argv[1:6]; FYS = FYS.split(',')
 stat = {r['STATISTICAL_BASE_CODE']: r['STATISTICAL_BASE_MONTHLY_AVG'] for r in csv.DictReader(open(f'{REF}/REF_STATISTICAL_BASE.csv'))}

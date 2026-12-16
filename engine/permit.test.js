@@ -130,7 +130,7 @@ test('monthsToFlagTimeline skips months with no monthly-average data nearby', ()
 });
 
 // Golden whole permits: real DMR rows from four fiscal years, expected values from the
-// Python oracle (data-pipeline/s1_multiyear.py via oracle-dump.py).
+// Python oracle (data-pipeline/s1-multiyear.py via oracle-dump.py).
 for (const st of ['OH', 'PA', 'MO', 'MI', 'CA', 'IL', 'CO']) {
   const fx = JSON.parse(readFileSync(new URL(`./fixtures/permits-${st}.json`, import.meta.url), 'utf8'));
   for (const p of fx.permits) {

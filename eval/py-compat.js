@@ -1,4 +1,4 @@
-// Small pieces of Python behaviour the oracle (data-pipeline/s1_multiyear.py) relies on.
+// Small pieces of Python behaviour the oracle (data-pipeline/s1-multiyear.py) relies on.
 // The eval must print the oracle's numbers to the last digit, so number parsing and
 // rounding follow Python, not JavaScript.
 

@@ -1,5 +1,5 @@
 // Streams EPA ECHO CSV files (gzip) and turns DMR rows into the engine's inputs.
-// Row filters follow data-pipeline/s1_multiyear.py line for line: enforceable limits only,
+// Row filters follow data-pipeline/s1-multiyear.py line for line: enforceable limits only,
 // a number on both sides, no NODI code, a known limit qualifier, months inside the fiscal
 // years loaded. Series are keyed permit / outfall / parameter / location / statistical base,
 // as the oracle keys them; a seasonal limit change stays in the same series, so each reading
