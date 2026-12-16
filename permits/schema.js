@@ -39,6 +39,11 @@ const MIGRATIONS = [
     parameter VARCHAR(8), outfall VARCHAR(8), cause VARCHAR(80), note TEXT, cause_by VARCHAR(80), cause_ms BIGINT,
     created_ms BIGINT, INDEX month_item_npdes (npdes, month))`],
   ['012-dmr-unit', 'ALTER TABLE dmr_value ADD COLUMN unit VARCHAR(40)'],
+  // The 24-hour report on file for a maximum-limit breach: when the permitting authority was phoned,
+  // when the written report went, and its reference. The sign-off guard reads it.
+  ['013-report-24h', `CREATE TABLE IF NOT EXISTS report_24h (
+    issue_key VARCHAR(24) PRIMARY KEY, phoned_on CHAR(10), written_on CHAR(10), reference VARCHAR(120),
+    by_account VARCHAR(80), saved_ms BIGINT)`],
 ];
 
 let applied = false;
