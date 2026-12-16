@@ -10,7 +10,8 @@
     "eval": "node eval/run-eval.js",
     "leadtime": "node eval/run-eval.js --only lead",
     "ui:build": "vite build --config ui/vite.config.js",
-    "ui:dev": "vite --config ui/vite.config.js"
+    "ui:dev": "vite --config ui/vite.config.js",
+    "e2e": "python3 e2e/run-e2e.py"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",

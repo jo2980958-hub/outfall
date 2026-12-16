@@ -1,0 +1,42 @@
+// Every screen at phone, tablet and desktop widths, light and dark: renders, no console
+// errors, no axe violations (WCAG 2.1 A and AA).
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+const SCREENS = [
+  { name: 'strip', query: 'module=outfall-home', ready: 'End of Sep 2025' },
+  { name: 'board', query: 'module=outfall-home', tab: 'Board', ready: 'permits are one bad month' },
+  { name: 'casebook', query: 'module=outfall-home', tab: 'Casebook', ready: 'Three Ohio permits' },
+  { name: 'against-epa', query: 'module=outfall-home', tab: 'Against EPA', ready: 'five states Outfall never saw' },
+  { name: 'seed-progress', query: 'module=outfall-home&seed=loading', ready: 'Loading EPA records' },
+  { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'Sign-off will be refused' },
+  { name: 'panel-outfall', query: 'module=outfall-panel&item=outfall', ready: 'EPA arithmetic met' },
+  { name: 'panel-over', query: 'module=outfall-panel&item=over', ready: 'Value over its limit' },
+  { name: 'panel-24h', query: 'module=outfall-panel&item=24h', ready: '24-hour report' },
+  { name: 'glance', query: 'module=outfall-glance&item=outfall', ready: 'EPA arithmetic met' },
+  { name: 'rule-book', query: 'module=outfall-admin', ready: 'Outfall rule book' },
+];
+const WIDTHS = [280, 768, 1440];
+const THEMES = ['light', 'dark'];
+
+for (const s of SCREENS) {
+  for (const w of WIDTHS) {
+    for (const theme of THEMES) {
+      test(`${s.name} @${w} ${theme}`, async ({ page }) => {
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e)));
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        await page.setViewportSize({ width: w, height: 900 });
+        await page.goto(`/?${s.query}&theme=${theme}`);
+        if (s.tab) await page.getByRole('tab', { name: s.tab }).click();
+        await expect(page.getByText(s.ready, { exact: false }).first()).toBeVisible();
+        const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+        const summary = axe.violations.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target})`);
+        expect(summary, summary.join('\n')).toEqual([]);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, 'no sideways scroll of the page').toBeLessThanOrEqual(1);
+        expect(errors).toEqual([]);
+      });
+    }
+  }
+}

@@ -68,7 +68,7 @@ export function ScoringPage() {
         <p class="lead-note">The lookback stops at six months, so “6+” is a floor. Flags with no warning: <span class="num">{int(p.newFlags - p.warned)}</span>.</p>
       </figure>
 
-      <div class="score-table-wrap">
+      <div class="score-table-wrap" tabIndex={0} role="region" aria-label="Every state, scored the same way (scrolls sideways on small screens)">
         <table class="score-table">
           <caption>Every state, scored the same way</caption>
           <thead>

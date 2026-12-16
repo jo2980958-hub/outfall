@@ -63,7 +63,7 @@ export function BoardPage({ rows, onOpen }) {
             </div>
             <div class="board-act">
               {r.projectKey && <span class="board-tracked">Tracked in <b class="num">{r.projectKey}</b></span>}
-              <button class="btn" onClick={() => onOpen(r.npdes)} aria-label={`Open the strip for ${titleCase(r.name)}`}>Open strip</button>
+              <button class="btn" onClick={() => onOpen(r.npdes)} aria-label={`Open strip: ${titleCase(r.name)}`}>Open strip</button>
             </div>
           </li>
         ))}
