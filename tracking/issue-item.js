@@ -29,7 +29,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  */
 function itemView(row, st, rows, names) {
   const values = rows.filter((r) => r.outfall === row.outfall && r.parameter === row.parameter && r.over)
-    .filter((r) => row.kind !== '24h' || !/average/.test(r.stat))
+    .filter((r) => row.kind !== '24h' || /max/i.test(r.stat))
     .map((r) => ({ stat: r.stat, value: r.value, limit: r.limit, qualifier: r.qualifier, unit: r.unit, pct: r.pct === null ? null : Math.round(r.pct) }));
   const name = rows.find((r) => r.outfall === row.outfall && r.parameter === row.parameter)?.name || '';
   const base = { key: row.issue_key, kind: row.kind, name, outfall: row.outfall, values,

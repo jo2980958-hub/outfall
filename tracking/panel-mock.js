@@ -51,7 +51,7 @@ export function panelMock(permits, reports, variant) {
   const view = (i) => {
     const name = values.find((v) => v.outfall === i.outfall && v.parameter === i.parameter)?.name || '';
     const vs = values.filter((v) => v.outfall === i.outfall && v.parameter === i.parameter && v.over)
-      .filter((v) => i.kind !== '24h' || !/average/.test(v.stat))
+      .filter((v) => i.kind !== '24h' || /max/i.test(v.stat))
       .map((v) => ({ stat: v.stat, value: v.value, limit: v.limit, qualifier: v.qualifier, unit: v.unit, pct: Math.round(v.pct) }));
     const summary = i.kind === 'over' ? `Over the limit · ${name} · outfall ${i.outfall} · ${label}` : `24-hour report on file · ${name} maximum · outfall ${i.outfall} · ${label}`;
     return { ...i, name, values: vs, summary, status: i.done ? 'Done' : 'To Do' };

@@ -197,18 +197,18 @@ function CauseForm({ inv, causes, locked, fromReport, reload }) {
   }
   return (
     <form class="issue-cause-form" onSubmit={save}>
-      <label class="issue-field" for={`${id}-select`}>
-        <span>Cause</span>
+      <div class="issue-field">
+        <label for={`${id}-select`}>Cause</label>
         <select id={`${id}-select`} value={cause} disabled={state.busy} onChange={(e) => setCause(e.currentTarget.value)}>
           <option value="">Choose the cause…</option>
           {causes.map((c) => <option value={c}>{c}</option>)}
         </select>
-      </label>
-      <label class="issue-field issue-field-wide" for={`${id}-note`}>
-        <span>What happened (one line)</span>
+      </div>
+      <div class="issue-field issue-field-wide">
+        <label for={`${id}-note`}>What happened (one line)</label>
         <input id={`${id}-note`} type="text" maxLength={500} value={note} disabled={state.busy} placeholder="e.g. Clarifier upset after storm flow on the 14th"
           onInput={(e) => setNote(e.currentTarget.value)} />
-      </label>
+      </div>
       <div class="issue-form-end">
         <button class={`btn${fromReport ? '' : ' btn-primary'}`} type="submit" disabled={state.busy || !changed}>{state.busy ? 'Saving…' : 'Save cause'}</button>
         <Outcome state={state} busyText="Saving the cause…" />
@@ -238,19 +238,19 @@ function RecordForm({ rec, today, locked, fromReport, reload }) {
   }
   return (
     <form class="issue-record-form" onSubmit={save}>
-      <label class="issue-field" for={`${id}-phoned`}>
-        <span>Date the permitting authority was phoned</span>
+      <div class="issue-field">
+        <label for={`${id}-phoned`}>Date the permitting authority was phoned</label>
         <input id={`${id}-phoned`} type="date" max={today} value={form.phonedOn} disabled={state.busy} onInput={set('phonedOn')} />
-      </label>
-      <label class="issue-field" for={`${id}-written`}>
-        <span>Date the written report went</span>
+      </div>
+      <div class="issue-field">
+        <label for={`${id}-written`}>Date the written report went</label>
         <input id={`${id}-written`} type="date" max={today} value={form.writtenOn} disabled={state.busy} onInput={set('writtenOn')} />
-      </label>
-      <label class="issue-field issue-field-wide" for={`${id}-ref`}>
-        <span>Reference</span>
+      </div>
+      <div class="issue-field issue-field-wide">
+        <label for={`${id}-ref`}>Reference</label>
         <input id={`${id}-ref`} type="text" maxLength={120} value={form.reference} disabled={state.busy} placeholder="Call log number, letter reference or the person you spoke to"
           onInput={set('reference')} />
-      </label>
+      </div>
       <div class="issue-form-end">
         <button class={`btn${fromReport ? '' : ' btn-primary'}`} type="submit" disabled={state.busy || !changed}>{state.busy ? 'Saving…' : 'Save record'}</button>
         <Outcome state={state} busyText="Saving the record…" />

@@ -40,7 +40,7 @@ html[data-module='outfall-glance'] body { background: var(--o-surface); }
 /* forms */
 .issue-cause-form, .issue-record-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--o-space-100) var(--o-space-150); align-items: end; }
 .issue-field { display: grid; gap: var(--o-space-050); min-width: 0; }
-.issue-field > span { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--o-text-subtle); }
+.issue-field > label { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--o-text-subtle); }
 .issue-field-wide { grid-column: 1 / -1; }
 .issue-field select, .issue-field input {
   width: 100%; min-height: 36px; padding: 0 var(--o-space-100);
