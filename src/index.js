@@ -6,7 +6,7 @@ import { loadPermit, boardRows } from '../permits/store.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
 import { trackPermit, trackedRow } from '../tracking/track-permit.js';
 import { addReport, bundledReport, isMaximum } from '../reports/add-report.js';
-import { issueItem, setCause, packetDownload, auditDownload } from '../tracking/issue-item.js';
+import { issueItem, setCause, set24h, packetDownload, auditDownload } from '../tracking/issue-item.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 import { onIssueUpdated } from '../guard/on-signoff.js';
 import { outfallsNearFlag } from '../jira/jql-function.js';
@@ -53,7 +53,9 @@ define('maximum-limits', async ({ payload }) => {
 define('track', ({ payload, context }) => trackPermit(npdesOf(payload), context.accountId, payload.list24h || []));
 define('add-report', ({ payload, context }) => addReport(npdesOf(payload), payload.rows || null, context.accountId));
 define('issue-item', ({ context }) => issueItem(context.extension.issue.key));
-define('set-cause', ({ payload, context }) => setCause(context.extension.issue.key, payload.cause, context.accountId, payload.note));
+// payload.issueKey: another item of the same permit and month, when saved from the monthly report
+define('set-cause', ({ payload, context }) => setCause(context.extension.issue.key, payload.cause, context.accountId, payload.note, payload.issueKey));
+define('set-24h', ({ payload, context }) => set24h(context.extension.issue.key, payload, context.accountId, payload.issueKey));
 define('packet', ({ context }) => packetDownload(context.extension.issue.key));
 define('audit', ({ context }) => auditDownload(context.extension.issue.key));
 define('rule-book', () => ({ books: RULE_BOOKS, snapshot: SNAPSHOT }));

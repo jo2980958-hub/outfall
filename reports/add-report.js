@@ -1,6 +1,6 @@
 // Add a month's report for a permit: store the values, recompute months to EPA flag, and open
 // the work Jira needs: the monthly report to sign off, one item per value over its limit, and a
-// 24-hour report for a maximum-limit breach on a pollutant the permit lists for it.
+// 24-hour report on file for a maximum-limit breach on a pollutant the permit lists for it.
 import { route } from '@forge/api';
 import { sql } from '@forge/sql';
 import { publishGlobal } from '@forge/realtime';
@@ -93,14 +93,13 @@ async function openWork(tracked, permit, assessed, outfalls) {
   const project = { id: tracked.project_id };
   const issuetype = { id: tracked.outfall_issue };
   const base = { npdes: permit.npdes, month: assessed.month };
-  const fiveDays = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
   const updates = [{
     fields: {
       project, issuetype, labels: ['outfall', 'outfall-report'],
       summary: `Monthly report · ${label} · ${permit.npdes}`,
       description: adf([
         `Internal sign-off for the ${label} monthly report of ${titleCase(permit.name)} (${permit.npdes}).`,
-        'Moving this item to Done is the sign-off. Outfall refuses it while a 24-hour report is open or a value over its limit has no cause.',
+        'Moving this item to Done is the sign-off. Outfall refuses it while a 24-hour report on file for the month is incomplete or open, or a value over its limit has no cause and note.',
         'On sign-off Outfall writes the certification packet the signatory takes to NetDMR.',
       ]),
     },
@@ -109,7 +108,7 @@ async function openWork(tracked, permit, assessed, outfalls) {
   for (const g of assessed.groups) {
     const name = pollutantName(g.name);
     const statOf = (o) => (o.limit.monthlyAvg ? 'monthly average' : (o.limit.statDesc || 'limit').toLowerCase());
-    const lines = g.values.map((o) => `${statOf(o)}: ${formatValue(o.value)} ${o.limit.unit} against ${formatValue(o.limitValue)} (${Math.round(o.pct)}% over${o.far ? ', far over the limit' : ''})`);
+    const lines = g.values.map((o) => `${statOf(o)}: ${formatValue(o.value)} ${o.unit} against ${formatValue(o.limitValue)} (${Math.round(o.pct)}% over${o.far ? ', far over the limit' : ''})`);
     const m = g.monthly;
     updates.push({
       fields: {
@@ -121,7 +120,7 @@ async function openWork(tracked, permit, assessed, outfalls) {
           ...lines,
           m ? `Months to EPA flag on the monthly-average limit: ${m.monthsBefore ?? '–'} before this report, ${m.monthsAfter ?? '–'} after it.` : 'No monthly-average limit broke: the six-month count does not move, but EPA can still flag a maximum-limit breach (code X).',
           g.flagNext ? 'This report completes EPA\'s six-month arithmetic for this pollutant (40 CFR 123.45, Appendix A).' : '',
-          'Record the cause in the Outfall panel before the monthly report can be signed off.',
+          'Record the cause and a one-line note in the Outfall panel (here or on the monthly report) before the month can be signed off.',
         ]),
       },
       properties: [{ key: ITEM_PROP, value: { ...base, kind: 'over', parameter: g.parameter, outfall: g.outfall } }],
@@ -130,12 +129,12 @@ async function openWork(tracked, permit, assessed, outfalls) {
       const o = g.needs24h;
       updates.push({
         fields: {
-          project, issuetype, labels: ['outfall', 'outfall-24h'], duedate: fiveDays,
-          summary: `24-hour report · ${name} maximum · outfall ${g.outfall} · ${label}`,
+          project, issuetype, labels: ['outfall', 'outfall-24h'],
+          summary: `24-hour report on file · ${name} maximum · outfall ${g.outfall} · ${label}`,
           description: adf([
-            `${name} broke its ${statOf(o)} limit at outfall ${g.outfall}: ${formatValue(o.value)} ${o.limit.unit} against ${formatValue(o.limitValue)}.`,
-            'The permit lists this pollutant for 24-hour reporting (entered at setup). Report by phone within 24 hours of becoming aware, and in writing within 5 days (40 CFR 122.41(l)(6)).',
-            'Close this item when the written report has gone to the permitting authority.',
+            `${name} broke its ${statOf(o)} limit at outfall ${g.outfall} in ${label}: ${formatValue(o.value)} ${o.unit} against ${formatValue(o.limitValue)}.`,
+            'Your permit lists this pollutant for 24-hour reporting: a phone call to the permitting authority within 24 hours of becoming aware, and a written report within 5 days (40 CFR 122.41(l)(6)).',
+            'Before the monthly report is signed off, Outfall checks that this report is on file: record the date you phoned, the date the written report went and its reference in the Outfall panel, then close this item.',
           ]),
         },
         properties: [{ key: ITEM_PROP, value: { ...base, kind: '24h', parameter: g.parameter, outfall: g.outfall } }],
