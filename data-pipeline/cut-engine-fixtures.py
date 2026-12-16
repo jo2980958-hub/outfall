@@ -57,7 +57,7 @@ json.dump(rows, open(f'{OUT}/real-rows.json', 'w'), indent=0)
 print('rows', len(rows), dict(want), file=sys.stderr)
 
 # ---- 2. whole permits, four years, with the oracle's months-to-flag and quarter reading
-for ST, N in (('OH', 160), ('PA', 80)):
+for ST, N in (('OH', 160), ('PA', 80), ('MO', 40), ('MI', 40), ('CA', 40), ('IL', 40), ('CO', 40)):
     exp = collections.defaultdict(lambda: {'timeline': [], 'quarters': []}); permits = set()
     for line in gzip.open(f'{CACHE}/oracle_{ST}.tsv.gz', 'rt'):
         t = line.rstrip('\n').split('\t')
