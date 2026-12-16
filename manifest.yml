@@ -1,0 +1,41 @@
+modules:
+  jira:globalPage:
+    - key: outfall-home
+      resource: ui
+      resolver:
+        function: resolver
+      title: Outfall
+      icon: resource:icons;icon.svg
+  sql:
+    - key: main
+      engine: mysql
+  consumer:
+    - key: seed-consumer
+      queue: outfall-seed
+      function: seed-consumer
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: seed-consumer
+      handler: index.seedConsumer
+      timeoutSeconds: 300
+resources:
+  - key: ui
+    path: static/ui
+  - key: icons
+    path: static/icons
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 1024
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/34b7023c-0ed6-4444-9918-2e189df584c1
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - manage:jira-configuration
+  content:
+    styles:
+      - unsafe-inline

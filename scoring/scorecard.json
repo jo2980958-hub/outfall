@@ -1,0 +1,398 @@
+{
+ "fiscalYears": [
+  "2023",
+  "2024",
+  "2025",
+  "2026"
+ ],
+ "dev": [
+  {
+   "state": "OH",
+   "name": "Ohio",
+   "role": "built on",
+   "n": 13057,
+   "kappa": 0.722,
+   "precision": 0.75,
+   "recall": 0.792,
+   "agree": 0.921,
+   "neverFlagged": 0.832,
+   "newFlags": 630,
+   "warned": 441,
+   "shareWarned": 0.7,
+   "medianLead": 1,
+   "meanLead": 2.15,
+   "falsePer100": 15.4,
+   "warningPrecision": 0.289,
+   "baseRate": 0.09,
+   "leadDist": [
+    [
+     1,
+     228
+    ],
+    [
+     2,
+     84
+    ],
+    [
+     3,
+     54
+    ],
+    [
+     4,
+     24
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     6,
+     40
+    ]
+   ],
+   "valuePrecision": 0.987,
+   "valueRecall": 0.984
+  },
+  {
+   "state": "PA",
+   "name": "Pennsylvania",
+   "role": "built on",
+   "n": 15664,
+   "kappa": 0.763,
+   "precision": 0.764,
+   "recall": 0.836,
+   "agree": 0.94,
+   "neverFlagged": 0.857,
+   "newFlags": 641,
+   "warned": 402,
+   "shareWarned": 0.627,
+   "medianLead": 2,
+   "meanLead": 2.29,
+   "falsePer100": 12.1,
+   "warningPrecision": 0.275,
+   "baseRate": 0.073,
+   "leadDist": [
+    [
+     1,
+     186
+    ],
+    [
+     2,
+     85
+    ],
+    [
+     3,
+     61
+    ],
+    [
+     4,
+     13
+    ],
+    [
+     5,
+     11
+    ],
+    [
+     6,
+     46
+    ]
+   ],
+   "valuePrecision": 0.989,
+   "valueRecall": 0.959
+  }
+ ],
+ "held": [
+  {
+   "state": "MO",
+   "name": "Missouri",
+   "role": "never seen",
+   "n": 11269,
+   "kappa": 0.802,
+   "precision": 0.769,
+   "recall": 0.964,
+   "agree": 0.921,
+   "neverFlagged": 0.757,
+   "newFlags": 694,
+   "warned": 621,
+   "shareWarned": 0.895,
+   "medianLead": 1,
+   "meanLead": 1.84,
+   "falsePer100": 18.5,
+   "warningPrecision": 0.374,
+   "baseRate": 0.123,
+   "leadDist": [
+    [
+     1,
+     467
+    ],
+    [
+     2,
+     19
+    ],
+    [
+     3,
+     27
+    ],
+    [
+     4,
+     43
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     6,
+     59
+    ]
+   ],
+   "valuePrecision": 0.956,
+   "valueRecall": 0.997
+  },
+  {
+   "state": "MI",
+   "name": "Michigan",
+   "role": "never seen",
+   "n": 6277,
+   "kappa": 0.579,
+   "precision": 0.629,
+   "recall": 0.578,
+   "agree": 0.955,
+   "neverFlagged": 0.941,
+   "newFlags": 115,
+   "warned": 44,
+   "shareWarned": 0.383,
+   "medianLead": 1,
+   "meanLead": 2.09,
+   "falsePer100": 4.5,
+   "warningPrecision": 0.151,
+   "baseRate": 0.021,
+   "leadDist": [
+    [
+     1,
+     23
+    ],
+    [
+     2,
+     8
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     6,
+     2
+    ]
+   ],
+   "valuePrecision": 0.546,
+   "valueRecall": 0.99
+  },
+  {
+   "state": "CA",
+   "name": "California",
+   "role": "never seen",
+   "n": 1774,
+   "kappa": 0.661,
+   "precision": 0.822,
+   "recall": 0.625,
+   "agree": 0.915,
+   "neverFlagged": 0.833,
+   "newFlags": 55,
+   "warned": 25,
+   "shareWarned": 0.455,
+   "medianLead": 1,
+   "meanLead": 2.08,
+   "falsePer100": 13.7,
+   "warningPrecision": 0.148,
+   "baseRate": 0.052,
+   "leadDist": [
+    [
+     1,
+     13
+    ],
+    [
+     2,
+     4
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     6,
+     2
+    ]
+   ],
+   "valuePrecision": 0.947,
+   "valueRecall": 0.975
+  },
+  {
+   "state": "IL",
+   "name": "Illinois",
+   "role": "never seen",
+   "n": 8599,
+   "kappa": 0.731,
+   "precision": 0.83,
+   "recall": 0.734,
+   "agree": 0.92,
+   "neverFlagged": 0.809,
+   "newFlags": 360,
+   "warned": 210,
+   "shareWarned": 0.583,
+   "medianLead": 1,
+   "meanLead": 2.14,
+   "falsePer100": 8.2,
+   "warningPrecision": 0.335,
+   "baseRate": 0.071,
+   "leadDist": [
+    [
+     1,
+     106
+    ],
+    [
+     2,
+     40
+    ],
+    [
+     3,
+     34
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     8
+    ],
+    [
+     6,
+     17
+    ]
+   ],
+   "valuePrecision": 0.976,
+   "valueRecall": 0.99
+  },
+  {
+   "state": "CO",
+   "name": "Colorado",
+   "role": "never seen",
+   "n": 4415,
+   "kappa": 0.672,
+   "precision": 0.784,
+   "recall": 0.743,
+   "agree": 0.869,
+   "neverFlagged": 0.716,
+   "newFlags": 201,
+   "warned": 110,
+   "shareWarned": 0.547,
+   "medianLead": 1,
+   "meanLead": 2.39,
+   "falsePer100": 11.3,
+   "warningPrecision": 0.27,
+   "baseRate": 0.076,
+   "leadDist": [
+    [
+     1,
+     62
+    ],
+    [
+     2,
+     12
+    ],
+    [
+     3,
+     10
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     6,
+     21
+    ]
+   ],
+   "valuePrecision": 0.942,
+   "valueRecall": 0.994
+  }
+ ],
+ "pooled": {
+  "state": "5 states",
+  "name": "Five unseen states together",
+  "role": "never seen",
+  "n": 32334,
+  "kappa": 0.75,
+  "precision": 0.78,
+  "recall": 0.821,
+  "agree": 0.92,
+  "neverFlagged": 0.805,
+  "newFlags": 1425,
+  "warned": 1010,
+  "shareWarned": 0.709,
+  "medianLead": 1,
+  "meanLead": 1.98,
+  "falsePer100": 10.8,
+  "warningPrecision": 0.32,
+  "baseRate": 0.072,
+  "leadDist": [
+   [
+    1,
+    671
+   ],
+   [
+    2,
+    83
+   ],
+   [
+    3,
+    82
+   ],
+   [
+    4,
+    55
+   ],
+   [
+    5,
+    18
+   ],
+   [
+    6,
+    101
+   ]
+  ],
+  "valuePrecision": 0.914,
+  "valueRecall": 0.992
+ },
+ "missed": {
+  "we_flagged_prev_q": 212,
+  "epa_flagged_prev_q": 546,
+  "monthly_breach_below_rule": 108,
+  "other_limit_breach_only": 228,
+  "no_breach_reported": 32
+ },
+ "extra": {
+  "epa_flags_next_q": 913,
+  "epa_flagged_prev_q": 38,
+  "no_epa_flag_adjacent": 512
+ },
+ "dmrRows": 11370682,
+ "command": "npm run eval -- --state MO"
+}

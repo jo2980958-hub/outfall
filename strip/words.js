@@ -1,0 +1,98 @@
+// Plain words for the strip. EPA's terms (SNC, TRC, DMR) stay in tooltips and the rule book.
+import { monthLabel, quarterLabel } from '../engine/calendar.js';
+import { NO_DATA } from '../engine/window.js';
+
+const SMALL = new Set(['of', 'and', 'the', 'for', 'at', 'in', 'on', 'to', 'a', 'an', 'de']);
+const KEEP = new Set(['WWTP', 'STP', 'POTW', 'LLC', 'INC', 'II', 'III', 'SD', 'WRF', 'WPCP', 'MHP', 'USA', 'US', 'PA', 'OH', 'AK', 'LP', 'WTP', 'MUA', 'JT', 'TWP', 'WPCF', 'WPCP', 'WWTF', 'WRRF', 'WRP', 'STP', 'SWTP', 'AMD', 'DPW']);
+
+/** "CITY OF LANCASTER" -> "City of Lancaster"; keeps acronyms. @param {string} s */
+export function titleCase(s) {
+  if (!s) return '';
+  if (s !== s.toUpperCase()) return s;
+  return s.split(/(\s+|-|\/)/).map((w, i) => {
+    if (KEEP.has(w)) return w;
+    const lw = w.toLowerCase();
+    if (i > 0 && SMALL.has(lw)) return lw;
+    return lw.charAt(0).toUpperCase() + lw.slice(1);
+  }).join('');
+}
+
+/** Parameter names from ECHO read "Nitrogen, ammonia total [as N]"; shorten for row titles. @param {string} s */
+export function pollutantName(s) {
+  const t = String(s || '').replace(/\s*\[.*?\]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  const known = [
+    [/^nitrogen, ammonia total/i, 'Ammonia'],
+    [/^solids, total suspended/i, 'Total suspended solids'],
+    [/^solids, total dissolved/i, 'Total dissolved solids'],
+    [/^chlorine, total residual/i, 'Chlorine (residual)'],
+    [/^BOD, carbonaceous/i, 'Carbonaceous BOD (5-day)'],
+    [/^BOD, 5-day/i, 'BOD (5-day)'],
+    [/^phosphorus, total/i, 'Phosphorus'],
+    [/^E\. coli/i, 'E. coli'],
+    [/^coliform, fecal/i, 'Fecal coliform'],
+    [/^oil & grease/i, 'Oil and grease'],
+    [/^mercury, total low level/i, 'Mercury (low level)'],
+  ];
+  for (const [re, name] of known) if (re.test(t)) return name;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** @param {number | null} v */
+export function formatValue(v) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a === 0) return '0';
+  if (a >= 1000) return Math.round(v).toLocaleString('en-US');
+  if (a >= 100) return v.toFixed(0);
+  if (a >= 10) return v.toFixed(1).replace(/\.0$/, '');
+  if (a >= 1) return v.toFixed(2).replace(/0$/, '').replace(/\.0$/, '');
+  return Number(v.toPrecision(2)).toString();
+}
+
+/** @param {number} n months to flag */
+export function monthsPhrase(n) {
+  if (n === NO_DATA) return 'No recent reports';
+  if (n === 0) return 'EPA arithmetic met';
+  return n === 1 ? '1 month to flag' : `${n} months to flag`;
+}
+
+/**
+ * The sentence at the top of the strip.
+ * @param {{ monthsToFlag: number, driver: any, month: number }} s
+ */
+export function stripSentence(s) {
+  const what = s.driver ? pollutantName(s.driver.limit.name) : '';
+  const outfall = s.driver ? `outfall ${s.driver.limit.outfall}` : '';
+  if (s.monthsToFlag === NO_DATA) return { tone: 'quiet', text: `No monthly reports in the six months to ${monthLabel(s.month)}.` };
+  if (s.monthsToFlag === 0) {
+    const over = s.driver.cells.filter((c) => c.over).length;
+    const far = s.driver.cells.filter((c) => c.far).length;
+    const why = far >= 2 ? `${far} months far over the limit` : `${over} of the last 6 months over the limit`;
+    return { tone: 'far', text: `EPA's arithmetic is met: ${what} at ${outfall} has been ${why}.` };
+  }
+  if (s.monthsToFlag === 1) return { tone: 'limit', text: `One more month ${nextBadMonth(s.driver)} on ${what} at ${outfall} and EPA flags this plant.` };
+  return { tone: 'within', text: `No limit is close. It would take ${s.monthsToFlag} bad months in a row to bring EPA's flag.` };
+}
+
+/**
+ * Which kind of bad month would complete the count for a row one month away: another month over
+ * the limit (the four-in-six rule) or another month far over it (the two-in-six rule).
+ * @param {{ cells: { over: boolean, far: boolean }[] }} row
+ */
+export function nextBadMonth(row) {
+  const kept = row.cells.slice(1);
+  return kept.filter((c) => c.over).length >= 3 ? 'over the limit' : 'far over the limit';
+}
+
+/** No-data codes EPA uses most, in words. @param {string} code */
+export function nodiWords(code) {
+  const words = { B: 'not detected', C: 'no discharge', 9: 'not required', N: 'no discharge', E: 'analysis not done', Q: 'not quantifiable', GG: 'sampled, not reported' };
+  return words[code] || `code ${code}`;
+}
+
+/** Short form that fits under a cell. @param {string} code */
+export function nodiShort(code) {
+  return { B: 'n.d.', C: 'no flow', N: 'no flow', 9: 'n/r' }[code] || code;
+}
+
+export { monthLabel, quarterLabel };

@@ -1,0 +1,111 @@
+/* Outfall base: tokens, type, the bench-sheet paper. Each page brings its own stylesheet. */
+@import '@fontsource/ibm-plex-sans-condensed/400.css';
+@import '@fontsource/ibm-plex-sans-condensed/500.css';
+@import '@fontsource/ibm-plex-sans-condensed/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/600.css';
+
+:root {
+  /* graph-paper white, blue-grey grid, graphite ink */
+  --paper: #f6f8f9;
+  --paper-raised: #ffffff;
+  --grid: #dde5ea;
+  --grid-major: #c9d4db;
+  --ink: #1f2529;
+  --ink-2: #4a5761;
+  --rule: #b9c5cd;
+  /* meanings: one colour, one meaning */
+  --limit: #b45309;        /* survey orange: the limit line, "one month away" */
+  --limit-wash: #fbe8d3;
+  --far: #b42318;          /* deep vermilion: far over the limit, "EPA's arithmetic met" */
+  --far-wash: #fbdcd7;
+  --within: #0e6e68;       /* river teal: within the limit */
+  --within-wash: #d5ece9;
+  --epa: #475467;          /* slate: EPA's own marks */
+  --epa-wash: #e3e8ee;
+  --focus: #0b5cad;
+
+  --sans: 'IBM Plex Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --step--1: 0.8125rem; /* 13px: captions, cell numbers */
+  --step-0: 0.9375rem;  /* 15px: body */
+  --step-1: 1.125rem;   /* 18px: row titles */
+  --step-2: 1.5rem;     /* 24px: the sentence */
+  --step-3: 2rem;
+  --gap: 8px;
+  --radius: 3px;
+  color-scheme: light;
+}
+
+html[data-color-mode='dark'] {
+  /* night-shift charcoal, teal grid */
+  --paper: #141a1d;
+  --paper-raised: #1a2226;
+  --grid: #1e3433;
+  --grid-major: #28453f;
+  --ink: #e4eaed;
+  --ink-2: #a3b1ba;
+  --rule: #34464b;
+  --limit: #f0a04b;
+  --limit-wash: #3a2a17;
+  --far: #ff8a7a;
+  --far-wash: #3d1f1b;
+  --within: #5ccfc4;
+  --within-wash: #12302d;
+  --epa: #aab6c3;
+  --epa-wash: #253039;
+  --focus: #7cb8ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font: 400 var(--step-0) / 1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the bench sheet: a faint 8px grid with a heavier line every 40px */
+body {
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  background-position: -1px -1px;
+}
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+button, select, input, textarea { font: inherit; color: inherit; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--ink); border-radius: var(--radius);
+  background: var(--paper-raised); color: var(--ink);
+  font-weight: 500; cursor: pointer;
+}
+.btn:hover { background: var(--epa-wash); }
+.btn[disabled] { opacity: 0.55; cursor: default; }
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover { background: var(--ink-2); }
+.btn-quiet { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.btn-quiet:hover { background: transparent; color: var(--ink-2); }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* tooltips for the regulator's words: dotted underline, text in title + aria-describedby */
+.term { text-decoration: underline dotted var(--ink-2); text-underline-offset: 3px; cursor: help; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

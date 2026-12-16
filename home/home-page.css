@@ -1,0 +1,24 @@
+/* Global page frame: a ruled header like the top of a bench sheet */
+.home { min-height: 100vh; }
+.home-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px;
+  border-bottom: 2px solid var(--ink); background: var(--paper);
+}
+.wordmark { margin: 0; font-weight: 600; font-size: var(--step-1); letter-spacing: 0.02em; }
+.wordmark::before { content: ''; display: inline-block; width: 14px; height: 10px; margin-right: 8px; background: var(--within); border-radius: 0 0 7px 7px; vertical-align: 0; }
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.tab {
+  min-height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius);
+  background: transparent; cursor: pointer; color: var(--ink-2); font-weight: 500;
+}
+.tab:hover { color: var(--ink); background: var(--epa-wash); }
+.tab[aria-selected='true'] { color: var(--ink); border-color: var(--ink); background: var(--paper-raised); }
+.home-through { margin: 0 0 0 auto; font-size: var(--step--1); color: var(--ink-2); }
+.seed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 24px; border-bottom: 1px solid var(--rule); font-size: var(--step--1); }
+.seed progress { flex: 1 1 200px; height: 8px; accent-color: var(--within); }
+.home-wait { padding: 24px; color: var(--ink-2); }
+@media (max-width: 760px) {
+  .home-bar { padding: 8px 12px; }
+  .home-through { margin: 0; width: 100%; }
+  .seed { padding: 8px 12px; }
+}
