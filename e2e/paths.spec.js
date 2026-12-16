@@ -2,23 +2,37 @@
 // adding a month, the accuracy drawer and the examples.
 import { test, expect } from '@playwright/test';
 
+async function openExamples(page) {
+  await page.getByRole('button', { name: 'How accurate is this?' }).click();
+  await page.getByRole('button', { name: /See three worked examples/ }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/?module=outfall-home');
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close to an EPA flag');
 });
 
-test('first screen: how many permits are close, worst first, one open beside the list', async ({ page }) => {
+test('first screen: close permits grouped, one bad month away first, its ceiling on screen', async ({ page }) => {
   const h = page.getByRole('heading', { level: 1 }).first();
   await expect(h).toHaveText(/^\d+ of 300 permits are close to an EPA flag$/);
-  const lozenges = await page.locator('.permit-row .lozenge').allTextContents();
-  expect(lozenges[0]).toBe('Flag due');
-  expect(lozenges.every((t) => t === 'Flag due' || t === '1 bad month away')).toBe(true);
-  await expect(page.locator('.detail h1')).toBeVisible();
+  const groups = await page.locator('.group-title').allTextContents();
+  expect(groups[0]).toMatch(/^One bad month away/);
+  expect(groups[1]).toMatch(/^Flag due/);
+  await expect(page.locator('.permit-row').first().locator('.lozenge')).toHaveText('1 bad month away');
+  await expect(page.locator('.permit-row').first().locator('.pr-hint')).toContainText(' under ');
+  await expect(page.getByText(/To keep the count from completing in Sep 2026/)).toBeVisible();
+});
+
+test('the list and the permit page name the same limit', async ({ page }) => {
+  const hint = await page.locator('.permit-row').first().locator('.pr-hint').textContent();
+  const pollutant = hint.split(' under ')[0].toLowerCase();
+  await expect(page.locator('.status-says')).toContainText(new RegExp(pollutant, 'i'));
 });
 
 test('filters: all permits, one state, search, empty state', async ({ page }) => {
   await page.getByRole('radio', { name: /^All/ }).click();
+  await page.getByRole('button', { name: /Show \d+ clear permits/ }).click();
   expect(await page.locator('.permit-row').count()).toBe(300);
   await page.getByRole('combobox', { name: 'State' }).selectOption('OH');
   const oh = await page.locator('.permit-row').count();
@@ -29,7 +43,7 @@ test('filters: all permits, one state, search, empty state', async ({ page }) =>
   await page.getByRole('searchbox', { name: 'Find a permit' }).fill('zzzz');
   await expect(page.getByText('No permits match')).toBeVisible();
   await page.getByRole('button', { name: 'Show all permits' }).click();
-  expect(await page.locator('.permit-row').count()).toBe(300);
+  await expect(page.locator('.permit-row').first()).toBeVisible();
 });
 
 test('a permit row opens that permit', async ({ page }) => {
@@ -39,7 +53,7 @@ test('a permit row opens that permit', async ({ page }) => {
 });
 
 test('limits print in the unit of the values (no load limit over concentrations)', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Examples' }).click();
+  await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Lancaster WPCF');
   const tss = page.locator('.six-row', { hasText: 'Total suspended solids' }).first();
@@ -48,13 +62,13 @@ test('limits print in the unit of the values (no load limit over concentrations)
 });
 
 test('one month away shows the monthly ceiling', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Examples' }).click();
+  await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
-  await expect(page.getByText(/To stay clear in Oct 2025, keep the .* below/)).toBeVisible();
+  await expect(page.getByText(/To keep the count from completing in Oct 2025, keep the .* below/)).toBeVisible();
 });
 
 test('history: replay and step', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Examples' }).click();
+  await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
   await expect(page.getByText('Showing Sep 2025')).toBeVisible();
   await page.getByRole('button', { name: 'Next month' }).click();
@@ -69,22 +83,24 @@ test('history: replay and step', async ({ page }) => {
 test('the accuracy drawer opens, states the ranges, closes on Escape', async ({ page }) => {
   await page.getByRole('button', { name: 'How accurate is this?' }).click();
   const d = page.getByRole('dialog', { name: 'How accurate is this?' });
-  await expect(d).toContainText('38% in Michigan to 90% in Missouri');
-  await expect(d).toContainText('53% without Missouri');
-  await expect(d).toContainText('one warning in three');
+  await expect(d).toContainText('Outfall warned ahead of 7 in 10 new EPA flags');
+  await expect(d).toContainText('About 1 warning in 3');
+  await expect(d.getByRole('row', { name: /Michigan/ })).toContainText('38%');
+  await expect(d).toContainText('53% of new flags were warned');
   await page.keyboard.press('Escape');
   await expect(d).toHaveCount(0);
 });
 
 test('examples open each permit at its month', async ({ page }) => {
   for (const [label, name] of [['Sep 2025', 'Lancaster WPCF'], ['Jun 2023', 'Durez Corporation'], ['Jun 2024', 'Republic Steel - Lorain Plant']]) {
-    await page.getByRole('tab', { name: 'Examples' }).click();
+    await openExamples(page);
     await page.getByRole('button', { name: `Open at ${label}` }).click();
     await expect(page.locator('.detail h1')).toHaveText(name);
   }
 });
 
 test('walkthrough: try it on a real plant, track, add September', async ({ page }) => {
+  await page.getByRole('radio', { name: /^Your permits/ }).click();
   await page.getByRole('button', { name: 'Try it on a real plant' }).click();
   await expect(page.locator('.detail h1')).toHaveText('Univ Area Joint Auth Spring Creek STP');
   await page.getByText(/24-hour reporting list/).click();
@@ -97,6 +113,7 @@ test('walkthrough: try it on a real plant, track, add September', async ({ page 
 });
 
 test('a filled CSV sheet adds a month', async ({ page }) => {
+  await page.getByRole('radio', { name: /^Your permits/ }).click();
   await page.getByRole('button', { name: 'Try it on a real plant' }).click();
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/In Jira as/)).toBeVisible();
@@ -111,11 +128,27 @@ test('a filled CSV sheet adds a month', async ({ page }) => {
   await expect(page.getByText(/1 values for Sep 2026/)).toBeVisible();
 });
 
-test('dismissed welcome stays dismissed', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dismiss the welcome' }).click();
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close');
-  await expect(page.getByRole('region', { name: 'Welcome' })).toHaveCount(0);
+test('first run: no tracked permits shows Find your permit; tracking one fills Your permits', async ({ page }) => {
+  await page.getByRole('radio', { name: /^Your permits/ }).click();
+  await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try it on a real plant' }).click();
+  await page.getByRole('button', { name: 'Track in Jira' }).click();
+  await expect(page.getByText(/In Jira as/)).toBeVisible();
+});
+
+test('spring creek after September: the month is read against last month’s ceiling', async ({ page }) => {
+  await page.getByRole('radio', { name: /^Your permits/ }).click();
+  await page.getByRole('button', { name: 'Try it on a real plant' }).click();
+  await page.getByRole('button', { name: 'Track in Jira' }).click();
+  await page.getByRole('button', { name: /Add the Sep 2026 report/ }).click();
+  await expect(page.getByText(/Sep 2026 came in at .* against a ceiling of 1\.4 mg\/L, completing the count/)).toBeVisible();
+});
+
+test('in-month tally: what the rest of the samples must average', async ({ page }) => {
+  await page.getByText('Check this month’s samples so far').first().click();
+  await page.getByLabel(/Results so far/).fill('10, 10');
+  await page.getByLabel('Samples this month').fill('4');
+  await expect(page.getByText(/The remaining 2 samples must average under|Already over/)).toBeVisible();
 });
 
 test('phone: the list, then one permit with a way back', async ({ page }) => {

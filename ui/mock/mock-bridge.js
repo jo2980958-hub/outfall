@@ -42,8 +42,11 @@ const handlers = {
   'add-report': ({ npdes, rows }) => {
     const p = permits.get(npdes);
     const r = reports[npdes];
-    const use = rows || r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8] }));
+    const use = rows || r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], unit: v[9] }));
     const a = assessReport(p, use, []);
+    // keep the added month, as the app's database does
+    const idx = new Map(p.limits.map((l, i) => [l.id, i]));
+    p.values = [...p.values, ...use.filter((u) => idx.has(u.limitId)).map((u) => [idx.get(u.limitId), u.month, u.value, u.nodi || '', '', '', '', u.limit ?? null, u.qualifier || '', u.unit || '', 'import'])];
     const key = tracked.get(npdes);
     const created = [{ key: `${key}-2`, kind: 'report' }, ...a.groups.map((g, i) => ({ key: `${key}-${i + 3}`, kind: 'over' }))];
     return { npdes, month: a.month, values: use.length, before: a.before, after: a.after, over: a.over.length, investigations: a.groups.length, created, projectKey: key };
