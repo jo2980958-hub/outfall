@@ -67,8 +67,9 @@ export async function explainWindowAction({ npdesId, month }) {
   const r = s.rows[0];
   if (!r) return { found: true, message: `No monthly-average results in the six months to ${monthLabel(at)}.` };
   return { found: true, npdesId: m.permit.npdes, window: `${monthLabel(at - 5)} to ${monthLabel(at)}`, pollutant: pollutantName(r.limit.name),
-    outfall: r.limit.outfall, limit: `${r.limit.qualifier} ${r.limit.limit} ${r.limit.unit}`, farOverLine: r.farLine === null ? 'none' : `${r.farLine}% over`,
-    months: r.cells.map((c) => ({ month: monthLabel(c.month), value: c.value, over: c.over, farOver: c.far, epaMarkedOver: c.epaOver })),
+    outfall: r.limit.outfall, limitInForce: (() => { const l = r.cells.filter((c) => c.reported).pop(); return l ? `${r.limit.qualifier} ${l.limitThen} ${l.unit}` : `${r.limit.qualifier} ${r.limit.limit} ${r.limit.unit}`; })(),
+    farOverLine: r.farLine === null ? 'none' : `${r.farLine}% over`,
+    months: r.cells.map((c) => ({ month: monthLabel(c.month), value: c.value, unit: c.unit, limit: c.limitThen, over: c.over, farOver: c.far, epaMarkedOver: c.epaOver })),
     rule: 'EPA flags a monthly-average limit over it in 4 of 6 months, or at or past the far-over line in 2 of 6 (40 CFR 123.45 Appendix A).',
     monthsToFlag: r.monthsToFlag };
 }
