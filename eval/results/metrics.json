@@ -1,0 +1,471 @@
+{
+ "fys": [
+  "2023",
+  "2024",
+  "2025",
+  "2026"
+ ],
+ "protocol": "eval/PROTOCOL.md",
+ "per_state": {
+  "MO": {
+   "dmr_rows": 1803520,
+   "permit_quarter": {
+    "n": 11269,
+    "kappa": 0.802,
+    "precision": 0.769,
+    "recall": 0.964,
+    "agree": 0.921,
+    "never_flagged": 0.757,
+    "tp": 2639,
+    "fn": 99,
+    "fp": 793,
+    "tn": 7738
+   },
+   "lead": {
+    "tracked": 5628,
+    "new_flags": 694,
+    "base_rate": 0.123,
+    "warned_before": 621,
+    "share_warned": 0.895,
+    "median_lead": 1,
+    "mean_lead": 1.84,
+    "lead_dist": [
+     [
+      1,
+      467
+     ],
+     [
+      2,
+      19
+     ],
+     [
+      3,
+      27
+     ],
+     [
+      4,
+      43
+     ],
+     [
+      5,
+      6
+     ],
+     [
+      6,
+      59
+     ]
+    ],
+    "warnings": 1661,
+    "warning_precision": 0.374,
+    "times_base_rate": 3,
+    "false_warnings": 1040,
+    "false_per_100": 18.5
+   },
+   "single_value_vs_e90": {
+    "tp": 31938,
+    "fp": 1476,
+    "fn": 98,
+    "tn": 526473,
+    "e90WithoutValue": 0,
+    "unknownQualifier": 0,
+    "precision": 0.956,
+    "recall": 0.997
+   },
+   "misses_by_class": {
+    "missed": {
+     "we_flagged_prev_q": 46,
+     "epa_flagged_prev_q": 24,
+     "monthly_breach_below_rule": 11,
+     "other_limit_breach_only": 15,
+     "no_breach_reported": 3
+    },
+    "false": {
+     "epa_flags_next_q": 573,
+     "epa_flagged_prev_q": 15,
+     "no_epa_flag_adjacent": 205
+    }
+   }
+  },
+  "MI": {
+   "dmr_rows": 1306482,
+   "permit_quarter": {
+    "n": 6277,
+    "kappa": 0.579,
+    "precision": 0.629,
+    "recall": 0.578,
+    "agree": 0.955,
+    "never_flagged": 0.941,
+    "tp": 214,
+    "fn": 156,
+    "fp": 126,
+    "tn": 5781
+   },
+   "lead": {
+    "tracked": 5503,
+    "new_flags": 115,
+    "base_rate": 0.021,
+    "warned_before": 44,
+    "share_warned": 0.383,
+    "median_lead": 1,
+    "mean_lead": 2.09,
+    "lead_dist": [
+     [
+      1,
+      23
+     ],
+     [
+      2,
+      8
+     ],
+     [
+      3,
+      6
+     ],
+     [
+      4,
+      2
+     ],
+     [
+      5,
+      3
+     ],
+     [
+      6,
+      2
+     ]
+    ],
+    "warnings": 292,
+    "warning_precision": 0.151,
+    "times_base_rate": 7.2,
+    "false_warnings": 248,
+    "false_per_100": 4.5
+   },
+   "single_value_vs_e90": {
+    "tp": 5331,
+    "fp": 4435,
+    "fn": 52,
+    "tn": 364142,
+    "e90WithoutValue": 0,
+    "unknownQualifier": 0,
+    "precision": 0.546,
+    "recall": 0.99
+   },
+   "misses_by_class": {
+    "missed": {
+     "we_flagged_prev_q": 16,
+     "epa_flagged_prev_q": 76,
+     "monthly_breach_below_rule": 23,
+     "other_limit_breach_only": 36,
+     "no_breach_reported": 5
+    },
+    "false": {
+     "epa_flags_next_q": 39,
+     "epa_flagged_prev_q": 4,
+     "no_epa_flag_adjacent": 83
+    }
+   }
+  },
+  "CA": {
+   "dmr_rows": 1833840,
+   "permit_quarter": {
+    "n": 1774,
+    "kappa": 0.661,
+    "precision": 0.822,
+    "recall": 0.625,
+    "agree": 0.915,
+    "never_flagged": 0.833,
+    "tp": 185,
+    "fn": 111,
+    "fp": 40,
+    "tn": 1438
+   },
+   "lead": {
+    "tracked": 1049,
+    "new_flags": 55,
+    "base_rate": 0.052,
+    "warned_before": 25,
+    "share_warned": 0.455,
+    "median_lead": 1,
+    "mean_lead": 2.08,
+    "lead_dist": [
+     [
+      1,
+      13
+     ],
+     [
+      2,
+      4
+     ],
+     [
+      3,
+      5
+     ],
+     [
+      4,
+      1
+     ],
+     [
+      6,
+      2
+     ]
+    ],
+    "warnings": 169,
+    "warning_precision": 0.148,
+    "times_base_rate": 2.8,
+    "false_warnings": 144,
+    "false_per_100": 13.7
+   },
+   "single_value_vs_e90": {
+    "tp": 6092,
+    "fp": 342,
+    "fn": 158,
+    "tn": 260444,
+    "e90WithoutValue": 0,
+    "unknownQualifier": 0,
+    "precision": 0.947,
+    "recall": 0.975
+   },
+   "misses_by_class": {
+    "missed": {
+     "we_flagged_prev_q": 20,
+     "epa_flagged_prev_q": 47,
+     "monthly_breach_below_rule": 12,
+     "other_limit_breach_only": 27,
+     "no_breach_reported": 5
+    },
+    "false": {
+     "epa_flags_next_q": 21,
+     "epa_flagged_prev_q": 3,
+     "no_epa_flag_adjacent": 16
+    }
+   }
+  },
+  "IL": {
+   "dmr_rows": 2923102,
+   "permit_quarter": {
+    "n": 8599,
+    "kappa": 0.731,
+    "precision": 0.83,
+    "recall": 0.734,
+    "agree": 0.92,
+    "never_flagged": 0.809,
+    "tp": 1208,
+    "fn": 437,
+    "fp": 247,
+    "tn": 6707
+   },
+   "lead": {
+    "tracked": 5063,
+    "new_flags": 360,
+    "base_rate": 0.071,
+    "warned_before": 210,
+    "share_warned": 0.583,
+    "median_lead": 1,
+    "mean_lead": 2.14,
+    "lead_dist": [
+     [
+      1,
+      106
+     ],
+     [
+      2,
+      40
+     ],
+     [
+      3,
+      34
+     ],
+     [
+      4,
+      5
+     ],
+     [
+      5,
+      8
+     ],
+     [
+      6,
+      17
+     ]
+    ],
+    "warnings": 626,
+    "warning_precision": 0.335,
+    "times_base_rate": 4.7,
+    "false_warnings": 416,
+    "false_per_100": 8.2
+   },
+   "single_value_vs_e90": {
+    "tp": 22852,
+    "fp": 560,
+    "fn": 82,
+    "tn": 983235,
+    "e90WithoutValue": 157,
+    "unknownQualifier": 0,
+    "precision": 0.976,
+    "recall": 0.99
+   },
+   "misses_by_class": {
+    "missed": {
+     "we_flagged_prev_q": 73,
+     "epa_flagged_prev_q": 207,
+     "monthly_breach_below_rule": 31,
+     "other_limit_breach_only": 113,
+     "no_breach_reported": 13
+    },
+    "false": {
+     "epa_flags_next_q": 183,
+     "epa_flagged_prev_q": 6,
+     "no_epa_flag_adjacent": 58
+    }
+   }
+  },
+  "CO": {
+   "dmr_rows": 3503738,
+   "permit_quarter": {
+    "n": 4415,
+    "kappa": 0.672,
+    "precision": 0.784,
+    "recall": 0.743,
+    "agree": 0.869,
+    "never_flagged": 0.716,
+    "tp": 932,
+    "fn": 323,
+    "fp": 257,
+    "tn": 2903
+   },
+   "lead": {
+    "tracked": 2645,
+    "new_flags": 201,
+    "base_rate": 0.076,
+    "warned_before": 110,
+    "share_warned": 0.547,
+    "median_lead": 1,
+    "mean_lead": 2.39,
+    "lead_dist": [
+     [
+      1,
+      62
+     ],
+     [
+      2,
+      12
+     ],
+     [
+      3,
+      10
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      5,
+      1
+     ],
+     [
+      6,
+      21
+     ]
+    ],
+    "warnings": 408,
+    "warning_precision": 0.27,
+    "times_base_rate": 3.5,
+    "false_warnings": 298,
+    "false_per_100": 11.3
+   },
+   "single_value_vs_e90": {
+    "tp": 16779,
+    "fp": 1035,
+    "fn": 104,
+    "tn": 444034,
+    "e90WithoutValue": 0,
+    "unknownQualifier": 0,
+    "precision": 0.942,
+    "recall": 0.994
+   },
+   "misses_by_class": {
+    "missed": {
+     "we_flagged_prev_q": 57,
+     "epa_flagged_prev_q": 192,
+     "monthly_breach_below_rule": 31,
+     "other_limit_breach_only": 37,
+     "no_breach_reported": 6
+    },
+    "false": {
+     "epa_flags_next_q": 97,
+     "epa_flagged_prev_q": 10,
+     "no_epa_flag_adjacent": 150
+    }
+   }
+  }
+ },
+ "pooled": {
+  "states": [
+   "MO",
+   "MI",
+   "CA",
+   "IL",
+   "CO"
+  ],
+  "dmr_rows": 11370682,
+  "permit_quarter": {
+   "n": 32334,
+   "tp": 5178,
+   "fn": 1126,
+   "fp": 1463,
+   "tn": 24567,
+   "agree": 0.92,
+   "never_flagged": 0.805,
+   "precision": 0.78,
+   "recall": 0.821,
+   "kappa": 0.75
+  },
+  "lead": {
+   "tracked": 19888,
+   "new_flags": 1425,
+   "base_rate": 0.072,
+   "warned_before": 1010,
+   "share_warned": 0.709,
+   "median_lead": 1,
+   "mean_lead": 1.98,
+   "lead_dist": [
+    [
+     1,
+     671
+    ],
+    [
+     2,
+     83
+    ],
+    [
+     3,
+     82
+    ],
+    [
+     4,
+     55
+    ],
+    [
+     5,
+     18
+    ],
+    [
+     6,
+     101
+    ]
+   ],
+   "warnings": 3156,
+   "warning_precision": 0.32,
+   "times_base_rate": 4.5,
+   "false_warnings": 2146,
+   "false_per_100": 10.8
+  },
+  "single_value_vs_e90": {
+   "tp": 82992,
+   "fp": 7848,
+   "fn": 651,
+   "precision": 0.914,
+   "recall": 0.992
+  }
+ }
+}
