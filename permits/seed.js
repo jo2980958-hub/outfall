@@ -9,6 +9,7 @@ import { CHUNKS, SNAPSHOT } from './snapshot-chunks.js';
 import { migrate } from './schema.js';
 import { batches } from './sql-text.js';
 import { statusOf } from './status.js';
+import { statusRow, STATUS_COLUMNS } from './status-store.js';
 
 export const SEED_CHANNEL = 'outfall-seed';
 const LANES = 3;
@@ -39,7 +40,7 @@ async function loadChunk(n) {
     const r = permitRows(p);
     limits.push(...r.limits); values.push(...r.values); quarters.push(...r.quarters); enf.push(...r.enf);
     const s = statusOf(p, SNAPSHOT.through);
-    statuses.push([s.npdes, s.asOf, s.monthsToFlag, s.driverLimit, s.driverName, s.driverOutfall, s.epaLastFlag, s.epaLastQuarter, Date.now()]);
+    statuses.push(statusRow(s));
   }
   const statements = [
     ...batches('REPLACE INTO permit (npdes,state,name,city,facility_type,major,permit_status,water,full_limits) VALUES', permits),
@@ -47,7 +48,7 @@ async function loadChunk(n) {
     ...batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,unit,source,npdes) VALUES', values),
     ...batches('REPLACE INTO epa_quarter (npdes,yq,hlrnc,nume90) VALUES', quarters),
     ...batches('REPLACE INTO enforcement (npdes,enf_id,settled,kind,agency,fed_penalty,state_penalty) VALUES', enf),
-    ...batches('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES', statuses),
+    ...batches(`REPLACE INTO permit_status ${STATUS_COLUMNS} VALUES`, statuses),
   ];
   for (const s of statements) await sql.executeRaw(s);
   rows = permits.length + limits.length + values.length + quarters.length + enf.length;

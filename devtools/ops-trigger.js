@@ -11,6 +11,7 @@ import { jira, search } from '../jira/jira-rest.js';
 import { syncGraph } from '../graph/connector.js';
 import { sql } from '@forge/sql';
 import { statusOf } from '../permits/status.js';
+import { writeStatus } from '../permits/status-store.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
 import * as clerk from '../clerk/clerk.js';
 import { hasPermissions } from '../jira/permissions.js';
@@ -82,8 +83,7 @@ export const OPS = {
     await sql.prepare('DELETE FROM month_item WHERE npdes = ?').bindParams(q.npdes).execute();
     await sql.prepare("DELETE FROM dmr_value WHERE npdes = ? AND source = 'import'").bindParams(q.npdes).execute();
     const s = statusOf(await loadPermit(q.npdes), SNAPSHOT.through);
-    await sql.prepare('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES (?,?,?,?,?,?,?,?,?)')
-      .bindParams(s.npdes, s.asOf, s.monthsToFlag, s.driverLimit, s.driverName, s.driverOutfall, s.epaLastFlag, s.epaLastQuarter, Date.now()).execute();
+    await writeStatus(s);
     return { deleted, status: s };
   },
 };

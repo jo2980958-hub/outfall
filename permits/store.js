@@ -40,5 +40,6 @@ export async function boardRows() {
     npdes: x.npdes, name: x.name, city: x.city, state: x.state, facilityType: x.facility_type, major: Boolean(Number(x.major)),
     asOf: x.as_of, monthsToFlag: Number(x.months_to_flag), driverName: x.driver_name, driverOutfall: x.driver_outfall,
     epaLastFlag: x.epa_last_flag, epaLastQuarter: x.epa_last_q, projectKey: x.project_key || null,
+    ceiling: x.ceiling ? JSON.parse(x.ceiling) : null,
   }));
 }

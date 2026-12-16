@@ -44,6 +44,7 @@ const MIGRATIONS = [
   ['013-report-24h', `CREATE TABLE IF NOT EXISTS report_24h (
     issue_key VARCHAR(24) PRIMARY KEY, phoned_on CHAR(10), written_on CHAR(10), reference VARCHAR(120),
     by_account VARCHAR(80), saved_ms BIGINT)`],
+  ['014-status-ceiling', 'ALTER TABLE permit_status ADD COLUMN ceiling TEXT'],
 ];
 
 let applied = false;

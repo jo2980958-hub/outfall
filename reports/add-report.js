@@ -8,6 +8,7 @@ import { post, adf } from '../jira/jira-rest.js';
 import { NEXT_REPORTS } from '../permits/snapshot-chunks.js';
 import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
+import { writeStatus } from '../permits/status-store.js';
 import { batches } from '../permits/sql-text.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
 
@@ -73,8 +74,7 @@ export async function addReport(npdes, rows, accountId) {
   }
   const updated = await loadPermit(npdes);
   const st = statusOf(updated, assessed.month);
-  await sql.prepare('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES (?,?,?,?,?,?,?,?,?)')
-    .bindParams(st.npdes, st.asOf, st.monthsToFlag, st.driverLimit, st.driverName, st.driverOutfall, st.epaLastFlag, st.epaLastQuarter, Date.now()).execute();
+  await writeStatus(st);
 
   const outfalls = await syncOutfallItems(npdes, updated);
   const created = await openWork(tracked, updated, assessed, outfalls);
