@@ -3,7 +3,7 @@
 // Reads the state's DMR slices, runs the engine over every permit, scores against EPA's
 // quarterly flags and writes eval/results/<ST>.json.
 
-import { mkdir, writeFile, access } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -17,15 +17,10 @@ import { pyRound } from './py-compat.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** QNCR files the dev-state spike used; held-out states use the slice next to their DMRs. */
-const DEV_QNCR = {
+const DEV_QNCR = /** @type {Record<string, string>} */ ({
   OH: resolve(ROOT, '../research/epa/OH/qncr_history_OH.csv.gz'),
   PA: resolve(ROOT, '../research/epa/holdout_PA/qncr_history_PA.csv.gz'),
-};
-
-/** @param {string} f */
-async function exists(f) {
-  try { await access(f); return true; } catch { return false; }
-}
+});
 
 /**
  * Everything the eval computes for one state, in the oracle's layout plus the E90 check.
@@ -98,8 +93,8 @@ async function main() {
   if (!/^[A-Z]{2}$/.test(state)) throw new Error('usage: npm run eval -- --state OH [--only lead|agreement]');
   if (values.only && values.only !== 'lead' && values.only !== 'agreement') throw new Error('--only takes lead or agreement');
   const fys = values.fys.split(',');
-  const own = resolve(values.raw, state, `qncr_${state}.csv.gz`);
-  const qncrFile = values.qncr ?? (/** @type {Record<string, string>} */ (DEV_QNCR)[state] && !(await exists(own)) ? /** @type {Record<string, string>} */ (DEV_QNCR)[state] : own);
+  // dev states score against the QNCR files the spike used; other states against their slice
+  const qncrFile = values.qncr ?? DEV_QNCR[state] ?? resolve(values.raw, state, `qncr_${state}.csv.gz`);
   const t0 = Date.now();
   const { out } = await evaluateState({ state, fys, raw: values.raw, qncrFile, ref: values.ref, only: /** @type {any} */ (values.only) });
   out.seconds = Math.round((Date.now() - t0) / 1000);

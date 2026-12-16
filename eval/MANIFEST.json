@@ -1,0 +1,70 @@
+{
+ "downloaded": "2026-12-13 to 2026-12-16 (ECHO files dated 2026-12-13)",
+ "echo_files": [
+  {
+   "file": "npdes_dmrs_fy2023.zip",
+   "url": "https://echo.epa.gov/files/echodownloads/npdes_dmrs_fy2023.zip",
+   "sha256": "74f27aa8edb80e3ef5c82e081c17ec22ad75e21e7ad5fd81e4d493b554f55dc7",
+   "bytes": 627951437,
+   "used": "DMR rows sliced per state"
+  },
+  {
+   "file": "npdes_dmrs_fy2024.zip",
+   "url": "https://echo.epa.gov/files/echodownloads/npdes_dmrs_fy2024.zip",
+   "sha256": "96262adf7ad9da68bc06575cab383d9a218bb38d760ef6908909e743220a7562",
+   "bytes": 644996120,
+   "used": "DMR rows sliced per state"
+  },
+  {
+   "file": "npdes_dmrs_fy2025.zip",
+   "url": "https://echo.epa.gov/files/echodownloads/npdes_dmrs_fy2025.zip",
+   "sha256": "940adea07d2ab5fbee5cdf75bd813fbc2d3a8f36ebd75d61204867510b5f3de7",
+   "bytes": 644825826,
+   "used": "DMR rows sliced per state"
+  },
+  {
+   "file": "npdes_dmrs_fy2026.zip",
+   "url": "https://echo.epa.gov/files/echodownloads/npdes_dmrs_fy2026.zip",
+   "sha256": "2aed978fc74bd5ebfaf6ea0f2a8d03db31bfefabe066eeb02903246b93339080",
+   "bytes": 636131358,
+   "used": "DMR rows sliced per state"
+  },
+  {
+   "file": "npdes_downloads.zip",
+   "url": "https://echo.epa.gov/files/echodownloads/npdes_downloads.zip",
+   "sha256": "30a60525a69986521c48ccce33228d9cb57eabc962bb614ffc2041948d349957",
+   "bytes": 361471895,
+   "used": "NPDES_QNCR_HISTORY.csv (held-out QNCR slices, held-out ranking)"
+  }
+ ],
+ "committed_reference_tables": [
+  {
+   "file": "eval/ref/REF_PARAMETER.csv",
+   "sha256": "92566e8341825829e446f29390b4f9101359a24e909d7e65690cef69c7140b12",
+   "source": "EPA ICIS-NPDES reference table (ECHO), as used by the day-1 spike"
+  },
+  {
+   "file": "eval/ref/REF_STATISTICAL_BASE.csv",
+   "sha256": "c5fbb9b2031606770953ed579382a99cdd815d327a5ca18eb97cf8eaddd6fcc3",
+   "source": "EPA ICIS-NPDES reference table (ECHO), as used by the day-1 spike"
+  }
+ ],
+ "dev_state_qncr": [
+  {
+   "state": "OH",
+   "file": "research/epa/OH/qncr_history_OH.csv.gz",
+   "sha256": "f985615e3c2a7c44b42d42ac5bdb5840037a32132933d7f9a50bc7cf65502651",
+   "source": "NPDES_QNCR_HISTORY.csv, sliced for the day-1 spike"
+  },
+  {
+   "state": "PA",
+   "file": "research/epa/holdout_PA/qncr_history_PA.csv.gz",
+   "sha256": "f268fc4390089483444d53c957996f8fbbcc52d97a275be245c8aeb81830a054",
+   "source": "NPDES_QNCR_HISTORY.csv, sliced for the day-1 spike"
+  }
+ ],
+ "slicers": {
+  "dmr": "data-pipeline/slice_dmrs.py <zip> data/raw <FY> MO MI CA IL CO",
+  "qncr": "data-pipeline/slice-heldout-qncr.py npdes_downloads.zip data/raw MO MI CA IL CO"
+ }
+}

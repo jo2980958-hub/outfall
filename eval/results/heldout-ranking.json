@@ -1,0 +1,312 @@
+{
+ "rule": "States ranked 10th-14th by FY2025 permit-quarter count in EPA ECHO NPDES_QNCR_HISTORY.csv (distinct NPDES_ID + YEARQTR with YEARQTR 20251-20254; state = first two letters of NPDES_ID), excluding the dev states OH and PA.",
+ "source": "npdes_downloads.zip / NPDES_QNCR_HISTORY.csv (see eval/MANIFEST.json)",
+ "dev_states_fy2025_count": {
+  "OH": 7103,
+  "PA": 21864
+ },
+ "ranking": [
+  {
+   "rank": 1,
+   "state": "IN",
+   "fy2025_permit_quarters": 39063
+  },
+  {
+   "rank": 2,
+   "state": "GA",
+   "fy2025_permit_quarters": 33043
+  },
+  {
+   "rank": 3,
+   "state": "WA",
+   "fy2025_permit_quarters": 26421
+  },
+  {
+   "rank": 4,
+   "state": "LA",
+   "fy2025_permit_quarters": 18238
+  },
+  {
+   "rank": 5,
+   "state": "TX",
+   "fy2025_permit_quarters": 17663
+  },
+  {
+   "rank": 6,
+   "state": "WV",
+   "fy2025_permit_quarters": 13873
+  },
+  {
+   "rank": 7,
+   "state": "NY",
+   "fy2025_permit_quarters": 13713
+  },
+  {
+   "rank": 8,
+   "state": "NJ",
+   "fy2025_permit_quarters": 13405
+  },
+  {
+   "rank": 9,
+   "state": "FL",
+   "fy2025_permit_quarters": 13284
+  },
+  {
+   "rank": 10,
+   "state": "MO",
+   "fy2025_permit_quarters": 11025
+  },
+  {
+   "rank": 11,
+   "state": "MI",
+   "fy2025_permit_quarters": 10868
+  },
+  {
+   "rank": 12,
+   "state": "CA",
+   "fy2025_permit_quarters": 10116
+  },
+  {
+   "rank": 13,
+   "state": "IL",
+   "fy2025_permit_quarters": 9471
+  },
+  {
+   "rank": 14,
+   "state": "CO",
+   "fy2025_permit_quarters": 9469
+  },
+  {
+   "rank": 15,
+   "state": "AL",
+   "fy2025_permit_quarters": 9142
+  },
+  {
+   "rank": 16,
+   "state": "VA",
+   "fy2025_permit_quarters": 7573
+  },
+  {
+   "rank": 17,
+   "state": "NC",
+   "fy2025_permit_quarters": 7105
+  },
+  {
+   "rank": 18,
+   "state": "AK",
+   "fy2025_permit_quarters": 6213
+  },
+  {
+   "rank": 19,
+   "state": "KY",
+   "fy2025_permit_quarters": 6129
+  },
+  {
+   "rank": 20,
+   "state": "MN",
+   "fy2025_permit_quarters": 4786
+  },
+  {
+   "rank": 21,
+   "state": "UT",
+   "fy2025_permit_quarters": 4747
+  },
+  {
+   "rank": 22,
+   "state": "MD",
+   "fy2025_permit_quarters": 4683
+  },
+  {
+   "rank": 23,
+   "state": "SC",
+   "fy2025_permit_quarters": 4577
+  },
+  {
+   "rank": 24,
+   "state": "TN",
+   "fy2025_permit_quarters": 4411
+  },
+  {
+   "rank": 25,
+   "state": "OR",
+   "fy2025_permit_quarters": 4115
+  },
+  {
+   "rank": 26,
+   "state": "WI",
+   "fy2025_permit_quarters": 3501
+  },
+  {
+   "rank": 27,
+   "state": "AR",
+   "fy2025_permit_quarters": 3267
+  },
+  {
+   "rank": 28,
+   "state": "MT",
+   "fy2025_permit_quarters": 2994
+  },
+  {
+   "rank": 29,
+   "state": "ID",
+   "fy2025_permit_quarters": 2866
+  },
+  {
+   "rank": 30,
+   "state": "KS",
+   "fy2025_permit_quarters": 2663
+  },
+  {
+   "rank": 31,
+   "state": "ND",
+   "fy2025_permit_quarters": 2654
+  },
+  {
+   "rank": 32,
+   "state": "IA",
+   "fy2025_permit_quarters": 2424
+  },
+  {
+   "rank": 33,
+   "state": "MS",
+   "fy2025_permit_quarters": 2326
+  },
+  {
+   "rank": 34,
+   "state": "MA",
+   "fy2025_permit_quarters": 2298
+  },
+  {
+   "rank": 35,
+   "state": "NM",
+   "fy2025_permit_quarters": 2202
+  },
+  {
+   "rank": 36,
+   "state": "WY",
+   "fy2025_permit_quarters": 1866
+  },
+  {
+   "rank": 37,
+   "state": "PR",
+   "fy2025_permit_quarters": 1807
+  },
+  {
+   "rank": 38,
+   "state": "CT",
+   "fy2025_permit_quarters": 1477
+  },
+  {
+   "rank": 39,
+   "state": "OK",
+   "fy2025_permit_quarters": 1458
+  },
+  {
+   "rank": 40,
+   "state": "HI",
+   "fy2025_permit_quarters": 1130
+  },
+  {
+   "rank": 41,
+   "state": "SD",
+   "fy2025_permit_quarters": 1063
+  },
+  {
+   "rank": 42,
+   "state": "NE",
+   "fy2025_permit_quarters": 947
+  },
+  {
+   "rank": 43,
+   "state": "GE",
+   "fy2025_permit_quarters": 832
+  },
+  {
+   "rank": 44,
+   "state": "NH",
+   "fy2025_permit_quarters": 791
+  },
+  {
+   "rank": 45,
+   "state": "ME",
+   "fy2025_permit_quarters": 762
+  },
+  {
+   "rank": 46,
+   "state": "VT",
+   "fy2025_permit_quarters": 666
+  },
+  {
+   "rank": 47,
+   "state": "RI",
+   "fy2025_permit_quarters": 397
+  },
+  {
+   "rank": 48,
+   "state": "AZ",
+   "fy2025_permit_quarters": 383
+  },
+  {
+   "rank": 49,
+   "state": "VI",
+   "fy2025_permit_quarters": 321
+  },
+  {
+   "rank": 50,
+   "state": "GM",
+   "fy2025_permit_quarters": 201
+  },
+  {
+   "rank": 51,
+   "state": "NV",
+   "fy2025_permit_quarters": 196
+  },
+  {
+   "rank": 52,
+   "state": "DE",
+   "fy2025_permit_quarters": 138
+  },
+  {
+   "rank": 53,
+   "state": "DC",
+   "fy2025_permit_quarters": 102
+  },
+  {
+   "rank": 54,
+   "state": "GU",
+   "fy2025_permit_quarters": 96
+  },
+  {
+   "rank": 55,
+   "state": "NN",
+   "fy2025_permit_quarters": 70
+  },
+  {
+   "rank": 56,
+   "state": "AS",
+   "fy2025_permit_quarters": 22
+  },
+  {
+   "rank": 57,
+   "state": "MP",
+   "fy2025_permit_quarters": 16
+  },
+  {
+   "rank": 58,
+   "state": "MW",
+   "fy2025_permit_quarters": 7
+  },
+  {
+   "rank": 59,
+   "state": "SR",
+   "fy2025_permit_quarters": 6
+  }
+ ],
+ "held_out": [
+  "MO",
+  "MI",
+  "CA",
+  "IL",
+  "CO"
+ ]
+}

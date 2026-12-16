@@ -3,6 +3,7 @@
 // months-to-flag at the end of every month.
 
 import { buildSeries, flaggedQuarters, reportedQuarters, monthsToFlagTimeline } from '../engine/permit.js';
+import { fiscalQuarter } from '../engine/calendar.js';
 
 /**
  * @typedef {object} PermitReading
@@ -10,6 +11,8 @@ import { buildSeries, flaggedQuarters, reportedQuarters, monthsToFlagTimeline } 
  * @property {Set<string>} reported  fiscal quarters with any reading
  * @property {Map<number, number>} timeline month index -> months to flag (only months with data near)
  * @property {boolean} hasMonthlyAvg the permit has a monthly-average limit (it is in the lead-time population)
+ * @property {Set<string>} breachMonthly quarters with a value over a monthly-average limit
+ * @property {Set<string>} breachOther   quarters with a value over any other limit
  */
 
 /**
@@ -23,7 +26,16 @@ export function readPermits(permits, lo, hi) {
   const out = new Map();
   for (const [p, { limits, readings }] of permits) {
     const series = buildSeries(limits, readings);
+    const breachMonthly = new Set();
+    const breachOther = new Set();
+    for (const l of limits) {
+      const s = series.get(l.id);
+      if (!s) continue;
+      for (const [m, r] of s) if (r.over) (l.monthlyAvg ? breachMonthly : breachOther).add(fiscalQuarter(m));
+    }
     out.set(p, {
+      breachMonthly,
+      breachOther,
       flagged: flaggedQuarters(limits, series),
       reported: reportedQuarters(series),
       timeline: monthsToFlagTimeline(limits, series, lo, hi),
