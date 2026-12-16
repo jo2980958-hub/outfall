@@ -65,7 +65,7 @@ The app ships a snapshot of 300 permits (Ohio and Pennsylvania majors with at le
 | Ohio (built on) | 13,057 | 0.72 | 0.75 | 0.79 | 70% | 1 | 15.4 |
 | Pennsylvania (built on) | 15,664 | 0.76 | 0.76 | 0.84 | 63% | 2 | 12.1 |
 
-A warning is "one bad month or less from the arithmetic" at the end of the month before the quarter begins; a warning before a quarter EPA then flags is 4.5 times as likely as the base rate. Where the two readings differ, `eval/MISSES.md` files every case under a cause fixed before the run. The largest: EPA keeps a flag on from the previous quarter (49% of the flags Outfall missed). `npm run eval -- --state MO` rebuilds any state's numbers from the public files listed with their hashes in `eval/MANIFEST.json`.
+A warning means one bad month or less from the arithmetic at the end of the month before the quarter begins. A quarter that starts with a warning is 4.5 times as likely to be flagged by EPA as the average quarter. Where the two readings differ, `eval/MISSES.md` files every case under a cause fixed before the run. The largest: EPA keeps a flag on from the previous quarter (49% of the flags Outfall missed). `npm run eval -- --state MO` rebuilds any state's numbers from the public files listed with their hashes in `eval/MANIFEST.json`.
 
 ## Licence
 
