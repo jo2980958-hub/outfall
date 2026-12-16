@@ -82,6 +82,7 @@ export const actionQuarterStatus = (p) => clerk.quarterStatusAction(p);
 export const actionCompareWithEpa = (p) => clerk.compareWithEpaAction(p);
 export const actionOpen24h = (p) => clerk.open24hReportsAction(p);
 export const actionSignoffReady = (p) => clerk.signoffReadyAction(p);
+export const actionCeiling = (p) => clerk.monthlyCeilingAction(p);
 export const automationMonthsToFlag = (p) => clerk.automationMonthsToFlag(p);
 export const graphSync = () => syncGraph();
 export { opsTrigger } from '../devtools/ops-trigger.js';

@@ -2,6 +2,7 @@
 // server and Jira Automation. Each answers from Outfall's records and says so when it can't.
 import { loadPermit } from '../permits/store.js';
 import { prepare, stripAt, nextEpaFlag, leadBefore } from '../strip/strip-model.js';
+import { ceilingFor } from '../strip/ceiling.js';
 import { monthIndex, monthLabel, quarterLabel, fiscalQuarter } from '../engine/calendar.js';
 import { pollutantName, monthsPhrase, stripSentence, titleCase } from '../strip/words.js';
 import { getIssueProperty } from '../jira/jira-rest.js';
@@ -34,6 +35,27 @@ export async function monthsToFlagAction({ npdesId, month }) {
   return { found: true, npdesId: m.permit.npdes, name: titleCase(m.permit.name), asOf: monthLabel(at), monthsToFlag: s.monthsToFlag,
     words: monthsPhrase(s.monthsToFlag), sentence: stripSentence(s).text,
     closest: s.rows.slice(0, 3).map((r) => ({ pollutant: pollutantName(r.limit.name), outfall: r.limit.outfall, monthsToFlag: r.monthsToFlag })) };
+}
+
+/** monthly_ceiling: what next month must stay under, per limit close to the count. */
+export async function monthlyCeilingAction({ npdesId }) {
+  const m = await model(npdesId);
+  if (!m) return missing(npdesId);
+  const s = stripAt(m, m.last);
+  const rows = s.rows.filter((r) => r.monthsToFlag <= 1).map((r) => {
+    const last = r.cells.filter((c) => c.reported).pop() || {};
+    const L = last.limitThen ?? r.limit.limit;
+    const c = ceilingFor(m.series.get(r.limit.id), r.limit.group, m.last, r.limit.qualifier, L);
+    const pollutant = pollutantName(r.limit.name);
+    const unit = last.unit || r.limit.unit;
+    const sentence = c.kind === 'already'
+      ? `${pollutant} at outfall ${r.limit.outfall}: the six-month count is already met; next month cannot undo it.`
+      : c.kind === 'none' ? `${pollutant} at outfall ${r.limit.outfall}: no single month completes the count.`
+        : `To stay clear in ${monthLabel(c.next)}, keep the ${pollutant} monthly average at outfall ${r.limit.outfall} ${c.direction} ${Number(c.bound.toPrecision(3))} ${unit}${c.kind === 'far' ? ' (the far-over line)' : ' (the limit)'}.`;
+    return { pollutant, outfall: r.limit.outfall, kind: c.kind, bound: c.bound, unit, direction: c.direction, month: monthLabel(c.next), sentence };
+  });
+  return { found: true, npdesId: m.permit.npdes, asOf: monthLabel(m.last),
+    summary: rows.length ? rows.map((r) => r.sentence).join(' ') : `No limit is within one month of EPA's count as of ${monthLabel(m.last)}.`, limits: rows };
 }
 
 /** explain_window */

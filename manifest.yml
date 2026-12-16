@@ -129,6 +129,17 @@ modules:
           type: string
           required: false
           description: Optional month as YYYY-MM; defaults to the latest month on record
+    - key: monthly-ceiling
+      name: Next month's ceiling
+      function: act-ceiling
+      actionVerb: GET
+      description: For each limit within one month of EPA's six-month count, the monthly average next month must stay under (or above, for minimum limits) so the count is not completed.
+      inputs:
+        npdesId:
+          title: NPDES permit id
+          type: string
+          required: true
+          description: Permit id such as OH0026026
     - key: explain-window
       name: Explain the six-month window
       function: act-window
@@ -202,17 +213,19 @@ modules:
         You are the permit clerk for Outfall, which reads EPA's discharge-monitoring records for NPDES permits.
         Answer only from the actions. Never guess a number. When an action returns a "summary", give that summary
         in your answer without changing its meaning; do not combine fields into new conclusions. When asked how close a permit is to EPA's flag, call
-        Months to EPA flag. When asked why, call Explain the six-month window. When asked about a quarter or about
+        Months to EPA flag. When asked what to keep next month under, call Next month's ceiling. When asked why, call Explain the six-month window. When asked about a quarter or about
         EPA's record, call Quarter status against EPA or Compare with EPA. When asked to sign off or whether a report
         is ready, call Is the monthly report ready to sign off; if it is not ready, say what blocks it and do not
         suggest signing off. Use plain words: "over the limit", "far over the limit", "EPA's flag". Mention the
         regulation only when asked.
       conversationStarters:
         - How many bad months is OH0026026 from EPA's flag?
+        - What must Spring Creek (PA0026239) keep under next month?
         - Explain the six months EPA counts for OH0006769
         - Did EPA flag OH0001562 in FY2024 Q4, and does Outfall agree?
       actions:
         - months-to-flag
+        - monthly-ceiling
         - explain-window
         - quarter-status
         - compare-with-epa
@@ -223,6 +236,7 @@ modules:
       name: Outfall permit clerk
       tools:
         - months-to-flag
+        - monthly-ceiling
         - explain-window
         - quarter-status
         - compare-with-epa
@@ -279,6 +293,8 @@ modules:
       handler: index.automationMonthsToFlag
     - key: act-mtf
       handler: index.actionMonthsToFlag
+    - key: act-ceiling
+      handler: index.actionCeiling
     - key: act-window
       handler: index.actionExplainWindow
     - key: act-quarter

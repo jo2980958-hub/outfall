@@ -41,7 +41,7 @@ export const RULE_BOOKS = [
  {
   "id": "US-CFR-123.45-AppA",
   "version": "2026-12-14",
-  "effective": "2020-11-02 (85 FR 69198)",
+  "effective": "amended by 85 FR 69189, in force 4 January 2021",
   "source": "eCFR, Title 40, current as of 2026-12-14 (ecfr.gov versioner API)",
   "rules": [
    {
@@ -86,8 +86,8 @@ export const RULE_BOOKS = [
    },
    {
     "id": "public-reports",
-    "title": "EPA publishes the flags",
-    "plain": "From 21 December 2026 EPA must publish quarterly and annual noncompliance reports online.",
+    "title": "EPA publishes noncompliance reports",
+    "plain": "EPA has had to publish quarterly and annual noncompliance reports online from monthly report data since 21 December 2022; from 21 December 2026 they must also use the rest of what permittees and states file. The 2026 date was set by 85 FR 69189 (2 November 2020).",
     "citation": "40 CFR 123.45",
     "quote": "As of December 21, 2026, EPA must prepare and publish online public (quarterly and annual) reports using information that is required to be submitted by NPDES-regulated facilities and the State Director (see Appendix A, 40 CFR part 127).",
     "quoteSha256": "48e53c2ca88d7a55e0d2ce5de0b1e5a4423b71161db00cf2ab52683a3b0bed73"

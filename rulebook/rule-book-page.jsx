@@ -16,7 +16,7 @@ export function RuleBookPage() {
       <p class="rb-lede">Every number Outfall shows comes from these rules applied to EPA’s own monthly records. The quotes are the regulation’s text; each carries the SHA-256 the build checks.</p>
       {data.books.map((b) => (
         <section class="rb-book">
-          <h2>{b.id} <small>text as of {b.version}</small></h2>
+          <h2>{b.id} <small>text as of {b.version}{b.effective ? ` · ${b.effective}` : ''}</small></h2>
           {b.rules.map((r) => (
             <article class="rb-rule">
               <h3>{r.title}</h3>
