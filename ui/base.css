@@ -90,7 +90,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .btn-primary:hover { background: var(--o-brand-hovered); color: var(--o-inverse); }
 .btn-subtle { background: transparent; }
 .btn-subtle:hover { background: var(--o-neutral-bg); }
-.btn-link { height: auto; padding: 0; background: none; color: var(--o-link); font-weight: 400; }
+.btn-link { height: auto; padding: 0; border: 0; background: none; color: var(--o-link); font: inherit; font-weight: 400; cursor: pointer; text-align: left; }
 .btn-link:hover { background: none; color: var(--o-link); text-decoration: underline; }
 
 /* lozenges */

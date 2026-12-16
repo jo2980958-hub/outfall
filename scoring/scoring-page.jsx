@@ -56,7 +56,7 @@ export function AccuracyDrawer({ onClose, onExamples }) {
         <div class="drawer-body">
           <section class="acc-answer">
             <p class="h-medium">Outfall warned ahead of {Math.round(p.shareWarned * 10)} in 10 new EPA flags, usually by a month.</p>
-            <p>About 1 warning in 3 is followed by a flag the next quarter: a warning means one bad month is left, so a good month usually avoids the flag. When EPA does flag a quarter, Outfall had flagged it too {pct(p.recall)} of the time.</p>
+            <p>About 1 warning in 3 is followed by a flag the next quarter; the rest pass without one, because a warning means one bad month is still left. When EPA does flag a quarter, Outfall had flagged it too {pct(p.recall)} of the time.</p>
             <p class="subtlest">Checked against EPA’s own quarterly flags for 32,334 permit-quarters in five states Outfall was never tuned on (Missouri, Michigan, California, Illinois, Colorado), fiscal 2023–2026.</p>
           </section>
 
