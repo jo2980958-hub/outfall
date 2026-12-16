@@ -141,7 +141,8 @@ const overs = created.filter((c) => c.kind === 'over').map((c) => c.key);
 await check('issue-item: report shows a refusal before sign-off', async () => {
   const r = await call('issue-item', {}, admin, report);
   assert.equal(r.item.kind, 'report');
-  assert.equal(r.guard.result, false);
+  assert.equal(r.ready, false);
+  assert.ok(r.blockers.length >= 2);
 });
 await check('issue-item: non-Outfall work item', async () => assert.equal((await call('issue-item', {}, admin, 'NOPE-1')).item ?? null, null));
 await check('set-cause: a cause without a note refused', async () => assert.match((await call('set-cause', { cause: 'Treatment upset', note: '' }, admin, overs[0])).error, /short note/));
