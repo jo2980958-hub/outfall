@@ -33,11 +33,11 @@ export async function issueItem(issueKey) {
 /** @param {string} issueKey @param {string} cause @param {string} accountId @param {string} [note] */
 export async function setCause(issueKey, cause, accountId, note = '') {
   if (!CAUSES.includes(cause)) throw new Error('Pick one of the listed causes.');
+  const item = await getIssueProperty(issueKey, ITEM_PROP);
+  if (!item || item.kind !== 'over') throw new Error(`${issueKey} is not an over-the-limit item.`);
   const text = String(note || '').trim();
   if (text.length < 5) throw new Error('Add a short note on what happened (a few words is enough).');
   if (text.length > 500) throw new Error('Keep the note under 500 characters.');
-  const item = await getIssueProperty(issueKey, ITEM_PROP);
-  if (!item || item.kind !== 'over') throw new Error(`${issueKey} is not an over-the-limit item.`);
   const issue = await get(route`/rest/api/3/issue/${issueKey}?fields=project`);
   await requireProject(accountId, issue.fields.project.id, ['EDIT_ISSUES'], 'record a cause');
   const next = { ...item, cause, note: text, causeBy: accountId, causeAt: new Date().toISOString() };

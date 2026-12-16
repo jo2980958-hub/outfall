@@ -127,7 +127,7 @@ await check('add-report: re-importing the same month refused, no duplicates', as
   const r = await call('add-report', { npdes: DEMO });
   assert.match(r.error, /already added/);
   await sleep(2000);
-  assert.equal((await jql(`project = ${KEY} AND issue.property[outfall.item].kind = "report"`)).length, 1);
+  assert.equal((await jql(`issue.property[outfall.item].npdes = "${DEMO}" AND issue.property[outfall.item].kind = "report" AND issue.property[outfall.item].month = "2026-09"`)).length, 1);
 });
 await check('add-report: same month again as CSV rows also refused', async () => {
   assert.match((await call('add-report', { npdes: DEMO, rows: [{ limitId: lim.id, month: '2026-09', value: 1 }] })).error, /already added/);
@@ -199,17 +199,22 @@ await check('audit trail chains', async () => {
 });
 await check('clerk signoff_ready: already signed off', async () => assert.equal((await clerk('signoffReadyAction', { issueKey: report })).alreadySignedOff, true));
 
-// ---- JQL, properties, fields ----
+// ---- JQL, properties, fields (scoped by property: `project = KEY` can point at a deleted project after the dev reset) ----
+await check('clerk quarter_status: summary never claims a lead for a disagreement as agreement', async () => {
+  const r = await clerk('quarterStatusAction', { npdesId: 'OH0001562', quarter: '20244' });
+  assert.match(r.summary, /so they differ: EPA kept its flag on/);
+  assert.match(r.summary, /Separately/);
+});
 const until = async (fn, tries = 12) => { for (let i = 0; i < tries; i++) { try { return await fn(); } catch (e) { if (i === tries - 1) throw e; await sleep(5000); } } };
 await check('JQL function: in and not in', async () => until(async () => {
-  const inn = await jql(`project = ${KEY} AND issue in outfallsNearFlag(0)`);
-  const out = await jql(`project = ${KEY} AND issue not in outfallsNearFlag(0)`);
+  const inn = await jql(`issue.property[outfall.status].npdes = "${DEMO}" AND issue in outfallsNearFlag(0)`);
+  const out = await jql(`issue.property[outfall.status].npdes = "${DEMO}" AND issue not in outfallsNearFlag(0)`);
   assert.equal(inn.length, 1);
   assert.ok(!out.includes(inn[0]));
 }));
-await check('JQL alias monthsToFlag', async () => until(async () => assert.equal((await jql(`project = ${KEY} AND monthsToFlag <= 1`)).length, 1)));
+await check('JQL alias monthsToFlag', async () => until(async () => assert.equal((await jql(`issue.property[outfall.status].npdes = "${DEMO}" AND monthsToFlag <= 1`)).length, 1)));
 await check('custom fields owned by this install carry the values', async () => until(async () => {
-  const outfallKey = (await jql(`project = ${KEY} AND issue.property[outfall.item].kind = "outfall"`))[0];
+  const outfallKey = (await jql(`issue.property[outfall.item].npdes = "${DEMO}" AND issue.property[outfall.item].kind = "outfall"`))[0];
   const f = await op('fields', { key: outfallKey });
   assert.ok(f.ids.months && f.ids.epa);
   assert.equal(f.values[f.ids.months], 0);

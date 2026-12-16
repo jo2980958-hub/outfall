@@ -51,6 +51,25 @@ export async function explainWindowAction({ npdesId, month }) {
     monthsToFlag: r.monthsToFlag };
 }
 
+/**
+ * Why EPA and Outfall's quarter reading differ, in the evaluation's cause classes. Pure.
+ * @param {any} m prepared model
+ * @param {any} row the quarter
+ */
+export function differenceReason(m, row) {
+  const prev = m.quarters.find((q) => q.start === row.start - 3);
+  if (row.epaFlag && !row.ours) {
+    if (prev && prev.epaFlag) return "EPA kept its flag on from the quarter before; Outfall reads each quarter from that quarter's own results.";
+    if (prev && prev.ours) return "Outfall's six-month count was met a quarter earlier and had closed by this one.";
+    const months = [row.start, row.start + 1, row.start + 2];
+    const otherBreach = m.limits.some((l) => !l.monthlyAvg && months.some((k) => m.series.get(l.id)?.get(k)?.over));
+    if (otherBreach) return 'The breaches that quarter were on daily-maximum or other non-monthly limits, which Outfall\'s count does not read (EPA code X).';
+    return "The quarter's monthly-average breaches did not complete a six-month count.";
+  }
+  if (!row.epaFlag && row.ours) return `EPA coded the quarter ${row.epa || 'with no code'}, not a flag, although the six-month count was met.`;
+  return '';
+}
+
 /** quarter_status */
 export async function quarterStatusAction({ npdesId, quarter }) {
   const m = await model(npdesId);
@@ -58,8 +77,18 @@ export async function quarterStatusAction({ npdesId, quarter }) {
   const q = quarter && /^\d{5}$/.test(quarter) ? quarter : m.quarters[m.quarters.length - 1]?.yq;
   const row = m.quarters.find((x) => x.yq === q);
   if (!row) return { found: true, message: `No record for quarter ${q}.` };
-  return { found: true, npdesId: m.permit.npdes, quarter: quarterLabel(q), epaCode: row.epa || 'none', epaFlagged: row.epaFlag, outfallFlagged: row.ours,
-    agree: row.epaFlag === row.ours, warningLeadMonths: row.epaFlag ? leadBefore(m, q) : null };
+  const lead = leadBefore(m, q);
+  const label = quarterLabel(q);
+  const epaWords = row.epaFlag ? `EPA flagged ${label} (code ${row.epa})` : `EPA did not flag ${label} (code ${row.epa || 'none'})`;
+  const oursWords = row.ours ? "Outfall's reading of the quarter also shows the six-month count met" : "Outfall's reading of the quarter does not show the six-month count met";
+  const agree = row.epaFlag === row.ours;
+  const reason = differenceReason(m, row);
+  const warning = lead > 0 ? `Separately, Outfall's month-by-month count was at one bad month or less for the ${lead} month${lead === 1 ? '' : 's'} before the quarter began.` : 'Outfall was not warning when the quarter began.';
+  return {
+    found: true, npdesId: m.permit.npdes, quarter: label, epaCode: row.epa || 'none', epaFlagged: row.epaFlag, outfallReadingFlagged: row.ours, agree,
+    whyTheyDiffer: reason || null, warningBeforeQuarterMonths: lead,
+    summary: `${epaWords}. ${oursWords}${agree ? ', so the two agree.' : `, so they differ: ${reason}`} ${warning}`,
+  };
 }
 
 /** compare_with_epa */
