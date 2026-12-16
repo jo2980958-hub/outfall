@@ -1,38 +1,40 @@
-/* Gauge board: a ruled register, one line per permit */
-.board { padding: 20px 24px 40px; max-width: 1180px; display: grid; gap: 16px; }
-.board-head h1 { margin: 0; font-size: var(--step-2); font-weight: 500; line-height: 1.25; max-width: 52ch; }
-.board-head h1 .num { font-weight: 600; }
-.board-sub { margin: 6px 0 0; color: var(--ink-2); max-width: 72ch; }
-.board-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
-.seg button { min-height: 32px; padding: 0 12px; border: 0; background: var(--paper-raised); cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--ink); }
-.seg button[aria-checked='true'] { background: var(--ink); color: var(--paper); }
-.board-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
-.board-row {
-  display: grid; grid-template-columns: 24px minmax(200px, 2fr) minmax(170px, 1.4fr) minmax(170px, 1.2fr) 150px;
-  gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule);
-  background: color-mix(in srgb, var(--paper) 85%, transparent);
+/* Permits: list and detail side by side on wide screens */
+.permits { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); min-height: calc(100vh - 57px); }
+.permits-list { border-right: 1px solid var(--o-border); padding: var(--o-space-300); display: flex; flex-direction: column; gap: var(--o-space-200); min-width: 0; }
+.permits-head { display: grid; gap: var(--o-space-100); }
+.permits-tools { display: flex; flex-wrap: wrap; gap: var(--o-space-100); }
+.seg { display: inline-flex; border-radius: var(--o-radius); background: var(--o-neutral-bg); padding: 2px; }
+.seg button { height: 28px; padding: 0 var(--o-space-150); border: 0; border-radius: 3px; background: transparent; color: var(--o-text-subtle); font-weight: 500; cursor: pointer; }
+.seg button[aria-checked='true'] { background: var(--o-surface-raised); color: var(--o-text); box-shadow: var(--o-shadow-raised); }
+.seg .num { margin-left: 4px; color: var(--o-text-subtlest); }
+.field select, .field input {
+  height: 32px; padding: 0 var(--o-space-100); border: 1px solid var(--o-border-bold); border-radius: var(--o-radius); background: var(--o-surface);
 }
-.board-who, .board-why, .board-epa { display: grid; gap: 2px; min-width: 0; }
-.board-name {
-  justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
-  font-size: var(--step-1); font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px;
+.field-search { flex: 1 1 160px; }
+.field-search input { width: 100%; }
+.permit-rows { list-style: none; margin: 0 calc(-1 * var(--o-space-100)); padding: 0; display: grid; gap: 2px; overflow-y: auto; }
+.permit-row {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--o-space-150); align-items: start;
+  padding: var(--o-space-100) var(--o-space-100); border: 0; border-radius: var(--o-radius); background: transparent; text-align: left; cursor: pointer;
 }
-.board-name:hover { text-decoration-color: var(--ink); }
-.board-where, .board-why span, .board-q { color: var(--ink-2); font-size: var(--step--1); }
-.board-count { font-weight: 600; }
-.c-0 { color: var(--far); } .c-1 { color: var(--limit); } .c-2 { color: var(--within); }
-.epa-code { justify-self: start; padding: 1px 6px; border: 1px solid var(--epa); border-radius: 2px; color: var(--epa); font-size: var(--step--1); }
-.epa-code.epa-flag { background: var(--epa); color: var(--paper); }
-.board-act { justify-self: end; display: flex; gap: 10px; align-items: center; }
-.board-tracked { font-size: var(--step--1); color: var(--ink-2); }
-.board-none { color: var(--ink-2); }
-@media (max-width: 900px) {
-  .board { padding: 14px 12px 32px; }
-  .board-head h1 { font-size: var(--step-1); }
-  .board-row { grid-template-columns: 24px 1fr; gap: 4px 10px; }
-  .board-row > :first-child { grid-row: span 4; align-self: start; }
-  .board-act { justify-self: start; }
+.permit-row:hover { background: var(--o-surface-hovered); }
+.permit-row.is-selected { background: var(--o-selected); box-shadow: inset 2px 0 0 var(--o-selected-text); }
+.pr-main { display: grid; gap: 2px; min-width: 0; }
+.pr-name { font-weight: 500; color: var(--o-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-side { display: grid; justify-items: end; gap: 2px; text-align: right; }
+.pr-epa { color: var(--o-danger); }
+.pr-jira { grid-column: 1 / -1; }
+.permits-empty { display: grid; gap: var(--o-space-100); justify-items: start; padding: var(--o-space-200) 0; }
+.permits-detail { padding: var(--o-space-300) var(--o-space-400); min-width: 0; }
+.detail-back { display: none; margin-bottom: var(--o-space-150); }
+.detail-skeleton { display: grid; gap: var(--o-space-200); max-width: 960px; }
+@media (max-width: 1023px) {
+  .permits { grid-template-columns: 1fr; }
+  .permits-list { border-right: 0; border-bottom: 1px solid var(--o-border); }
+  .permit-rows { max-height: 420px; }
+  .detail-back { display: inline-flex; }
+  .permits-detail { padding: var(--o-space-300); }
 }
-.board-head h1 .num { font-family: var(--sans); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .permits-list, .permits-detail { padding: var(--o-space-200); }
+}

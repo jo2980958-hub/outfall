@@ -15,12 +15,12 @@ export async function blockers(key) {
   if (!item || item.kind !== 'report') return null;
   const items = (await itemsFor(item.npdes, item.month)).filter((i) => i.issue_key !== key);
   const h24 = items.filter((i) => i.kind === '24h');
-  const status = await liveStatus(h24.map((i) => i.issue_key));
+  const status = await liveStatus(items.map((i) => i.issue_key));
   // a deleted work item no longer blocks anything
   const reports24h = h24.filter((i) => status.get(i.issue_key)?.status !== 'Deleted').map((i) => ({ key: i.issue_key, done: Boolean(status.get(i.issue_key)?.done),
     phonedOn: i.phoned_on || '', writtenOn: i.written_on || '', reference: i.report_ref || '' }));
-  const noCause = items.filter((i) => i.kind === 'over' && !(i.cause && i.note)).map((i) => ({ key: i.issue_key }));
-  return { item, reports24h, noCause };
+  const noCause = items.filter((i) => i.kind === 'over' && !(i.cause && i.note) && status.get(i.issue_key)?.status !== 'Deleted').map((i) => ({ key: i.issue_key }));
+  return { item, items, status, reports24h, noCause };
 }
 
 /** @param {{ issue?: { key?: string } }} args */

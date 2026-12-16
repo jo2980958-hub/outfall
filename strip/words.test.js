@@ -23,7 +23,7 @@ test('formatValue rounds by magnitude', () => {
   assert.equal(formatValue(0.0123), '0.012');
 });
 test('monthsPhrase', () => {
-  assert.equal(monthsPhrase(0), 'EPA arithmetic met');
+  assert.equal(monthsPhrase(0), 'Six-month count met');
   assert.equal(monthsPhrase(1), '1 month to flag');
   assert.equal(monthsPhrase(2), '2 months to flag');
   assert.equal(monthsPhrase(99), 'No recent reports');
@@ -42,4 +42,14 @@ test('nextBadMonth picks the rule that is one month from met', () => {
   const n = { over: false, far: false };
   assert.equal(nextBadMonth({ cells: [n, o, o, o, n, n] }), 'over the limit');
   assert.equal(nextBadMonth({ cells: [n, n, n, f, n, n] }), 'far over the limit');
+});
+
+test('EPA codes in plain English', async () => {
+  const { epaCodeWords, quarterPlain, statusLozenge } = await import('./words.js');
+  assert.equal(epaCodeWords('E'), 'EPA flagged it');
+  assert.equal(epaCodeWords('N '), 'EPA noted a violation, no flag');
+  assert.equal(epaCodeWords(''), 'No EPA code yet');
+  assert.equal(quarterPlain('20261'), 'Oct–Dec 2025');
+  assert.equal(statusLozenge(0).text, 'Count met');
+  assert.equal(statusLozenge(1).tone, 'warning');
 });

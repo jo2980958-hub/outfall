@@ -32,6 +32,16 @@ export function pollutantName(s) {
     [/^coliform, fecal/i, 'Fecal coliform'],
     [/^oil & grease/i, 'Oil and grease'],
     [/^mercury, total low level/i, 'Mercury (low level)'],
+    [/^oil and grease/i, 'Oil and grease'],
+    [/^ph\b/i, 'pH'],
+    [/^mercury, tot in bot/i, 'Mercury in bottom deposits'],
+    [/^oxygen, dissolved/i, 'Dissolved oxygen'],
+    [/^nitrogen, kjeldahl/i, 'Kjeldahl nitrogen'],
+    [/^nitrogen, total/i, 'Total nitrogen'],
+    [/^flow, in conduit/i, 'Flow'],
+    [/^chlorine, total residual/i, 'Chlorine (residual)'],
+    [/^solids, settleable/i, 'Settleable solids'],
+    [/^di\[?2-ethylhexyl\]? phthalate/i, 'DEHP (a phthalate)'],
   ];
   for (const [re, name] of known) if (re.test(t)) return name;
   return t.charAt(0).toUpperCase() + t.slice(1);
@@ -52,7 +62,7 @@ export function formatValue(v) {
 /** @param {number} n months to flag */
 export function monthsPhrase(n) {
   if (n === NO_DATA) return 'No recent reports';
-  if (n === 0) return 'EPA arithmetic met';
+  if (n === 0) return 'Six-month count met';
   return n === 1 ? '1 month to flag' : `${n} months to flag`;
 }
 
@@ -68,10 +78,10 @@ export function stripSentence(s) {
     const over = s.driver.cells.filter((c) => c.over).length;
     const far = s.driver.cells.filter((c) => c.far).length;
     const why = far >= 2 ? `${far} months far over the limit` : `${over} of the last 6 months over the limit`;
-    return { tone: 'far', text: `EPA's arithmetic is met: ${what} at ${outfall} has been ${why}.` };
+    return { tone: 'far', text: `EPA's six-month count is met: ${what} at ${outfall} has been ${why}.` };
   }
-  if (s.monthsToFlag === 1) return { tone: 'limit', text: `One more month ${nextBadMonth(s.driver)} on ${what} at ${outfall} and EPA flags this plant.` };
-  return { tone: 'within', text: `No limit is close. It would take ${s.monthsToFlag} bad months in a row to bring EPA's flag.` };
+  if (s.monthsToFlag === 1) return { tone: 'limit', text: `One more month ${nextBadMonth(s.driver)} on ${what} at ${outfall} completes EPA's six-month count.` };
+  return { tone: 'within', text: `No limit is close. It would take ${s.monthsToFlag} bad months in a row to complete EPA's six-month count.` };
 }
 
 /**
@@ -93,6 +103,33 @@ export function nodiWords(code) {
 /** Short form that fits under a cell. @param {string} code */
 export function nodiShort(code) {
   return { B: 'n.d.', C: 'no flow', N: 'no flow', 9: 'n/r' }[code] || code;
+}
+
+/** EPA's quarterly code in plain English. @param {string} code */
+export function epaCodeWords(code) {
+  const c = String(code || '').trim();
+  if (c === 'E' || c === 'X') return 'EPA flagged it';
+  if (c === 'N' || c === 'V') return 'EPA noted a violation, no flag';
+  if (c === 'D') return 'EPA: monthly report late';
+  if (c === 'S' || c === 'T') return 'EPA: compliance schedule issue';
+  if (c === 'R' || c === 'P' || c === 'Q') return 'EPA: earlier problem resolved';
+  if (c === 'C') return 'EPA: in compliance';
+  if (c === 'U') return 'EPA: not assessed';
+  return 'No EPA code yet';
+}
+
+/** "FY2026 Q4 (Jul–Sep 2026)" -> "Jul–Sep 2026". @param {string} yq */
+export function quarterPlain(yq) {
+  const m = quarterLabel(yq).match(/\((.*)\)/);
+  return m ? m[1] : quarterLabel(yq);
+}
+
+/** Status of a permit for list rows. @param {number} n */
+export function statusLozenge(n) {
+  if (n === 0) return { tone: 'danger', text: 'Count met' };
+  if (n === 1) return { tone: 'warning', text: '1 month away' };
+  if (n === NO_DATA) return { tone: 'default', text: 'No recent reports' };
+  return { tone: 'success', text: 'Clear' };
 }
 
 export { monthLabel, quarterLabel };

@@ -1,86 +1,108 @@
-// The Outfall global page: the strip first, then the board, the casebook and the scoring.
+// The Outfall page in Jira: which permits are close to an EPA flag, and one permit in detail.
 import { useEffect, useState } from 'preact/hooks';
 import './home-page.css';
 import { call, subscribe } from '../ui/api.js';
-import { StripPage } from '../strip/strip-page.jsx';
-import { BoardPage } from '../board/board-page.jsx';
+import { Icon, Message } from '../ui/icons.jsx';
+import { PermitsPage } from '../board/board-page.jsx';
 import { CasebookPage } from '../casebook/casebook-page.jsx';
-import { ScoringPage } from '../scoring/scoring-page.jsx';
+import { AccuracyDrawer } from '../scoring/scoring-page.jsx';
 import { monthLabel } from '../strip/words.js';
 import { monthIndex } from '../engine/calendar.js';
 
-export const CASEBOOK_FIRST = { npdes: 'OH0026026', month: '2025-09' };
-
-const TABS = [
-  ['strip', 'Strip'],
-  ['board', 'Board'],
-  ['casebook', 'Casebook'],
-  ['scoring', 'Against EPA'],
-];
+export const WALKTHROUGH = { npdes: 'PA0026239', list24h: ['74055'] };
+const WELCOME_KEY = 'outfall.welcome.dismissed';
 
 export function HomePage() {
-  const [tab, setTab] = useState('strip');
+  const [tab, setTab] = useState('permits');
   const [progress, setProgress] = useState(/** @type {any} */ (null));
-  const [focus, setFocus] = useState(CASEBOOK_FIRST);
-  const [board, setBoard] = useState(/** @type {any[]} */ ([]));
+  const [board, setBoard] = useState(/** @type {any[] | null} */ (null));
+  const [focus, setFocus] = useState(/** @type {{ npdes: string, month?: string } | null} */ (null));
   const [version, setVersion] = useState(0);
+  const [drawer, setDrawer] = useState(false);
+  const [welcome, setWelcome] = useState(() => {
+    try { return localStorage.getItem(WELCOME_KEY) !== '1'; } catch { return true; }
+  });
 
   useEffect(() => {
     let live = true;
     let poll = 0;
     const tick = async () => {
-      const p = await call('progress');
-      if (!live) return;
-      setProgress(p);
-      if (p.state === 'empty') { setProgress(await call('start-seed')); }
-      if (p.state !== 'loaded') poll = window.setTimeout(tick, 1500);
+      try {
+        let p = await call('progress');
+        if (p.state === 'empty') p = await call('start-seed');
+        if (!live) return;
+        setProgress(p);
+        if (p.state !== 'loaded') poll = window.setTimeout(tick, 1500);
+      } catch (e) {
+        if (live) setProgress({ state: 'error', error: String(e.message || e) });
+      }
     };
     tick();
     const off = subscribe('outfall-seed', (p) => live && setProgress(p));
-    return () => { live = false; window.clearTimeout(poll); off.then((f) => f()); };
+    const offBoard = subscribe('outfall-board', () => live && setVersion((v) => v + 1));
+    return () => { live = false; window.clearTimeout(poll); off.then((f) => f()); offBoard.then((f) => f()); };
   }, []);
 
-  const ready = progress && (progress.state === 'loaded' || progress.casebookReady);
-  const loaded = progress && progress.state === 'loaded';
+  const loaded = progress?.state === 'loaded';
+  useEffect(() => { if (loaded) call('board').then(setBoard); }, [loaded, version]);
 
-  useEffect(() => {
-    if (loaded) call('board').then(setBoard);
-  }, [loaded, version]);
-
-  // a report added anywhere (this tab, another user) moves the board and the open strip
-  useEffect(() => {
-    const off = subscribe('outfall-board', () => setVersion((v) => v + 1));
-    return () => { off.then((f) => f()); };
-  }, []);
-
-  const openStrip = (npdes, month) => { setFocus({ npdes, month }); setTab('strip'); };
+  const dismissWelcome = () => {
+    setWelcome(false);
+    try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* private mode */ }
+  };
+  const openPermit = (npdes, month) => { setFocus({ npdes, month }); setTab('permits'); };
+  const walkthrough = () => { dismissWelcome(); openPermit(WALKTHROUGH.npdes); };
 
   return (
     <div class="home">
       <header class="home-bar">
-        <p class="wordmark">Outfall</p>
+        <div class="brand">
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="var(--o-river)" /><path d="M7 8h7a3 3 0 013 3v5" stroke="var(--o-inverse)" stroke-width="2" fill="none" stroke-linecap="round" /><path d="M15 15l2 2 2-2" stroke="var(--o-inverse)" stroke-width="2" fill="none" stroke-linecap="round" /></svg>
+          <span class="h-medium">Outfall</span>
+        </div>
         <nav class="tabs" role="tablist" aria-label="Outfall">
-          {TABS.map(([id, label]) => (
-            <button role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} class="tab" onClick={() => setTab(id)}>{label}</button>
-          ))}
+          <button role="tab" id="tab-permits" aria-selected={tab === 'permits'} aria-controls="panel-permits" onClick={() => setTab('permits')}>Permits</button>
+          <button role="tab" id="tab-examples" aria-selected={tab === 'examples'} aria-controls="panel-examples" onClick={() => setTab('examples')}>Examples</button>
         </nav>
-        {progress && <p class="home-through">EPA records through <span class="num">{monthLabel(monthIndex(progress.through))}</span></p>}
+        <div class="bar-end">
+          {progress?.through && <span class="subtlest">EPA records through {monthLabel(monthIndex(progress.through))}</span>}
+          <button class="btn btn-subtle" onClick={() => setDrawer(true)}>How accurate is this?</button>
+        </div>
       </header>
-      {progress && progress.state !== 'loaded' && (
-        <div class="seed" role="status">
-          <span>Loading EPA records for {progress.permits} permits: <span class="num">{progress.done} of {progress.total}</span></span>
-          <progress max={progress.total} value={progress.done} aria-label="EPA records loaded" />
+
+      {welcome && loaded && (
+        <div class="home-welcome">
+          <Message
+            title="Know which permits are one bad month from an EPA flag"
+            actions={<>
+              <button class="btn btn-primary" onClick={walkthrough}>Try it on a real plant</button>
+              <button class="btn btn-subtle" onClick={dismissWelcome}>Dismiss</button>
+            </>}
+          >
+            EPA flags a wastewater permit when a monthly limit breaks too often in six months. Outfall reads EPA’s own monthly records and counts how close each permit is, so the team sees it a month or more before EPA does.
+          </Message>
         </div>
       )}
-      <main id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {!ready && <p class="home-wait">Loading the casebook permits first. This takes a few seconds on a new site.</p>}
-        {ready && tab === 'strip' && (
-          <StripPage npdes={focus.npdes} startMonth={focus.month} permits={board} version={version} onChanged={() => setVersion((v) => v + 1)} onPermit={(n) => setFocus({ npdes: n, month: undefined })} />
+
+      {progress && progress.state !== 'loaded' && progress.state !== 'error' && (
+        <div class="seed" role="status">
+          <p class="h-small">Loading EPA records for {progress.permits} permits</p>
+          <progress max={progress.total} value={progress.done} aria-label="EPA records loaded" />
+          <p class="subtlest num">{progress.done} of {progress.total} parts. This happens once, on a new site.</p>
+        </div>
+      )}
+      {progress?.state === 'error' && <div class="home-welcome"><Message tone="danger" title="Outfall couldn't read its records">{progress.error} Reload the page; if it keeps happening, reinstall the app from Apps → Manage apps.</Message></div>}
+
+      <main id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} class="home-main">
+        {tab === 'permits' && (
+          <PermitsPage rows={board} focus={focus} onFocus={setFocus} version={version} onChanged={() => setVersion((v) => v + 1)} ready={Boolean(progress?.casebookReady || loaded)} />
         )}
-        {ready && tab === 'board' && (loaded ? <BoardPage rows={board} onOpen={(n) => openStrip(n)} /> : <p class="home-wait">The board opens when all {progress.total} chunks are in.</p>)}
-        {ready && tab === 'casebook' && <CasebookPage onOpen={openStrip} />}
-        {ready && tab === 'scoring' && <ScoringPage />}
+        {tab === 'examples' && <CasebookPage onOpen={openPermit} />}
       </main>
+
+      {drawer && <AccuracyDrawer onClose={() => setDrawer(false)} />}
     </div>
   );
 }
+
+export { Icon };

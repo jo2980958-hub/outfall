@@ -18,12 +18,16 @@ export async function monthItems(project, npdes, month) {
   const status = await liveStatus(rows.map((r) => r.issue_key));
   return rows.map((r) => {
     const st = status.get(r.issue_key) || {};
-    return { key: r.issue_key, kind: r.kind, cause: r.cause || '', note: r.note || '', causeBy: r.cause_by || '', summary: st.summary || '', status: st.status || '', done: Boolean(st.done) };
+    return { key: r.issue_key, kind: r.kind, cause: r.cause || '', note: r.note || '', causeBy: r.cause_by || '',
+      causeAt: r.cause_ms ? new Date(Number(r.cause_ms)).toISOString() : '',
+      phonedOn: r.phoned_on || '', writtenOn: r.written_on || '', reference: r.report_ref || '', recordBy: r.report_by || '',
+      summary: st.summary || '', status: st.status || '', done: Boolean(st.done) };
   });
 }
 
 /** @param {string} accountId */
-async function displayName(accountId) {
+export async function displayName(accountId) {
+  if (!accountId) return '';
   try {
     const r = await asApp().requestJira(route`/rest/api/3/user?accountId=${accountId}`);
     return r.ok ? (await r.json()).displayName : accountId;
@@ -42,9 +46,16 @@ export async function buildPacket(issueKey, extra = {}) {
   if (!item || item.kind !== 'report') return null;
   const permit = await loadPermit(item.npdes);
   const items = (await monthItems(issueKey.split('-')[0], item.npdes, item.month)).filter((i) => i.key !== issueKey);
+  // who chose each cause and who filed each 24-hour record, by name
+  const ids = [...new Set(items.flatMap((i) => [i.causeBy, i.recordBy]).filter(Boolean))];
+  const names = new Map(await Promise.all(ids.map(async (id) => [id, await displayName(id)])));
+  for (const i of items) {
+    if (i.causeBy) i.causeBy = names.get(i.causeBy) || i.causeBy;
+    if (i.recordBy) i.recordBy = names.get(i.recordBy) || i.recordBy;
+  }
   const saved = (await getIssueProperty(issueKey, PACKET_PROP)) || {};
   return packetData(permit, item.month, {
-    items, signedBy: extra.signedBy || saved.signedBy || 'not signed off yet', signedAt: saved.signedAt || new Date().toISOString(),
+    items, signedBy: extra.signedBy || saved.signedBy || '', signedAt: saved.signedAt || new Date().toISOString(),
     auditHash: extra.auditHash || saved.auditHash || '', monthsToFlag: statusOf(permit, item.month).monthsToFlag,
   });
 }
@@ -85,7 +96,7 @@ export async function onIssueUpdated(event) {
   await appendAudit('packet', item.npdes, { key, month: item.month, confluence: page ? page.id : null });
   await post(route`/rest/api/3/issue/${key}/comment`, {
     body: adf([
-      `Signed off. Certification packet for ${data.monthLabel}: ${data.rows.length} values, ${data.overCount} over a limit, ${data.reports24h.length} 24-hour report(s).`,
+      `Signed off. Certification packet for ${data.monthLabel}: ${data.rows.length} values, ${data.overCount} over a limit, ${data.reports24h.length} 24-hour report(s) on file, ${data.causes.length} cause(s) recorded.`,
       page ? `Confluence page: ${page.url}` : 'Download the packet from the Outfall panel on this work item.',
       `Audit-chain hash: ${audit.hash}`,
     ]),
