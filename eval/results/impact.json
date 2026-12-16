@@ -1,0 +1,21 @@
+{
+ "source": "EPA ECHO npdes_downloads.zip (NPDES_QNCR_HISTORY.csv, NPDES_FORMAL_ENFORCEMENT_ACTIONS.csv), files dated 2026-12-13",
+ "flagged_per_quarter_fy2026": {
+  "20261": 2550,
+  "20262": 2722,
+  "20263": 2712,
+  "20264": 2781
+ },
+ "coded_per_quarter_fy2026": {
+  "20261": 80757,
+  "20262": 81998,
+  "20263": 80173,
+  "20264": 80867
+ },
+ "distinct_flagged_fy2026": 5339,
+ "new_flags_with_followup_window": 7632,
+ "new_flags_followed_by_formal_action_12m": 982,
+ "share_followed": 0.129,
+ "median_penalty_when_any": 7500.0,
+ "actions_with_penalty": 458
+}
