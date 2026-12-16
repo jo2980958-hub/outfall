@@ -10,6 +10,7 @@ import { call } from '../ui/api.js';
 import { Message } from '../ui/icons.jsx';
 import { prepare, stripAt } from '../strip/strip-model.js';
 import { ceilingFor } from '../strip/ceiling.js';
+import { StripCell } from '../strip/strip-cell.jsx';
 import { monthsPhrase, statusLozenge, pollutantName, formatValue, epaCodeWords, quarterPlain, monthLabel } from '../strip/words.js';
 import { NO_DATA } from '../engine/window.js';
 
@@ -132,7 +133,7 @@ export function outfallCeiling(permit, outfall) {
   } else {
     sentence = `No single month can complete EPA’s six-month count at outfall ${outfall} in ${next}.`;
   }
-  return { name, monthsToFlag: row.monthsToFlag, limit, unit, qualifier: row.limit.qualifier, sentence, kind: c.kind };
+  return { name, monthsToFlag: row.monthsToFlag, limit, unit, qualifier: row.limit.qualifier, sentence, kind: c.kind, row };
 }
 
 function OutfallPanel({ item, status }) {
@@ -162,6 +163,15 @@ function OutfallPanel({ item, status }) {
         {status?.epaLastFlag && <><dt>EPA’s latest quarter</dt><dd>{epaCodeWords(status.epaLastFlag)}{status.epaQuarter ? ` (${quarterPlain(status.epaQuarter)})` : ''}</dd></>}
       </dl>
       {ceiling && <Message tone={ceiling.kind === 'already' ? 'warning' : 'info'} title="Next month"><p>{ceiling.sentence}</p></Message>}
+      {ceiling && (
+        <section class="issue-six" aria-label={`${ceiling.name}, last six months`}>
+          <h3 class="h-small">{ceiling.name}, last six months</h3>
+          <div class="issue-six-cells">
+            {ceiling.row.cells.map((c) => <StripCell cell={c} limit={ceiling.row.limit} farLine={ceiling.row.farLine} />)}
+          </div>
+          <p class="subtlest">Solid line: the limit. Dashed line: far over the limit. “EPA” marks a value EPA counted as over.</p>
+        </section>
+      )}
       {!permit && !error && <div class="skeleton" style="height:56px" aria-hidden="true" />}
       {error && <p class="issue-outcome issue-outcome-error" role="alert">Could not load the permit: {error}</p>}
     </div>

@@ -3,7 +3,7 @@
 html[data-module='outfall-panel'] body,
 html[data-module='outfall-glance'] body { background: var(--o-surface); }
 
-.issue { display: grid; gap: var(--o-space-200); padding: var(--o-space-100) var(--o-space-050) var(--o-space-200); max-width: 760px; }
+.issue { display: grid; gap: var(--o-space-200); padding: var(--o-space-150) var(--o-space-200) var(--o-space-200); max-width: 760px; }
 .issue-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-100); }
 .issue-title h2 { min-width: 0; overflow-wrap: anywhere; }
 
@@ -62,3 +62,7 @@ html[data-module='outfall-glance'] body { background: var(--o-surface); }
 
 /* glance: one line */
 .issue-glance { display: flex; flex-wrap: wrap; align-items: center; gap: var(--o-space-100); padding: var(--o-space-050) 0; }
+
+.issue-six { display: grid; gap: var(--o-space-100); }
+.issue-six-cells { display: flex; flex-wrap: wrap; gap: var(--o-space-100); }
+.issue-six .cell-month { display: block; }
