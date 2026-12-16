@@ -33,7 +33,7 @@ export function assessReport(permit, rows, list24h) {
     const b = before.byLimit.get(l.id);
     const a = after.byLimit.get(l.id);
     over.push({
-      limit: l, value: r.value, limitValue: L, pct, far: line !== null && pct >= line && l.monthlyAvg,
+      limit: l, value: r.value, limitValue: L, unit: r.unit || l.unit, pct, far: line !== null && pct >= line && l.monthlyAvg,
       monthsBefore: b ?? null, monthsAfter: a ?? null, flagNext: l.monthlyAvg && a === 0 && (b ?? 99) > 0,
       needs24h: isMaximum(l) && list24h.includes(l.parameter),
     });

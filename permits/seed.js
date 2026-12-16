@@ -18,7 +18,7 @@ const queue = new Queue({ key: 'outfall-seed' });
 function permitRows(p) {
   const limits = p.limits.map((l, i) => [l.id, p.npdes, i, l.outfall, l.parameter, l.name, l.location, l.statBase, l.statDesc,
     l.monthlyAvg ? 1 : 0, l.qualifier, l.limit, l.unit, l.group]);
-  const values = p.values.map((v) => [p.limits[v[0]].id, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], 'snapshot', p.npdes]);
+  const values = p.values.map((v) => [p.limits[v[0]].id, v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9] || p.limits[v[0]].unit, 'snapshot', p.npdes]);
   const quarters = (p.quarters || []).map((q) => [p.npdes, q[0], (q[1] || '').trim(), q[2]]);
   const enf = (p.enforcement || []).map((e) => [p.npdes, e[5], e[0], e[1], e[2], e[3], e[4]]);
   return { limits, values, quarters, enf };
@@ -44,7 +44,7 @@ async function loadChunk(n) {
   const statements = [
     ...batches('REPLACE INTO permit (npdes,state,name,city,facility_type,major,permit_status,water,full_limits) VALUES', permits),
     ...batches('REPLACE INTO limit_def (id,npdes,ord,outfall,parameter,name,location,stat_base,stat_desc,monthly_avg,qualifier,limit_std,unit,grp) VALUES', limits),
-    ...batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,source,npdes) VALUES', values),
+    ...batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,unit,source,npdes) VALUES', values),
     ...batches('REPLACE INTO epa_quarter (npdes,yq,hlrnc,nume90) VALUES', quarters),
     ...batches('REPLACE INTO enforcement (npdes,enf_id,settled,kind,agency,fed_penalty,state_penalty) VALUES', enf),
     ...batches('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES', statuses),

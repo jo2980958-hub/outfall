@@ -36,7 +36,7 @@ export const BOARD_CHANNEL = 'outfall-board';
 export function bundledReport(npdes) {
   const r = NEXT_REPORTS[npdes];
   if (!r) return null;
-  return r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], received: v[6] }));
+  return r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], unit: v[9], received: v[6] }));
 }
 
 /**
@@ -67,8 +67,8 @@ export async function addReport(npdes, rows, accountId) {
   const list24h = JSON.parse(tracked.list24h || '[]');
   const assessed = assessReport(permit, report, list24h);
   const known = new Set(permit.limits.map((l) => l.id));
-  const values = worstPerMonth(report, permit).filter((r) => known.has(r.limitId)).map((r) => [r.limitId, r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', 'import', npdes]);
-  for (const s of batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,source,npdes) VALUES', values)) {
+  const values = worstPerMonth(report, permit).filter((r) => known.has(r.limitId)).map((r) => [r.limitId, r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', r.unit || null, 'import', npdes]);
+  for (const s of batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,unit,source,npdes) VALUES', values)) {
     await sql.executeRaw(s);
   }
   const updated = await loadPermit(npdes);

@@ -32,6 +32,7 @@ export function validateRows(rows, permit) {
       if (!['<=', '=', '<', '>=', '>'].includes(r.qualifier)) return { ok: false, error: `${at} has an unknown limit qualifier.` };
       row.qualifier = r.qualifier;
     }
+    if (r.unit) row.unit = String(r.unit).slice(0, 40);
     months.add(r.month);
     clean.push(row);
   }

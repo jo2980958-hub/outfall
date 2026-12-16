@@ -24,7 +24,7 @@ export async function loadPermit(npdes) {
       unit: l.unit, group: l.grp || '',
     })),
     values: vals.filter((v) => index.has(v.limit_id)).map((v) => [index.get(v.limit_id), v.month, num(v.value_std), v.nodi || '',
-      v.violation || '', v.rnc || '', v.received || '', num(v.limit_std), v.qualifier || '', v.source]),
+      v.violation || '', v.rnc || '', v.received || '', num(v.limit_std), v.qualifier || '', v.unit || '', v.source]),
     quarters: quarters.map((q) => [q.yq, q.hlrnc, Number(q.nume90)]),
     enforcement: enf.map((e) => [e.settled, e.kind, e.agency, Number(e.fed_penalty) || 0, Number(e.state_penalty) || 0, e.enf_id])
       .sort((a, b) => (a[0].slice(-4) + a[0]).localeCompare(b[0].slice(-4) + b[0])),

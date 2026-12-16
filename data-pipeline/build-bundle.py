@@ -43,8 +43,9 @@ for ST in ('OH', 'PA'):
                       'statDesc': sb.get('STATISTICAL_BASE_SHORT_DESC') or sb.get('STATISTICAL_BASE_DESC', ''), 'monthlyAvg': monthly,
                       'qualifier': q, 'limit': L, 'unit': r['STANDARD_UNIT_DESC'], 'group': grp.get(k[2], '')}
             v = num(r['DMR_VALUE_STANDARD_UNITS'])
-            # the limit in force that month travels with the value (seasonal limits differ)
-            row = [mk(m), v, r['NODI_CODE'], r['VIOLATION_CODE'], r['RNC_DETECTION_CODE'], r['VALUE_RECEIVED_DATE'], L, q]
+            # the limit in force that month, and its unit, travel with the value (seasonal limits differ, and
+            # concentration and load rows can share one series key)
+            row = [mk(m), v, r['NODI_CODE'], r['VIOLATION_CODE'], r['RNC_DETECTION_CODE'], r['VALUE_RECEIVED_DATE'], L, q, r['STANDARD_UNIT_DESC']]
             if m > CUTI:
                 later[k].append(row); continue
             prev = vals[k].get(m)

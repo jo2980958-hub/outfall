@@ -19,7 +19,7 @@ export function prepare(permit) {
   for (const v of permit.values) {
     const id = limits[v[0]].id;
     if (!raw.has(id)) raw.set(id, new Map());
-    raw.get(id).set(monthIndex(v[1]), { value: v[2], nodi: v[3], epaMark: v[4], limit: v[7] ?? limits[v[0]].limit, source: v[9] || 'snapshot' });
+    raw.get(id).set(monthIndex(v[1]), { value: v[2], nodi: v[3], epaMark: v[4], limit: v[7] ?? limits[v[0]].limit, unit: v[9] || limits[v[0]].unit, source: v[10] || 'snapshot' });
   }
   const months = readings.map((r) => r.month);
   const first = months.length ? Math.min(...months) : 0;
@@ -59,7 +59,7 @@ export function stripAt(model, month) {
       monthsToFlag: monthsToFlag(s, l.group, month),
       cells: cells.map((c) => {
         const r = rawById.get(c.month);
-        return { ...c, value: r ? r.value : null, limitThen: r ? r.limit : l.limit, nodi: r ? r.nodi : '', epaOver: Boolean(r && r.epaMark === 'E90'), source: r ? r.source : null };
+        return { ...c, value: r ? r.value : null, limitThen: r ? r.limit : l.limit, unit: r ? r.unit : l.unit, nodi: r ? r.nodi : '', epaOver: Boolean(r && r.epaMark === 'E90'), source: r ? r.source : null };
       }),
     });
   }
