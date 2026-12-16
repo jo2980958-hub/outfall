@@ -129,7 +129,7 @@ function OutfallPanel({ data, ctx }) {
           <div class="issue-six-cells">
             {six.row.cells.map((c) => <StripCell cell={c} limit={six.row.limit} farLine={six.row.farLine} />)}
           </div>
-          <p class="subtlest">Each bar is a month’s average against that month’s own limit. Solid line: the limit. Dashed line: far over it. “EPA”: EPA counted the value as over.</p>
+          <p class="subtlest">Each bar is a month’s average against that month’s own limit. Solid line: the limit. Dashed line: far over it. Dot: EPA counted the value as over.</p>
         </section>
       )}
       {!permit && !error && <div class="skeleton" style="height:96px" aria-hidden="true" />}
