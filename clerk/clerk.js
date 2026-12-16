@@ -1,0 +1,107 @@
+// The permit clerk: six read-only actions on the same engine, shared by the Rovo agent, the MCP
+// server and Jira Automation. Each answers from Outfall's records and says so when it can't.
+import { loadPermit } from '../permits/store.js';
+import { prepare, stripAt, nextEpaFlag, leadBefore } from '../strip/strip-model.js';
+import { monthIndex, monthLabel, quarterLabel, fiscalQuarter } from '../engine/calendar.js';
+import { pollutantName, monthsPhrase, stripSentence, titleCase } from '../strip/words.js';
+import { getIssueProperty, search } from '../jira/jira-rest.js';
+import { ITEM_PROP } from '../tracking/sync-items.js';
+import { signoffGuard } from '../guard/signoff-guard.js';
+
+const clean = (s) => String(s || '').trim().toUpperCase();
+
+async function model(npdes) {
+  const p = await loadPermit(clean(npdes));
+  if (!p) return null;
+  return prepare(p);
+}
+
+function monthOr(m, ym) {
+  if (ym && /^\d{4}-\d{2}$/.test(ym)) return Math.min(Math.max(monthIndex(ym), m.first + 5), m.last);
+  return m.last;
+}
+
+const missing = (npdes) => ({ found: false, message: `${clean(npdes)} is not in Outfall's records. Outfall holds 300 Ohio and Pennsylvania permits from EPA ECHO.` });
+
+/** months_to_flag */
+export async function monthsToFlagAction({ npdesId, month }) {
+  const m = await model(npdesId);
+  if (!m) return missing(npdesId);
+  const at = monthOr(m, month);
+  const s = stripAt(m, at);
+  return { found: true, npdesId: m.permit.npdes, name: titleCase(m.permit.name), asOf: monthLabel(at), monthsToFlag: s.monthsToFlag,
+    words: monthsPhrase(s.monthsToFlag), sentence: stripSentence(s).text,
+    closest: s.rows.slice(0, 3).map((r) => ({ pollutant: pollutantName(r.limit.name), outfall: r.limit.outfall, monthsToFlag: r.monthsToFlag })) };
+}
+
+/** explain_window */
+export async function explainWindowAction({ npdesId, month }) {
+  const m = await model(npdesId);
+  if (!m) return missing(npdesId);
+  const at = monthOr(m, month);
+  const s = stripAt(m, at);
+  const r = s.rows[0];
+  if (!r) return { found: true, message: `No monthly-average results in the six months to ${monthLabel(at)}.` };
+  return { found: true, npdesId: m.permit.npdes, window: `${monthLabel(at - 5)} to ${monthLabel(at)}`, pollutant: pollutantName(r.limit.name),
+    outfall: r.limit.outfall, limit: `${r.limit.qualifier} ${r.limit.limit} ${r.limit.unit}`, farOverLine: r.farLine === null ? 'none' : `${r.farLine}% over`,
+    months: r.cells.map((c) => ({ month: monthLabel(c.month), value: c.value, over: c.over, farOver: c.far, epaMarkedOver: c.epaOver })),
+    rule: 'EPA flags a monthly-average limit over it in 4 of 6 months, or at or past the far-over line in 2 of 6 (40 CFR 123.45 Appendix A).',
+    monthsToFlag: r.monthsToFlag };
+}
+
+/** quarter_status */
+export async function quarterStatusAction({ npdesId, quarter }) {
+  const m = await model(npdesId);
+  if (!m) return missing(npdesId);
+  const q = quarter && /^\d{5}$/.test(quarter) ? quarter : m.quarters[m.quarters.length - 1]?.yq;
+  const row = m.quarters.find((x) => x.yq === q);
+  if (!row) return { found: true, message: `No record for quarter ${q}.` };
+  return { found: true, npdesId: m.permit.npdes, quarter: quarterLabel(q), epaCode: row.epa || 'none', epaFlagged: row.epaFlag, outfallFlagged: row.ours,
+    agree: row.epaFlag === row.ours, warningLeadMonths: row.epaFlag ? leadBefore(m, q) : null };
+}
+
+/** compare_with_epa */
+export async function compareWithEpaAction({ npdesId }) {
+  const m = await model(npdesId);
+  if (!m) return missing(npdesId);
+  const rows = m.quarters.filter((q) => q.epa);
+  const both = rows.filter((q) => q.epaFlag && q.ours).length;
+  const epaOnly = rows.filter((q) => q.epaFlag && !q.ours).map((q) => quarterLabel(q.yq));
+  const oursOnly = rows.filter((q) => !q.epaFlag && q.ours).map((q) => quarterLabel(q.yq));
+  const next = nextEpaFlag(m, m.first);
+  return { found: true, npdesId: m.permit.npdes, quarters: rows.length, flaggedByBoth: both, epaOnly, outfallOnly: oursOnly,
+    firstEpaFlag: next ? quarterLabel(next.yq) : 'none in the records', note: 'Quarters EPA coded D, S, T, P, Q, R or U are other kinds of noncompliance or resolutions.' };
+}
+
+/** open_24h_reports */
+export async function open24hReportsAction({ npdesId }) {
+  const npdes = clean(npdesId);
+  try {
+    const items = await search(`issue.property[${ITEM_PROP}].npdes = "${npdes}" AND issue.property[${ITEM_PROP}].kind = "24h" AND statusCategory != Done ORDER BY duedate`, ['summary', 'duedate', 'status']);
+    return { npdesId: npdes, open: items.map((i) => ({ key: i.key, summary: i.fields.summary, writtenReportDue: i.fields.duedate, status: i.fields.status?.name })) };
+  } catch (e) {
+    return { npdesId: npdes, open: [], message: 'This permit is not tracked in Jira yet.' };
+  }
+}
+
+/** signoff_ready */
+export async function signoffReadyAction({ issueKey }) {
+  const key = clean(issueKey);
+  const item = await getIssueProperty(key, ITEM_PROP).catch(() => null);
+  if (!item || item.kind !== 'report') return { issueKey: key, ready: false, message: `${key} is not an Outfall monthly report.` };
+  const d = await signoffGuard({ issue: { key } });
+  return d.result ? { issueKey: key, ready: true, month: item.month, message: 'Nothing blocks sign-off.' }
+    : { issueKey: key, ready: false, month: item.month, message: d.errorMessage, instruction: 'Do not sign off. Close the 24-hour report or record the causes first.' };
+}
+
+/** Automation action: refresh months to flag on a work item and return it. */
+export async function automationMonthsToFlag({ issueKey }) {
+  const key = clean(issueKey);
+  const item = await getIssueProperty(key, ITEM_PROP).catch(() => null);
+  const st = await getIssueProperty(key, 'outfall.status').catch(() => null);
+  if (!item) return { message: `${key} is not an Outfall work item.` };
+  const r = await monthsToFlagAction({ npdesId: item.npdes });
+  return { message: `${key}: ${r.name || item.npdes} is ${r.words} (${r.asOf}).`, monthsToFlag: st ? st.monthsToFlag : r.monthsToFlag };
+}
+
+export { fiscalQuarter };

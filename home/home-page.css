@@ -22,3 +22,16 @@
   .home-through { margin: 0; width: 100%; }
   .seed { padding: 8px 12px; }
 }
+
+/* Jira tracking block under the strip */
+.track { display: grid; gap: 10px; padding: 16px 20px; border: 1px solid var(--rule); border-top: 2px solid var(--ink); background: var(--paper-raised); max-width: 820px; }
+.track h2 { margin: 0; font-size: var(--step-1); }
+.track p { margin: 0; max-width: 70ch; }
+.track-24h { border: 1px solid var(--rule); padding: 8px 12px; display: grid; gap: 6px; margin: 0; }
+.track-24h legend { padding: 0 4px; color: var(--ink-2); font-size: var(--step--1); }
+.track-24h label { display: flex; gap: 8px; align-items: center; min-height: 28px; }
+.track-24h input { width: 18px; height: 18px; accent-color: var(--ink); }
+.track .btn { justify-self: start; }
+.track-result ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.track-error { color: var(--far); }
+.btn-link { padding: 0; border: 0; background: none; color: var(--focus); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }

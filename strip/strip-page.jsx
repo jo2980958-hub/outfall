@@ -5,6 +5,7 @@ import './strip-page.css';
 import { call } from '../ui/api.js';
 import { prepare, stripAt, nextEpaFlag, leadBefore } from './strip-model.js';
 import { StripCell } from './strip-cell.jsx';
+import { TrackPanel } from '../tracking/track-panel.jsx';
 import { StaffGauge } from './staff-gauge.jsx';
 import { titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterLabel } from './words.js';
 import { monthIndex } from '../engine/calendar.js';
@@ -13,9 +14,9 @@ import { NO_DATA } from '../engine/window.js';
 const LIMIT_WORDS = { '<=': 'at most', '=': 'at most', '<': 'below', '>=': 'at least', '>': 'above' };
 
 /**
- * @param {{ npdes: string, startMonth?: string, onPermit?: (npdes: string) => void, permits?: any[] }} props
+ * @param {{ npdes: string, startMonth?: string, onPermit?: (npdes: string) => void, permits?: any[], version?: number, onChanged?: () => void }} props
  */
-export function StripPage({ npdes, startMonth, onPermit, permits = [] }) {
+export function StripPage({ npdes, startMonth, onPermit, permits = [], version = 0, onChanged = () => {} }) {
   const [permit, setPermit] = useState(/** @type {any} */ (null));
   const [error, setError] = useState('');
   const [month, setMonth] = useState(0);
@@ -32,7 +33,7 @@ export function StripPage({ npdes, startMonth, onPermit, permits = [] }) {
       setPermit(p);
     }).catch((e) => live && setError(String(e.message || e)));
     return () => { live = false; };
-  }, [npdes]);
+  }, [npdes, version]);
 
   const model = useMemo(() => (permit ? prepare(permit) : null), [permit]);
 
@@ -144,6 +145,7 @@ export function StripPage({ npdes, startMonth, onPermit, permits = [] }) {
       )}
 
       <Legend />
+      <TrackPanel npdes={p.npdes} onChanged={onChanged} />
     </section>
   );
 }

@@ -1,0 +1,19 @@
+/* Outfall panel and glance on a work item */
+html[data-module='outfall-panel'] body, html[data-module='outfall-glance'] body { background-image: none; }
+.issue { padding: 12px 14px; display: grid; gap: 10px; }
+.issue p { margin: 0; }
+.issue-quiet { color: var(--ink-2); font-size: var(--step--1); }
+.issue-head { font-weight: 600; font-size: var(--step-1); }
+.issue-count { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.issue-big { font-size: var(--step-2); font-weight: 600; line-height: 1.1; }
+.tone-0 { color: var(--far); } .tone-1 { color: var(--limit); } .tone-2 { color: var(--within); }
+.tone-ok { color: var(--within); font-weight: 500; }
+.issue-cause { display: grid; gap: 4px; max-width: 360px; }
+.issue-cause span { font-size: var(--step--1); color: var(--ink-2); }
+.issue-cause select { min-height: 32px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-raised); padding: 0 8px; }
+/* the refusal slip: a torn-off bench-sheet slip, vermilion rule on the left */
+.slip { border: 1px solid var(--far); border-left: 6px solid var(--far); background: var(--far-wash); padding: 10px 12px; display: grid; gap: 4px; }
+.slip-title { font-weight: 600; color: var(--far); text-transform: uppercase; letter-spacing: 0.05em; font-size: var(--step--1); }
+.issue .btn { justify-self: start; }
+.compact { padding: 8px 10px; }
+.compact .issue-big { font-size: var(--step-1); }

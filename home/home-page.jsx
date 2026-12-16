@@ -23,6 +23,7 @@ export function HomePage() {
   const [progress, setProgress] = useState(/** @type {any} */ (null));
   const [focus, setFocus] = useState(CASEBOOK_FIRST);
   const [board, setBoard] = useState(/** @type {any[]} */ ([]));
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -44,7 +45,13 @@ export function HomePage() {
 
   useEffect(() => {
     if (loaded) call('board').then(setBoard);
-  }, [loaded]);
+  }, [loaded, version]);
+
+  // a report added anywhere (this tab, another user) moves the board and the open strip
+  useEffect(() => {
+    const off = subscribe('outfall-board', () => setVersion((v) => v + 1));
+    return () => { off.then((f) => f()); };
+  }, []);
 
   const openStrip = (npdes, month) => { setFocus({ npdes, month }); setTab('strip'); };
 
@@ -68,7 +75,7 @@ export function HomePage() {
       <main id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {!ready && <p class="home-wait">Loading the casebook permits first. This takes a few seconds on a new site.</p>}
         {ready && tab === 'strip' && (
-          <StripPage npdes={focus.npdes} startMonth={focus.month} permits={board} onPermit={(n) => setFocus({ npdes: n, month: undefined })} />
+          <StripPage npdes={focus.npdes} startMonth={focus.month} permits={board} version={version} onChanged={() => setVersion((v) => v + 1)} onPermit={(n) => setFocus({ npdes: n, month: undefined })} />
         )}
         {ready && tab === 'board' && (loaded ? <BoardPage rows={board} onOpen={(n) => openStrip(n)} /> : <p class="home-wait">The board opens when all {progress.total} chunks are in.</p>)}
         {ready && tab === 'casebook' && <CasebookPage onOpen={openStrip} />}

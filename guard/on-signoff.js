@@ -1,0 +1,92 @@
+// When a monthly-report item reaches Done (the guard let it through), write the certification
+// packet: to Confluence when Outfall is installed there, and always as a property the Jira panel
+// turns into a download.
+import { asApp, route } from '@forge/api';
+import { getIssueProperty, setIssueProperty, search, post, adf } from '../jira/jira-rest.js';
+import { ITEM_PROP } from '../tracking/sync-items.js';
+import { loadPermit } from '../permits/store.js';
+import { statusOf } from '../permits/status.js';
+import { appendAudit } from './audit.js';
+import { packetData, packetStorage } from './packet.js';
+
+export const PACKET_PROP = 'outfall.packet';
+
+/** Work items for a permit-month with their Outfall property. */
+export async function monthItems(project, npdes, month) {
+  const found = await search(`project = ${project} AND issue.property[${ITEM_PROP}].npdes = "${npdes}" AND issue.property[${ITEM_PROP}].month = "${month}" ORDER BY key`,
+    ['summary', 'status'], [ITEM_PROP]);
+  return found.map((i) => {
+    const p = i.properties?.[ITEM_PROP] || {};
+    return { key: i.key, kind: p.kind, cause: p.cause || '', summary: i.fields.summary, status: i.fields.status?.name || '' };
+  });
+}
+
+/** @param {string} accountId */
+async function displayName(accountId) {
+  try {
+    const r = await asApp().requestJira(route`/rest/api/3/user?accountId=${accountId}`);
+    return r.ok ? (await r.json()).displayName : accountId;
+  } catch {
+    return accountId;
+  }
+}
+
+/**
+ * Build the packet for a report item (also used by the panel's download).
+ * @param {string} issueKey
+ * @param {{ signedBy?: string, auditHash?: string }} [extra]
+ */
+export async function buildPacket(issueKey, extra = {}) {
+  const item = await getIssueProperty(issueKey, ITEM_PROP);
+  if (!item || item.kind !== 'report') return null;
+  const permit = await loadPermit(item.npdes);
+  const items = (await monthItems(issueKey.split('-')[0], item.npdes, item.month)).filter((i) => i.key !== issueKey);
+  const saved = (await getIssueProperty(issueKey, PACKET_PROP)) || {};
+  return packetData(permit, item.month, {
+    items, signedBy: extra.signedBy || saved.signedBy || 'not signed off yet', signedAt: saved.signedAt || new Date().toISOString(),
+    auditHash: extra.auditHash || saved.auditHash || '', monthsToFlag: statusOf(permit, item.month).monthsToFlag,
+  });
+}
+
+/** Write a Confluence page; null when Outfall is not installed in Confluence on this site. */
+async function writeConfluence(data) {
+  const spaces = await asApp().requestConfluence(route`/wiki/api/v2/spaces?limit=25&type=global`);
+  if (!spaces.ok) { console.log(`confluence spaces ${spaces.status}`); return null; }
+  const list = (await spaces.json()).results || [];
+  const space = list.find((s) => s.status === 'current') || list[0];
+  if (!space) return null;
+  const r = await asApp().requestConfluence(route`/wiki/api/v2/pages`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ spaceId: space.id, status: 'current', title: `${data.title} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+      body: { representation: 'storage', value: packetStorage(data) } }),
+  });
+  if (!r.ok) { console.log(`confluence page ${r.status} ${(await r.text()).slice(0, 300)}`); return null; }
+  const page = await r.json();
+  return { id: page.id, url: `${page._links?.base || ''}${page._links?.webui || ''}` };
+}
+
+/** Trigger handler for avi:jira:updated:issue. */
+export async function onIssueUpdated(event) {
+  const moved = (event.changelog?.items || []).find((i) => i.field === 'status');
+  if (!moved) return;
+  const key = event.issue?.key;
+  const cat = event.issue?.fields?.status?.statusCategory?.key;
+  if (!key || cat !== 'done') return;
+  const item = await getIssueProperty(key, ITEM_PROP);
+  if (!item || item.kind !== 'report') return;
+  const signedBy = await displayName(event.atlassianId);
+  const audit = await appendAudit('signoff', item.npdes, { key, month: item.month, by: event.atlassianId });
+  const signedAt = new Date().toISOString();
+  await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash });
+  const data = await buildPacket(key, { signedBy, auditHash: audit.hash });
+  const page = await writeConfluence(data);
+  await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash, page });
+  await appendAudit('packet', item.npdes, { key, month: item.month, confluence: page ? page.id : null });
+  await post(route`/rest/api/3/issue/${key}/comment`, {
+    body: adf([
+      `Signed off. Certification packet for ${data.monthLabel}: ${data.rows.length} values, ${data.overCount} over a limit, ${data.reports24h.length} 24-hour report(s).`,
+      page ? `Confluence page: ${page.url}` : 'Download the packet from the Outfall panel on this work item.',
+      `Audit-chain hash: ${audit.hash}`,
+    ]),
+  });
+}

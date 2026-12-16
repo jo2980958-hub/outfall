@@ -1,6 +1,7 @@
 // Stand-in for @forge/bridge outside Jira (vite --mode mock). Serves the same bundled EPA
 // snapshot the app loads into Forge SQL, through the same resolver names.
 import { statusOf } from '../../permits/status.js';
+import { RULE_BOOKS } from '../../rules/rule-book.js';
 
 const chunks = import.meta.glob('../../permits/snapshot/chunks/*.json', { eager: true, import: 'default' });
 const index = (await import('../../permits/snapshot/index.json')).default;
@@ -14,6 +15,15 @@ const loadState = params.get('seed') || 'loaded';
 let loaded = loadState === 'loaded' ? index.chunks : loadState === 'loading' ? 12 : 0;
 const tracked = new Map();
 const listeners = new Set();
+const CAUSES = ['Treatment upset', 'Equipment or power failure', 'Storm or high inflow', 'Industrial user discharge', 'Sampling or lab error', 'Limit changed this month', 'Under investigation'];
+const MOCK_ITEMS = {
+  report: { item: { kind: 'report', npdes: 'PA0026239', month: '2026-09' }, packet: null, causes: CAUSES,
+    guard: { result: false, errorMessage: 'Outfall: sign-off refused. 24-hour report PA26239-9 is still open (40 CFR 122.41(l)(6)); PA26239-4, PA26239-5 have no recorded cause.' } },
+  outfall: { item: { kind: 'outfall', npdes: 'PA0026239', outfall: '001' }, causes: CAUSES,
+    status: { monthsToFlag: 0, asOf: 'Sep 2026', driver: 'Ammonia', epaLastFlag: 'E', epaQuarter: '20264' } },
+  over: { item: { kind: 'over', npdes: 'PA0026239', month: '2026-09' }, causes: CAUSES },
+  '24h': { item: { kind: '24h', npdes: 'PA0026239', month: '2026-09' }, causes: CAUSES },
+};
 
 const handlers = {
   progress: () => ({ state: loaded >= index.chunks ? 'loaded' : loaded ? 'loading' : 'empty', done: loaded, total: index.chunks, casebookReady: loaded > 0, through: index.through, permits: index.permits }),
@@ -22,7 +32,19 @@ const handlers = {
   board: () => [...permits.values()].map((p) => ({ ...statusOf(p, index.through), name: p.name, city: p.city, state: p.state,
     facilityType: p.facilityType, major: p.major, projectKey: tracked.get(p.npdes) || null }))
     .sort((a, b) => a.monthsToFlag - b.monthsToFlag || a.npdes.localeCompare(b.npdes)),
-  'next-report': ({ npdes }) => reports[npdes] || null,
+  'next-report': ({ npdes }) => (reports[npdes] ? { month: reports[npdes].rows[0][1], values: reports[npdes].rows.length } : null),
+  tracked: ({ npdes }) => (tracked.has(npdes) ? { projectKey: tracked.get(npdes), list24h: [] } : null),
+  'maximum-limits': ({ npdes }) => {
+    const p = permits.get(npdes);
+    const seen = new Map();
+    for (const l of p ? p.limits : []) if (!l.monthlyAvg && /MAX|MX/i.test(l.statDesc) && !seen.has(l.parameter)) seen.set(l.parameter, { parameter: l.parameter, name: l.name, statDesc: l.statDesc });
+    return [...seen.values()];
+  },
+  track: ({ npdes }) => { tracked.set(npdes, `${npdes.slice(0, 2)}${npdes.slice(-5)}`); return { projectKey: tracked.get(npdes) }; },
+  'rule-book': () => ({ books: RULE_BOOKS, snapshot: index }),
+  'issue-item': () => MOCK_ITEMS[params.get('item') || 'report'],
+  'set-cause': () => ({}),
+  packet: () => ({ filename: 'packet.html', html: '<p>packet</p>' }),
 };
 
 export async function invoke(name, payload = {}) {

@@ -6,24 +6,294 @@ modules:
         function: resolver
       title: Outfall
       icon: resource:icons;icon.svg
-  sql:
-    - key: main
-      engine: mysql
+  jira:issuePanel:
+    - key: outfall-panel
+      resource: ui
+      resolver:
+        function: resolver
+      title: Outfall
+      icon: resource:icons;icon.svg
+  jira:issueContext:
+    - key: outfall-glance
+      resource: ui
+      resolver:
+        function: resolver
+      title: Outfall
+      label: Months to EPA flag
+  jira:adminPage:
+    - key: outfall-admin
+      resource: ui
+      resolver:
+        function: resolver
+      title: Outfall rule book
+  jira:customField:
+    - key: months-to-flag-field
+      name: Months to EPA flag
+      description: Bad months left before this outfall meets EPA's six-month arithmetic (40 CFR 123.45). Written by Outfall.
+      type: number
+      readOnly: true
+    - key: epa-last-flag-field
+      name: EPA's last quarterly code
+      description: EPA's latest quarterly compliance code for the permit (E or X = flagged). Written by Outfall.
+      type: string
+      readOnly: true
+  jira:entityProperty:
+    - key: outfall-status-index
+      entityType: issue
+      propertyKey: outfall.status
+      values:
+        - path: monthsToFlag
+          type: number
+          searchAlias: monthsToFlag
+        - path: epaLastFlag
+          type: string
+          searchAlias: epaLastFlag
+        - path: npdes
+          type: string
+    - key: outfall-item-index
+      entityType: issue
+      propertyKey: outfall.item
+      values:
+        - path: kind
+          type: string
+        - path: npdes
+          type: string
+        - path: month
+          type: string
+        - path: outfall
+          type: string
+        - path: cause
+          type: string
+  jira:jqlFunction:
+    - key: near-flag-jql
+      name: outfallsNearFlag
+      arguments:
+        - name: months
+          required: true
+      types:
+        - issue
+      operators:
+        - in
+        - not in
+      function: jql-near-flag
+  jira:workflowValidator:
+    - key: signoff-guard
+      name: Outfall sign-off guard
+      description: Refuses the monthly report's sign-off while a 24-hour report is open or a value over its limit has no cause.
+      function: signoff-guard-fn
+  trigger:
+    - key: signoff-trigger
+      function: on-signoff
+      events:
+        - avi:jira:updated:issue
   consumer:
     - key: seed-queue
       queue: outfall-seed
       function: seed-consumer
+  scheduledTrigger:
+    - key: daily-refresh
+      function: daily-refresh-fn
+      interval: day
+  sql:
+    - key: main
+      engine: mysql
+  automation:actionProvider:
+    - key: outfall-automation
+      actions:
+        - automation-months-to-flag
+  action:
+    - key: automation-months-to-flag
+      name: "Outfall: refresh months to EPA flag"
+      function: automation-mtf
+      actionVerb: GET
+      description: Reads an Outfall work item and returns how many bad months stand between its permit and EPA's flag.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The key of an Outfall outfall, report or over-the-limit work item
+    - key: months-to-flag
+      name: Months to EPA flag
+      function: act-mtf
+      actionVerb: GET
+      description: How many bad months stand between an NPDES permit and EPA's significant-noncompliance flag, with the closest limits. Use for "how close is OH0026026 to EPA's flag?".
+      inputs:
+        npdesId:
+          title: NPDES permit id
+          type: string
+          required: true
+          description: Permit id such as OH0026026
+        month:
+          title: Month
+          type: string
+          required: false
+          description: Optional month as YYYY-MM; defaults to the latest month on record
+    - key: explain-window
+      name: Explain the six-month window
+      function: act-window
+      actionVerb: GET
+      description: The six months EPA counts for the permit's closest limit, month by month, with Outfall's reading and EPA's own mark on each value.
+      inputs:
+        npdesId:
+          title: NPDES permit id
+          type: string
+          required: true
+          description: Permit id such as OH0026026
+        month:
+          title: Month
+          type: string
+          required: false
+          description: Optional month as YYYY-MM
+    - key: quarter-status
+      name: Quarter status against EPA
+      function: act-quarter
+      actionVerb: GET
+      description: EPA's quarterly code for a permit and whether Outfall's reading agrees, with the warning lead in months.
+      inputs:
+        npdesId:
+          title: NPDES permit id
+          type: string
+          required: true
+          description: Permit id such as OH0026026
+        quarter:
+          title: Fiscal quarter
+          type: string
+          required: false
+          description: EPA fiscal quarter as YYYYQ, for example 20261 for Oct-Dec 2025
+    - key: compare-with-epa
+      name: Compare with EPA
+      function: act-compare
+      actionVerb: GET
+      description: Every quarter on record for a permit, where Outfall and EPA agree and where they differ.
+      inputs:
+        npdesId:
+          title: NPDES permit id
+          type: string
+          required: true
+          description: Permit id such as OH0026026
+    - key: open-24h-reports
+      name: Open 24-hour reports
+      function: act-24h
+      actionVerb: GET
+      description: Open 24-hour noncompliance reports (40 CFR 122.41(l)(6)) for a tracked permit, with written-report due dates.
+      inputs:
+        npdesId:
+          title: NPDES permit id
+          type: string
+          required: true
+          description: Permit id such as PA0026239
+    - key: signoff-ready
+      name: Is the monthly report ready to sign off
+      function: act-signoff
+      actionVerb: GET
+      description: Checks an Outfall monthly-report work item against the sign-off guard. If it is not ready, do not sign off; say what blocks it.
+      inputs:
+        issueKey:
+          title: Monthly report work item key
+          type: string
+          required: true
+          description: Key such as PA26239-5
+  rovo:agent:
+    - key: permit-clerk
+      name: Outfall permit clerk
+      description: Answers how close a wastewater permit is to EPA's flag, from EPA's own records, and whether a monthly report can be signed off.
+      prompt: >
+        You are the permit clerk for Outfall, which reads EPA's discharge-monitoring records for NPDES permits.
+        Answer only from the actions. Never guess a number. When asked how close a permit is to EPA's flag, call
+        Months to EPA flag. When asked why, call Explain the six-month window. When asked about a quarter or about
+        EPA's record, call Quarter status against EPA or Compare with EPA. When asked to sign off or whether a report
+        is ready, call Is the monthly report ready to sign off; if it is not ready, say what blocks it and do not
+        suggest signing off. Use plain words: "over the limit", "far over the limit", "EPA's flag". Mention the
+        regulation only when asked.
+      conversationStarters:
+        - How many bad months is OH0026026 from EPA's flag?
+        - Explain the six months EPA counts for OH0006769
+        - Did EPA flag OH0001562 in FY2024 Q4, and does Outfall agree?
+      actions:
+        - months-to-flag
+        - explain-window
+        - quarter-status
+        - compare-with-epa
+        - open-24h-reports
+        - signoff-ready
+  rovo:mcp:
+    - key: outfall-mcp
+      name: Outfall permit clerk
+      tools:
+        - months-to-flag
+        - explain-window
+        - quarter-status
+        - compare-with-epa
+        - open-24h-reports
+        - signoff-ready
+  graph:connector:
+    - key: outfall-graph
+      name: Outfall EPA permits
+      icons:
+        light: resource:icons;icon.svg
+        dark: resource:icons;icon.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: true
+      datasource:
+        formConfiguration:
+          instructions:
+            - Publishes the NPDES permits Outfall holds (EPA ECHO records) with months to EPA's flag.
+          form:
+            - key: main
+              type: header
+              title: Outfall
+              description: No settings needed.
+              properties:
+                - key: label
+                  label: Label
+                  type: string
+          validateConnection:
+            function: graph-validate
+        onConnectionChange:
+          function: graph-change
   webtrigger:
     - key: dev-ops
       function: dev-ops-fn
   function:
-    - key: dev-ops-fn
-      handler: index.opsTrigger
     - key: resolver
       handler: index.handler
     - key: seed-consumer
       handler: index.seedConsumer
       timeoutSeconds: 300
+    - key: signoff-guard-fn
+      handler: index.signoffGuard
+    - key: on-signoff
+      handler: index.onIssueUpdated
+    - key: jql-near-flag
+      handler: index.jqlNearFlag
+    - key: daily-refresh-fn
+      handler: index.dailyRefresh
+      timeoutSeconds: 300
+    - key: automation-mtf
+      handler: index.automationMonthsToFlag
+    - key: act-mtf
+      handler: index.actionMonthsToFlag
+    - key: act-window
+      handler: index.actionExplainWindow
+    - key: act-quarter
+      handler: index.actionQuarterStatus
+    - key: act-compare
+      handler: index.actionCompareWithEpa
+    - key: act-24h
+      handler: index.actionOpen24h
+    - key: act-signoff
+      handler: index.actionSignoffReady
+    - key: graph-validate
+      handler: index.validateConnection
+    - key: graph-change
+      handler: index.onConnectionChange
+    - key: dev-ops-fn
+      handler: index.opsTrigger
 resources:
   - key: ui
     path: static/ui
@@ -35,12 +305,27 @@ app:
     memoryMB: 1024
     architecture: arm64
   id: ari:cloud:ecosystem::app/34b7023c-0ed6-4444-9918-2e189df584c1
+  rovo:
+    tag: outfall
+    description: Months to EPA's flag for NPDES wastewater permits, from EPA's own records.
+    keywords:
+      - npdes
+      - epa
+      - wastewater
 permissions:
   scopes:
     - storage:app
     - read:jira-work
     - write:jira-work
+    - read:jira-user
     - manage:jira-configuration
+    - manage:jira-project
+    - read:space:confluence
+    - write:page:confluence
+    - read:page:confluence
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
   content:
     styles:
       - unsafe-inline
