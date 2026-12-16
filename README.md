@@ -28,7 +28,7 @@ JQL: `issue in outfallsNearFlag(1)`, or `monthsToFlag <= 1`. The Rovo agent **Ou
 
 ```
 npm install
-npm test              # node:test: engine, eval, features (1,194 tests)
+npm test              # node:test: engine, evaluation, every bundled permit, features (1,801 tests)
 npm run e2e           # Playwright + axe on every screen, 3 widths x 2 themes (Python harness starts the UI)
 npm run ui:dev -- --mode mock   # the Custom UI outside Jira, on the bundled snapshot
 npm run ui:build && forge deploy
