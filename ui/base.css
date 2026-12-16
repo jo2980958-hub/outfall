@@ -1,110 +1,123 @@
-/* Outfall base: tokens, type, the bench-sheet paper. Each page brings its own stylesheet. */
-@import '@fontsource/ibm-plex-sans-condensed/latin-400.css';
-@import '@fontsource/ibm-plex-sans-condensed/latin-500.css';
-@import '@fontsource/ibm-plex-sans-condensed/latin-600.css';
-@import '@fontsource/jetbrains-mono/latin-400.css';
-@import '@fontsource/jetbrains-mono/latin-600.css';
+/* Outfall base: Atlassian design tokens (Jira's own light and dark), the type scale and the
+   few shared pieces every page uses. Each page brings its own stylesheet.
+   Fallbacks after each token are the light-theme values, for hosts that don't inject tokens. */
 
 :root {
-  /* graph-paper white, blue-grey grid, graphite ink */
-  --paper: #f6f8f9;
-  --paper-raised: #ffffff;
-  --grid: #dde5ea;
-  --grid-major: #c9d4db;
-  --ink: #1f2529;
-  --ink-2: #4a5761;
-  --rule: #b9c5cd;
-  /* meanings: one colour, one meaning */
-  --limit: #b45309;        /* survey orange: the limit line, "one month away" */
-  --limit-wash: #fbe8d3;
-  --far: #b42318;          /* deep vermilion: far over the limit, "EPA's arithmetic met" */
-  --far-wash: #fbdcd7;
-  --within: #0e6e68;       /* river teal: within the limit */
-  --within-wash: #d5ece9;
-  --epa: #475467;          /* slate: EPA's own marks */
-  --epa-wash: #e3e8ee;
-  --focus: #0b5cad;
+  --o-font: var(--ds-font-family-body, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Ubuntu, 'Helvetica Neue', sans-serif);
+  --o-text: var(--ds-text, #172b4d);
+  --o-text-subtle: var(--ds-text-subtle, #44546f);
+  --o-text-subtlest: var(--ds-text-subtlest, #626f86);
+  --o-surface: var(--ds-surface, #ffffff);
+  --o-surface-sunken: var(--ds-surface-sunken, #f7f8f9);
+  --o-surface-raised: var(--ds-surface-raised, #ffffff);
+  --o-surface-hovered: var(--ds-surface-hovered, #f1f2f4);
+  --o-selected: var(--ds-background-selected, #e9f2ff);
+  --o-selected-text: var(--ds-text-selected, #0c66e4);
+  --o-border: var(--ds-border, #091e4224);
+  --o-border-bold: var(--ds-border-bold, #758195);
+  --o-focus: var(--ds-border-focused, #388bff);
+  --o-shadow-raised: var(--ds-shadow-raised, 0 1px 1px #091e4240, 0 0 1px #091e424f);
+  --o-shadow-overlay: var(--ds-shadow-overlay, 0 8px 12px #091e4226, 0 0 1px #091e424f);
+  --o-link: var(--ds-link, #0c66e4);
 
-  --sans: 'IBM Plex Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --step--1: 0.8125rem; /* 13px: captions, cell numbers */
-  --step-0: 0.9375rem;  /* 15px: body */
-  --step-1: 1.125rem;   /* 18px: row titles */
-  --step-2: 1.5rem;     /* 24px: the sentence */
-  --step-3: 2rem;
-  --gap: 8px;
-  --radius: 3px;
-  color-scheme: light;
-}
+  /* status: one meaning each */
+  --o-danger: var(--ds-text-danger, #ae2e24);
+  --o-danger-bg: var(--ds-background-danger, #ffeceb);
+  --o-danger-bold: var(--ds-background-danger-bold, #c9372c);
+  --o-warning: var(--ds-text-warning, #a54800);
+  --o-warning-bg: var(--ds-background-warning, #fff7d6);
+  --o-warning-bold: var(--ds-background-warning-bold, #f5cd47);
+  --o-success: var(--ds-text-success, #216e4e);
+  --o-success-bg: var(--ds-background-success, #dcfff1);
+  --o-info: var(--ds-text-information, #0055cc);
+  --o-info-bg: var(--ds-background-information, #e9f2ff);
+  --o-neutral-bg: var(--ds-background-neutral, #091e420f);
+  --o-neutral-hovered: var(--ds-background-neutral-hovered, #091e4224);
+  --o-brand: var(--ds-background-brand-bold, #0c66e4);
+  --o-brand-hovered: var(--ds-background-brand-bold-hovered, #0055cc);
+  --o-inverse: var(--ds-text-inverse, #ffffff);
 
-html[data-color-mode='dark'] {
-  /* night-shift charcoal, teal grid */
-  --paper: #141a1d;
-  --paper-raised: #1a2226;
-  --grid: #1e3433;
-  --grid-major: #28453f;
-  --ink: #e4eaed;
-  --ink-2: #a3b1ba;
-  --rule: #34464b;
-  --limit: #f0a04b;
-  --limit-wash: #3a2a17;
-  --far: #ff8a7a;
-  --far-wash: #3d1f1b;
-  --within: #5ccfc4;
-  --within-wash: #12302d;
-  --epa: #aab6c3;
-  --epa-wash: #253039;
-  --focus: #7cb8ff;
-  color-scheme: dark;
+  /* Outfall's own accent: river teal, used for the staff gauge and the mark */
+  --o-river: var(--ds-background-accent-teal-bolder, #1d7f8c);
+  --o-river-subtle: var(--ds-background-accent-teal-subtlest, #e7f9ff);
+  --o-river-text: var(--ds-text-accent-teal, #206a83);
+  --o-limit-line: var(--ds-border-warning, #e56910);
+  --o-far-line: var(--ds-border-danger, #e2483d);
+
+  --o-radius: 4px;
+  --o-radius-large: 8px;
+  --o-space-050: 4px;
+  --o-space-100: 8px;
+  --o-space-150: 12px;
+  --o-space-200: 16px;
+  --o-space-300: 24px;
+  --o-space-400: 32px;
 }
 
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
-  background-color: var(--paper);
-  color: var(--ink);
-  font: 400 var(--step-0) / 1.45 var(--sans);
+  background: var(--o-surface);
+  color: var(--o-text);
+  font: 400 14px / 20px var(--o-font);
   -webkit-font-smoothing: antialiased;
 }
 
-/* the bench sheet: a faint 8px grid with a heavier line every 40px */
-body {
-  background-image:
-    linear-gradient(var(--grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
-  background-position: -1px -1px;
-}
-
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+h1, h2, h3, h4 { margin: 0; color: var(--o-text); letter-spacing: -0.003em; }
+.h-xlarge { font-size: 24px; line-height: 28px; font-weight: 653; }
+.h-large { font-size: 20px; line-height: 24px; font-weight: 653; }
+.h-medium { font-size: 16px; line-height: 20px; font-weight: 653; }
+.h-small { font-size: 14px; line-height: 16px; font-weight: 653; }
+.subtle { color: var(--o-text-subtle); }
+.subtlest { color: var(--o-text-subtlest); font-size: 12px; line-height: 16px; }
+.num { font-variant-numeric: tabular-nums; }
+p { margin: 0; }
 
 button, select, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--o-focus); outline-offset: 2px; }
 
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
+/* buttons, as Jira draws them */
 .btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 32px; padding: 0 12px;
-  border: 1px solid var(--ink); border-radius: var(--radius);
-  background: var(--paper-raised); color: var(--ink);
-  font-weight: 500; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border: 0; border-radius: var(--o-radius);
+  background: var(--o-neutral-bg); color: var(--o-text-subtle);
+  font-weight: 500; white-space: nowrap; cursor: pointer; text-decoration: none;
 }
-.btn:hover { background: var(--epa-wash); }
-.btn[disabled] { opacity: 0.55; cursor: default; }
-.btn-primary { background: var(--ink); color: var(--paper); }
-.btn-primary:hover { background: var(--ink-2); }
-.btn-quiet { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.btn-quiet:hover { background: transparent; color: var(--ink-2); }
+.btn:hover { background: var(--o-neutral-hovered); color: var(--o-text); }
+.btn[disabled], .btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--o-brand); color: var(--o-inverse); }
+.btn-primary:hover { background: var(--o-brand-hovered); color: var(--o-inverse); }
+.btn-subtle { background: transparent; }
+.btn-subtle:hover { background: var(--o-neutral-bg); }
+.btn-link { height: auto; padding: 0; background: none; color: var(--o-link); font-weight: 400; }
+.btn-link:hover { background: none; color: var(--o-link); text-decoration: underline; }
 
-.visually-hidden {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+/* lozenges */
+.lozenge {
+  display: inline-block; padding: 0 4px; border-radius: 3px; max-width: 100%;
+  font-size: 11px; line-height: 16px; font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--o-neutral-bg); color: var(--o-text-subtle);
 }
+.lozenge-danger { background: var(--o-danger-bg); color: var(--o-danger); }
+.lozenge-warning { background: var(--o-warning-bg); color: var(--o-warning); }
+.lozenge-success { background: var(--o-success-bg); color: var(--o-success); }
+.lozenge-info { background: var(--o-info-bg); color: var(--o-info); }
 
-/* tooltips for the regulator's words: dotted underline, text in title + aria-describedby */
-.term { text-decoration: underline dotted var(--ink-2); text-underline-offset: 3px; cursor: help; }
+/* section messages */
+.msg { display: grid; grid-template-columns: 24px 1fr; gap: var(--o-space-100); padding: var(--o-space-200); border-radius: var(--o-radius); background: var(--o-info-bg); }
+.msg-warning { background: var(--o-warning-bg); }
+.msg-danger { background: var(--o-danger-bg); }
+.msg-success { background: var(--o-success-bg); }
+.msg-icon { width: 24px; height: 24px; }
+.msg-title { font-weight: 653; margin-bottom: 4px; }
+.msg .actions { display: flex; flex-wrap: wrap; gap: var(--o-space-100); margin-top: var(--o-space-150); }
+
+/* skeleton while data loads */
+.skeleton { background: var(--o-neutral-bg); border-radius: var(--o-radius); animation: o-pulse 1.2s ease-in-out infinite; }
+@keyframes o-pulse { 50% { opacity: 0.55; } }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -70,7 +70,18 @@ export const view = {
   },
   theme: {
     async enable() {
-      document.documentElement.setAttribute('data-color-mode', params.get('theme') === 'dark' ? 'dark' : 'light');
+      // what Jira injects for Custom UI: the Atlassian token CSS and the theme attributes
+      const [light, dark, typography] = await Promise.all([
+        import('@atlaskit/tokens/dist/esm/artifacts/themes/atlassian-light.js'),
+        import('@atlaskit/tokens/dist/esm/artifacts/themes/atlassian-dark.js'),
+        import('@atlaskit/tokens/dist/esm/artifacts/themes/atlassian-typography.js'),
+      ]);
+      const style = document.createElement('style');
+      style.textContent = light.default + dark.default + typography.default;
+      document.head.appendChild(style);
+      const mode = params.get('theme') === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-color-mode', mode);
+      document.documentElement.setAttribute('data-theme', 'light:light dark:dark typography:typography');
     },
   },
   async refresh() {},

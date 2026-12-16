@@ -24,6 +24,7 @@
     "@forge/teamwork-graph": "^5.4.2"
   },
   "devDependencies": {
+    "@atlaskit/tokens": "^20.15.2",
     "@axe-core/playwright": "^4.14.1",
     "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
