@@ -24,7 +24,8 @@ test('filters: all permits, one state, search, empty state', async ({ page }) =>
   const oh = await page.locator('.permit-row').count();
   expect(oh).toBeLessThan(300);
   await page.getByRole('searchbox', { name: 'Find a permit' }).fill('lancaster');
-  await expect(page.locator('.permit-row')).toHaveCount(1);
+  await expect(page.locator('.permit-row').first()).toBeVisible();
+  for (const t of await page.locator('.permit-row').allTextContents()) expect(t.toLowerCase()).toContain('lancaster');
   await page.getByRole('searchbox', { name: 'Find a permit' }).fill('zzzz');
   await expect(page.getByText('No permits match')).toBeVisible();
   await page.getByRole('button', { name: 'Show all permits' }).click();

@@ -33,10 +33,12 @@
 .permits-detail { padding: var(--o-space-300) var(--o-space-400); min-width: 0; }
 .detail-back { display: none; margin-bottom: var(--o-space-150); }
 .detail-skeleton { display: grid; gap: var(--o-space-200); max-width: 960px; }
+/* narrow screens: the list, or one permit with a way back */
 @media (max-width: 1023px) {
   .permits { grid-template-columns: 1fr; }
-  .permits-list { border-right: 0; border-bottom: 1px solid var(--o-border); }
-  .permit-rows { max-height: 420px; }
+  .permits-list { border-right: 0; }
+  .permits:not(.has-focus) .permits-detail { display: none; }
+  .permits.has-focus .permits-list { display: none; }
   .detail-back { display: inline-flex; }
   .permits-detail { padding: var(--o-space-300); }
 }

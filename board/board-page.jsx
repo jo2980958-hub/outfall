@@ -34,7 +34,7 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready })
 
   const close = counts.met + counts.one;
   return (
-    <div class="permits">
+    <div class={`permits${focus ? ' has-focus' : ''}`}>
       <section class="permits-list" aria-labelledby="permits-title">
         <header class="permits-head">
           {rows ? (
@@ -116,7 +116,7 @@ function ListSkeleton() {
 
 function DetailSkeleton() {
   return (
-    <div class="detail-skeleton" aria-busy="true" aria-label="Loading the permit">
+    <div class="detail-skeleton" role="status" aria-busy="true" aria-label="Loading the permit">
       <div class="skeleton" style={{ height: '28px', width: '50%' }} />
       <div class="skeleton" style={{ height: '96px' }} />
       <div class="skeleton" style={{ height: '220px' }} />
