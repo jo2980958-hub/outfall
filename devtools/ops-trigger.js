@@ -9,6 +9,9 @@ import { issueItem, setCause, packetDownload } from '../tracking/issue-item.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 import { jira, search } from '../jira/jira-rest.js';
 import { syncGraph } from '../graph/connector.js';
+import { sql } from '@forge/sql';
+import { statusOf } from '../permits/status.js';
+import { SNAPSHOT } from '../permits/snapshot-chunks.js';
 import * as clerk from '../clerk/clerk.js';
 
 const json = (o, status = 200) => ({ statusCode: status, headers: { 'Content-Type': ['application/json'] }, body: JSON.stringify(o) });
@@ -32,6 +35,24 @@ export const OPS = {
   },
   clerk: (q, b) => clerk[q.fn](b),
   graph: () => syncGraph(),
+  // reset a tracked permit for another demo run: project to trash, imported months removed
+  purge: async (q) => {
+    // permanently delete a project already in the trash (dev site only)
+    try { await jira('DELETE', route`/rest/api/3/project/${q.key}?enableUndo=false`); return { ok: true }; } catch (e) { return { ok: false, error: String(e).slice(0, 300) }; }
+  },
+  untrack: async (q) => {
+    const t = (await sql.prepare('SELECT * FROM tracked WHERE npdes = ?').bindParams(q.npdes).execute()).rows[0];
+    let deleted = null;
+    if (t) {
+      try { await jira('DELETE', route`/rest/api/3/project/${t.project_key}?enableUndo=false`); deleted = t.project_key; } catch (e) { deleted = String(e).slice(0, 200); }
+    }
+    await sql.prepare('DELETE FROM tracked WHERE npdes = ?').bindParams(q.npdes).execute();
+    await sql.prepare("DELETE FROM dmr_value WHERE npdes = ? AND source = 'import'").bindParams(q.npdes).execute();
+    const s = statusOf(await loadPermit(q.npdes), SNAPSHOT.through);
+    await sql.prepare('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bindParams(s.npdes, s.asOf, s.monthsToFlag, s.driverLimit, s.driverName, s.driverOutfall, s.epaLastFlag, s.epaLastQuarter, Date.now()).execute();
+    return { deleted, status: s };
+  },
 };
 
 export async function opsTrigger(req) {

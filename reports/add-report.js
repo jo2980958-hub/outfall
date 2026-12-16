@@ -9,10 +9,10 @@ import { NEXT_REPORTS } from '../permits/snapshot-chunks.js';
 import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
 import { batches } from '../permits/sql-text.js';
-import { isOver, overPercent, farOverLine, isQualifier } from '../engine/limits.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
-import { buildSeries, permitStatus } from '../engine/permit.js';
-import { engineInputs } from '../permits/from-bundle.js';
+
+export { assessReport, worstPerMonth, isMaximum };
+import { assessReport, worstPerMonth, isMaximum } from './assess.js';
 import { titleCase, pollutantName, formatValue } from '../strip/words.js';
 import { syncOutfallItems, ITEM_PROP } from '../tracking/sync-items.js';
 import { appendAudit } from '../guard/audit.js';
@@ -34,78 +34,6 @@ export function bundledReport(npdes) {
   const r = NEXT_REPORTS[npdes];
   if (!r) return null;
   return r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], received: v[6] }));
-}
-
-/** Is this limit a maximum (daily, weekly or instantaneous)? @param {any} l */
-export function isMaximum(l) {
-  return !l.monthlyAvg && /MAX|MX/i.test(`${l.statDesc} ${l.statBase}`);
-}
-
-/**
- * Pure part: what a report changes. Exported for tests.
- * @param {any} permit bundle-shaped permit before the report
- * @param {ReportRow[]} rows
- * @param {string[]} list24h parameter codes listed for 24-hour reporting
- */
-export function assessReport(permit, rows, list24h) {
-  const byId = new Map(permit.limits.map((l) => [l.id, l]));
-  const month = rows.reduce((m, r) => (r.month > m ? r.month : m), '');
-  const before = engineView(permit, monthIndex(month) - 1);
-  const after = engineView(withRows(permit, rows), monthIndex(month));
-  const over = [];
-  for (const r of rows) {
-    const l = byId.get(r.limitId);
-    if (!l || r.value === null || r.value === undefined || r.nodi) continue;
-    const q = r.qualifier || l.qualifier;
-    const L = r.limit ?? l.limit;
-    if (!isQualifier(q) || !isOver(q, L, r.value)) continue;
-    const pct = overPercent(q, L, r.value);
-    const line = farOverLine(l.group);
-    const b = before.byLimit.get(l.id);
-    const a = after.byLimit.get(l.id);
-    over.push({
-      limit: l, value: r.value, limitValue: L, pct, far: line !== null && pct >= line && l.monthlyAvg,
-      monthsBefore: b ?? null, monthsAfter: a ?? null, flagNext: l.monthlyAvg && a === 0 && (b ?? 99) > 0,
-      needs24h: isMaximum(l) && list24h.includes(l.parameter),
-    });
-  }
-  over.sort((x, y) => Number(y.flagNext) - Number(x.flagNext) || Number(y.needs24h) - Number(x.needs24h) || y.pct - x.pct);
-  return { month, before: before.min, after: after.min, over };
-}
-
-/** Several values for one limit in one month keep the worst, as EPA's comparison does. */
-export function worstPerMonth(rows, permit) {
-  const byId = new Map(permit.limits.map((l) => [l.id, l]));
-  const keep = new Map();
-  const score = (r) => {
-    const l = byId.get(r.limitId);
-    if (!l || r.value === null || r.value === undefined || r.nodi) return [-1, -Infinity];
-    const q = r.qualifier || l.qualifier;
-    const L = r.limit ?? l.limit;
-    if (!isQualifier(q)) return [-1, -Infinity];
-    return [isOver(q, L, r.value) ? 1 : 0, overPercent(q, L, r.value)];
-  };
-  for (const r of rows) {
-    const k = `${r.limitId}|${r.month}`;
-    const prev = keep.get(k);
-    if (!prev) { keep.set(k, r); continue; }
-    const a = score(r);
-    const b = score(prev);
-    if (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1])) keep.set(k, r);
-  }
-  return [...keep.values()];
-}
-
-function withRows(permit, rows) {
-  const idx = new Map(permit.limits.map((l, i) => [l.id, i]));
-  const extra = rows.filter((r) => idx.has(r.limitId)).map((r) => [idx.get(r.limitId), r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier ?? '']);
-  return { ...permit, values: [...permit.values, ...extra] };
-}
-
-function engineView(permit, m) {
-  const { limits, readings } = engineInputs(permit);
-  const st = permitStatus(limits, buildSeries(limits, readings), m);
-  return { min: st.monthsToFlag, byLimit: new Map(st.limits.map((x) => [x.id, x.monthsToFlag])) };
 }
 
 /**
@@ -144,7 +72,7 @@ export async function addReport(npdes, rows, accountId) {
     console.log(`realtime publish failed: ${e}`);
   }
   return { npdes, month: assessed.month, values: values.length, before: assessed.before, after: assessed.after,
-    over: assessed.over.length, created, projectKey: tracked ? tracked.project_key : null, audit: audit.hash };
+    over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked ? tracked.project_key : null, audit: audit.hash };
 }
 
 async function openWork(tracked, permit, assessed, outfalls) {
@@ -165,35 +93,39 @@ async function openWork(tracked, permit, assessed, outfalls) {
     },
     properties: [{ key: ITEM_PROP, value: { ...base, kind: 'report' } }],
   }];
-  for (const o of assessed.over) {
-    const name = pollutantName(o.limit.name);
-    const stat = o.limit.monthlyAvg ? 'monthly average' : (o.limit.statDesc || 'limit').toLowerCase();
+  for (const g of assessed.groups) {
+    const name = pollutantName(g.name);
+    const statOf = (o) => (o.limit.monthlyAvg ? 'monthly average' : (o.limit.statDesc || 'limit').toLowerCase());
+    const lines = g.values.map((o) => `${statOf(o)}: ${formatValue(o.value)} ${o.limit.unit} against ${formatValue(o.limitValue)} (${Math.round(o.pct)}% over${o.far ? ', far over the limit' : ''})`);
+    const m = g.monthly;
     updates.push({
       fields: {
         project, issuetype,
-        labels: ['outfall', 'outfall-over', ...(o.flagNext ? ['epa-flag-next'] : [])],
-        summary: `${o.flagNext ? 'EPA flag next · ' : ''}Over the limit · ${name} (${stat}) · outfall ${o.limit.outfall} · ${label}`,
+        labels: ['outfall', 'outfall-over', ...(g.flagNext ? ['epa-flag-next'] : [])],
+        summary: `${g.flagNext ? 'EPA flag next · ' : ''}Over the limit · ${name} · outfall ${g.outfall} · ${label}`,
         description: adf([
-          `${label}: ${formatValue(o.value)} ${o.limit.unit} against a limit of ${formatValue(o.limitValue)} ${o.limit.unit} (${Math.round(o.pct)}% over${o.far ? ', far over the limit' : ''}).`,
-          o.limit.monthlyAvg ? `Months to EPA flag on this limit: ${o.monthsBefore ?? '–'} before this report, ${o.monthsAfter ?? '–'} after it.` : 'Not a monthly-average limit: it does not move the six-month count, but EPA can still flag it.',
-          o.flagNext ? 'This value completes EPA\'s six-month arithmetic (40 CFR 123.45, Appendix A).' : '',
+          `${label}, ${name} at outfall ${g.outfall}: ${g.values.length} ${g.values.length === 1 ? 'value' : 'values'} over the limit.`,
+          ...lines,
+          m ? `Months to EPA flag on the monthly-average limit: ${m.monthsBefore ?? '–'} before this report, ${m.monthsAfter ?? '–'} after it.` : 'No monthly-average limit broke: the six-month count does not move, but EPA can still flag a maximum-limit breach (code X).',
+          g.flagNext ? 'This report completes EPA\'s six-month arithmetic for this pollutant (40 CFR 123.45, Appendix A).' : '',
           'Record the cause in the Outfall panel before the monthly report can be signed off.',
         ]),
       },
-      properties: [{ key: ITEM_PROP, value: { ...base, kind: 'over', limitId: o.limit.id, outfall: o.limit.outfall } }],
+      properties: [{ key: ITEM_PROP, value: { ...base, kind: 'over', parameter: g.parameter, outfall: g.outfall } }],
     });
-    if (o.needs24h) {
+    if (g.needs24h) {
+      const o = g.needs24h;
       updates.push({
         fields: {
           project, issuetype, labels: ['outfall', 'outfall-24h'], duedate: fiveDays,
-          summary: `24-hour report · ${name} maximum · outfall ${o.limit.outfall} · ${label}`,
+          summary: `24-hour report · ${name} maximum · outfall ${g.outfall} · ${label}`,
           description: adf([
-            `${name} broke its ${stat} limit at outfall ${o.limit.outfall}: ${formatValue(o.value)} ${o.limit.unit} against ${formatValue(o.limitValue)}.`,
+            `${name} broke its ${statOf(o)} limit at outfall ${g.outfall}: ${formatValue(o.value)} ${o.limit.unit} against ${formatValue(o.limitValue)}.`,
             'The permit lists this pollutant for 24-hour reporting (entered at setup). Report by phone within 24 hours of becoming aware, and in writing within 5 days (40 CFR 122.41(l)(6)).',
             'Close this item when the written report has gone to the permitting authority.',
           ]),
         },
-        properties: [{ key: ITEM_PROP, value: { ...base, kind: '24h', limitId: o.limit.id, outfall: o.limit.outfall } }],
+        properties: [{ key: ITEM_PROP, value: { ...base, kind: '24h', parameter: g.parameter, outfall: g.outfall } }],
       });
     }
   }

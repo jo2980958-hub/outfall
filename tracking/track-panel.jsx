@@ -85,7 +85,7 @@ export function TrackPanel({ npdes, onChanged }) {
       {result?.report && (
         <div class="track-result" role="status">
           <p>
-            <b>{monthLabel(monthIndex(result.report.month))}</b> added: {result.report.values} values, {result.report.over} over a limit.
+            <b>{monthLabel(monthIndex(result.report.month))}</b> added: {result.report.values} values, {result.report.over} over a limit across {result.report.investigations} {result.report.investigations === 1 ? 'pollutant' : 'pollutants'}.
             Months to EPA flag went from <b class="num">{result.report.before}</b> to <b class="num">{result.report.after}</b>.
           </p>
           <ul>
