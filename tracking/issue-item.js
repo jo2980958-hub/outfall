@@ -6,6 +6,7 @@ import { packetHtml } from '../guard/packet.js';
 import { appendAudit, auditFor } from '../guard/audit.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 import { requireProject } from '../jira/permissions.js';
+import { saveCause } from './item-store.js';
 import { get } from '../jira/jira-rest.js';
 import { route } from '@forge/api';
 
@@ -29,16 +30,20 @@ export async function issueItem(issueKey) {
   return { item, status, packet, guard, causes: CAUSES };
 }
 
-/** @param {string} issueKey @param {string} cause @param {string} accountId */
-export async function setCause(issueKey, cause, accountId) {
+/** @param {string} issueKey @param {string} cause @param {string} accountId @param {string} [note] */
+export async function setCause(issueKey, cause, accountId, note = '') {
   if (!CAUSES.includes(cause)) throw new Error('Pick one of the listed causes.');
+  const text = String(note || '').trim();
+  if (text.length < 5) throw new Error('Add a short note on what happened (a few words is enough).');
+  if (text.length > 500) throw new Error('Keep the note under 500 characters.');
   const item = await getIssueProperty(issueKey, ITEM_PROP);
   if (!item || item.kind !== 'over') throw new Error(`${issueKey} is not an over-the-limit item.`);
   const issue = await get(route`/rest/api/3/issue/${issueKey}?fields=project`);
   await requireProject(accountId, issue.fields.project.id, ['EDIT_ISSUES'], 'record a cause');
-  const next = { ...item, cause, causeBy: accountId, causeAt: new Date().toISOString() };
+  const next = { ...item, cause, note: text, causeBy: accountId, causeAt: new Date().toISOString() };
   await setIssueProperty(issueKey, ITEM_PROP, next);
-  await appendAudit('cause', item.npdes, { key: issueKey, month: item.month, cause, by: accountId });
+  await saveCause(issueKey, cause, text, accountId);
+  await appendAudit('cause', item.npdes, { key: issueKey, month: item.month, cause, note: text, by: accountId });
   return next;
 }
 

@@ -28,7 +28,7 @@ export const OPS = {
   report: (q) => addReport(q.npdes, null, q.account),
   item: (q) => issueItem(q.key),
   guard: (q) => signoffGuard({ issue: { key: q.key } }),
-  cause: (q) => setCause(q.key, q.cause, q.account),
+  cause: (q) => setCause(q.key, q.cause, q.account, q.note || 'Checked on site'),
   packet: async (q) => (await packetDownload(q.key))?.html?.slice(0, 3000),
   jql: (q) => search(q.jql, ['summary', 'status'], ['outfall.item']).then((r) => r.map((i) => [i.key, i.fields.summary, i.fields.status?.name])),
   transitions: (q) => jira('GET', route`/rest/api/3/issue/${q.key}/transitions`),
@@ -38,6 +38,18 @@ export const OPS = {
   },
   clerk: (q, b) => clerk[q.fn](b),
   graph: () => syncGraph(),
+  backfill: async () => {
+    const { recordItems } = await import('../tracking/item-store.js');
+    const tracked = (await sql.executeRaw('SELECT npdes, project_key FROM tracked')).rows;
+    let n = 0;
+    for (const t of tracked) {
+      const found = await search(`project = ${t.project_key} AND issue.property[outfall.item].kind IS NOT EMPTY`, ['summary'], ['outfall.item']);
+      await recordItems(found.map((i) => ({ key: i.key, id: i.id, ...i.properties['outfall.item'] })));
+      n += found.length;
+    }
+    return { tracked: tracked.length, items: n };
+  },
+  perm: (q) => jira('POST', route`/rest/api/3/permissions/check`, { accountId: q.account, globalPermissions: ['ADMINISTER', 'SYSTEM_ADMIN'] }),
   users: async () => {
     const all = await jira('GET', route`/rest/api/3/users/search?maxResults=50`);
     const humans = all.filter((u) => u.accountType === 'atlassian' && u.active);
@@ -53,7 +65,7 @@ export const OPS = {
     return out;
   },
   // call a UI resolver exactly as the page does: { call, payload, account, issueKey }
-  resolver: async (q, b) => handler({ call: { functionKey: b.call, payload: b.payload || {} }, context: { accountId: b.account, extension: b.issueKey ? { issue: { key: b.issueKey } } : {} } }),
+  resolver: async (q, b) => handler({ call: { functionKey: b.call, payload: b.payload || {} }, context: { extension: b.issueKey ? { issue: { key: b.issueKey } } : {} } }, { principal: { accountId: b.account } }),
   // reset a tracked permit for another demo run: project to trash, imported months removed
   purge: async (q) => {
     // permanently delete a project already in the trash (dev site only)
@@ -66,6 +78,7 @@ export const OPS = {
       try { await jira('DELETE', route`/rest/api/3/project/${t.project_key}?enableUndo=false`); deleted = t.project_key; } catch (e) { deleted = String(e).slice(0, 200); }
     }
     await sql.prepare('DELETE FROM tracked WHERE npdes = ?').bindParams(q.npdes).execute();
+    await sql.prepare('DELETE FROM month_item WHERE npdes = ?').bindParams(q.npdes).execute();
     await sql.prepare("DELETE FROM dmr_value WHERE npdes = ? AND source = 'import'").bindParams(q.npdes).execute();
     const s = statusOf(await loadPermit(q.npdes), SNAPSHOT.through);
     await sql.prepare('REPLACE INTO permit_status (npdes,as_of,months_to_flag,driver_limit,driver_name,driver_outfall,epa_last_flag,epa_last_q,updated_ms) VALUES (?,?,?,?,?,?,?,?,?)')

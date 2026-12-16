@@ -32,6 +32,13 @@ const MIGRATIONS = [
   ['010-audit', `CREATE TABLE IF NOT EXISTS audit (
     seq INT AUTO_INCREMENT PRIMARY KEY, at_ms BIGINT, kind VARCHAR(24), npdes VARCHAR(16),
     detail TEXT, prev_hash CHAR(64), hash CHAR(64))`],
+  // Outfall's own record of the work items it opened. The sign-off guard and re-import checks read
+  // this, not JQL, because Jira's search index can lag a freshly created work item by seconds.
+  ['011-month-item', `CREATE TABLE IF NOT EXISTS month_item (
+    issue_key VARCHAR(24) PRIMARY KEY, issue_id VARCHAR(20), npdes VARCHAR(16), month CHAR(7), kind VARCHAR(8),
+    parameter VARCHAR(8), outfall VARCHAR(8), cause VARCHAR(80), note TEXT, cause_by VARCHAR(80), cause_ms BIGINT,
+    created_ms BIGINT, INDEX month_item_npdes (npdes, month))`],
+  ['012-dmr-unit', 'ALTER TABLE dmr_value ADD COLUMN unit VARCHAR(40)'],
 ];
 
 let applied = false;

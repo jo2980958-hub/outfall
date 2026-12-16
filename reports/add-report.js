@@ -16,7 +16,7 @@ import { assessReport, worstPerMonth, isMaximum } from './assess.js';
 import { titleCase, pollutantName, formatValue } from '../strip/words.js';
 import { syncOutfallItems, ITEM_PROP } from '../tracking/sync-items.js';
 import { appendAudit } from '../guard/audit.js';
-import { search } from '../jira/jira-rest.js';
+import { itemsFor, recordItems } from '../tracking/item-store.js';
 import { requireProject } from '../jira/permissions.js';
 import { validateRows } from './validate-rows.js';
 
@@ -60,9 +60,9 @@ export async function addReport(npdes, rows, accountId) {
   }
   if (!report || !report.length) throw new Error(`No report to add for ${npdes}.`);
   const month = report[0].month;
-  const existing = await search(`project = ${tracked.project_key} AND issue.property[${ITEM_PROP}].kind = "report" AND issue.property[${ITEM_PROP}].month = "${month}"`, ['summary']);
-  if (existing.length) {
-    throw new Error(`${monthLabel(monthIndex(month))} is already added for ${npdes} (${existing[0].key}). Outfall opens a month's work once; correct values on that report's items.`);
+  const existing = (await itemsFor(npdes, month)).find((i) => i.kind === 'report');
+  if (existing) {
+    throw new Error(`${monthLabel(monthIndex(month))} is already added for ${npdes} (${existing.issue_key}). Outfall opens a month's work once.`);
   }
   const list24h = JSON.parse(tracked.list24h || '[]');
   const assessed = assessReport(permit, report, list24h);
@@ -150,6 +150,7 @@ async function openWork(tracked, permit, assessed, outfalls) {
   }
   const kinds = updates.map((u) => u.properties[0].value.kind);
   const result = created.map((c, i) => ({ key: c.key, id: c.id, kind: kinds[i] }));
+  await recordItems(created.map((c, i) => ({ key: c.key, id: c.id, ...updates[i].properties[0].value })));
   // link each new item to its outfall
   const outfallKey = new Map(outfalls.map((o) => [o.outfall, o.key]));
   for (let i = 0; i < result.length; i++) {

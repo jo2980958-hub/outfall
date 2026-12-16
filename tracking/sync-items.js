@@ -2,7 +2,8 @@
 // latest quarterly code live in an indexed property (JQL) and in two custom fields.
 import { route } from '@forge/api';
 import { sql } from '@forge/sql';
-import { post, search, setIssueProperty, adf } from '../jira/jira-rest.js';
+import { post, setIssueProperty, adf } from '../jira/jira-rest.js';
+import { outfallItems, recordItems } from './item-store.js';
 import { writeFields } from '../jira/fields.js';
 import { buildSeries, permitStatus } from '../engine/permit.js';
 import { monthIndex, monthLabel, quarterLabel } from '../engine/calendar.js';
@@ -47,9 +48,7 @@ export function outfallStatuses(permit) {
 export async function syncOutfallItems(npdes, permit) {
   const t = (await sql.prepare('SELECT * FROM tracked WHERE npdes = ?').bindParams(npdes).execute()).rows[0];
   if (!t) return [];
-  const existing = await search(`project = ${t.project_key} AND issue.property[${ITEM_PROP}].kind = "outfall"`, ['summary']);
-  const byOutfall = new Map();
-  for (const i of existing) byOutfall.set((i.fields.summary.match(/^Outfall (\S+)/) || [])[1], i);
+  const byOutfall = new Map((await outfallItems(npdes)).map((r) => [r.outfall, { key: r.issue_key, id: r.issue_id }]));
   const out = [];
   for (const s of outfallStatuses(permit)) {
     const status = { npdes, outfall: s.outfall, monthsToFlag: s.monthsToFlag, epaLastFlag: s.epaLastFlag, epaQuarter: s.epaQuarter,
@@ -68,6 +67,7 @@ export async function syncOutfallItems(npdes, permit) {
         },
         properties: [{ key: ITEM_PROP, value: { kind: 'outfall', npdes, outfall: s.outfall } }],
       });
+      await recordItems([{ key: item.key, id: item.id, npdes, month: '', kind: 'outfall', outfall: s.outfall }]);
     }
     await setIssueProperty(item.key, STATUS_PROP, status);
     out.push({ key: item.key, id: item.id, ...status });

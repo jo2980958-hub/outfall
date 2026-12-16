@@ -4,7 +4,9 @@ import { loadPermit } from '../permits/store.js';
 import { prepare, stripAt, nextEpaFlag, leadBefore } from '../strip/strip-model.js';
 import { monthIndex, monthLabel, quarterLabel, fiscalQuarter } from '../engine/calendar.js';
 import { pollutantName, monthsPhrase, stripSentence, titleCase } from '../strip/words.js';
-import { getIssueProperty, search } from '../jira/jira-rest.js';
+import { getIssueProperty } from '../jira/jira-rest.js';
+import { sql } from '@forge/sql';
+import { liveStatus } from '../tracking/item-store.js';
 import { ITEM_PROP } from '../tracking/sync-items.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 
@@ -76,12 +78,10 @@ export async function compareWithEpaAction({ npdesId }) {
 /** open_24h_reports */
 export async function open24hReportsAction({ npdesId }) {
   const npdes = clean(npdesId);
-  try {
-    const items = await search(`issue.property[${ITEM_PROP}].npdes = "${npdes}" AND issue.property[${ITEM_PROP}].kind = "24h" AND statusCategory != Done ORDER BY duedate`, ['summary', 'duedate', 'status']);
-    return { npdesId: npdes, open: items.map((i) => ({ key: i.key, summary: i.fields.summary, writtenReportDue: i.fields.duedate, status: i.fields.status?.name })) };
-  } catch (e) {
-    return { npdesId: npdes, open: [], message: 'This permit is not tracked in Jira yet.' };
-  }
+  const rows = (await sql.prepare("SELECT issue_key, month FROM month_item WHERE npdes = ? AND kind = '24h'").bindParams(npdes).execute()).rows;
+  if (!rows.length) return { npdesId: npdes, open: [], message: 'No 24-hour reports on file for this permit in Outfall.' };
+  const status = await liveStatus(rows.map((r) => r.issue_key));
+  return { npdesId: npdes, open: rows.filter((r) => !status.get(r.issue_key)?.done).map((r) => ({ key: r.issue_key, month: r.month, summary: status.get(r.issue_key).summary, writtenReportDue: status.get(r.issue_key).duedate, status: status.get(r.issue_key).status })) };
 }
 
 /** signoff_ready */

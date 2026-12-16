@@ -144,6 +144,11 @@ await check('issue-item: report shows a refusal before sign-off', async () => {
   assert.equal(r.guard.result, false);
 });
 await check('issue-item: non-Outfall work item', async () => assert.equal((await call('issue-item', {}, admin, 'NOPE-1')).item ?? null, null));
+await check('set-cause: a cause without a note refused', async () => assert.match((await call('set-cause', { cause: 'Treatment upset', note: '' }, admin, overs[0])).error, /short note/));
+await check('set-cause: non-member without edit permission refused or allowed by project role', async () => {
+  const r = await call('set-cause', { cause: 'Treatment upset', note: 'Checked by a member' }, member, overs[0]);
+  assert.ok(r.error ? /permission/.test(r.error) : r.cause === 'Treatment upset');
+});
 await check('set-cause: unlisted cause refused', async () => assert.match((await call('set-cause', { cause: 'aliens' }, admin, overs[0])).error, /listed causes/));
 await check('set-cause: not an over-the-limit item refused', async () => assert.match((await call('set-cause', { cause: 'Treatment upset' }, admin, report)).error, /not an over-the-limit item/));
 
@@ -156,7 +161,7 @@ await check('sign-off refused with open 24-hour report and missing causes', asyn
   assert.match(r.error, /no recorded cause/);
 });
 await check('set-cause: recorded on every investigation', async () => {
-  for (const k of overs) assert.equal((await call('set-cause', { cause: 'Treatment upset' }, admin, k)).cause, 'Treatment upset');
+  for (const k of overs) assert.equal((await call('set-cause', { cause: 'Treatment upset', note: 'Clarifier upset after storm flow' }, admin, k)).cause, 'Treatment upset');
 });
 await check('sign-off still refused while the 24-hour report is open', async () => {
   await sleep(2000);
@@ -195,20 +200,21 @@ await check('audit trail chains', async () => {
 await check('clerk signoff_ready: already signed off', async () => assert.equal((await clerk('signoffReadyAction', { issueKey: report })).alreadySignedOff, true));
 
 // ---- JQL, properties, fields ----
-await check('JQL function: in and not in', async () => {
+const until = async (fn, tries = 12) => { for (let i = 0; i < tries; i++) { try { return await fn(); } catch (e) { if (i === tries - 1) throw e; await sleep(5000); } } };
+await check('JQL function: in and not in', async () => until(async () => {
   const inn = await jql(`project = ${KEY} AND issue in outfallsNearFlag(0)`);
   const out = await jql(`project = ${KEY} AND issue not in outfallsNearFlag(0)`);
   assert.equal(inn.length, 1);
   assert.ok(!out.includes(inn[0]));
-});
-await check('JQL alias monthsToFlag', async () => assert.equal((await jql(`project = ${KEY} AND monthsToFlag <= 1`)).length, 1));
-await check('custom fields owned by this install carry the values', async () => {
+}));
+await check('JQL alias monthsToFlag', async () => until(async () => assert.equal((await jql(`project = ${KEY} AND monthsToFlag <= 1`)).length, 1)));
+await check('custom fields owned by this install carry the values', async () => until(async () => {
   const outfallKey = (await jql(`project = ${KEY} AND issue.property[outfall.item].kind = "outfall"`))[0];
   const f = await op('fields', { key: outfallKey });
   assert.ok(f.ids.months && f.ids.epa);
   assert.equal(f.values[f.ids.months], 0);
   assert.equal(f.values[f.ids.epa], 'E');
-});
+}));
 
 // ---- a second month from CSV rows ----
 await check('add-report: October from rows opens its own report', async () => {

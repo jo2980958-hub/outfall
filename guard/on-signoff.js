@@ -2,7 +2,8 @@
 // packet: to Confluence when Outfall is installed there, and always as a property the Jira panel
 // turns into a download.
 import { asApp, route } from '@forge/api';
-import { getIssueProperty, setIssueProperty, search, post, adf } from '../jira/jira-rest.js';
+import { getIssueProperty, setIssueProperty, post, adf } from '../jira/jira-rest.js';
+import { itemsFor, liveStatus } from '../tracking/item-store.js';
 import { ITEM_PROP } from '../tracking/sync-items.js';
 import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
@@ -11,13 +12,13 @@ import { packetData, packetStorage } from './packet.js';
 
 export const PACKET_PROP = 'outfall.packet';
 
-/** Work items for a permit-month with their Outfall property. */
+/** Work items Outfall opened for a permit-month, with live status from Jira. */
 export async function monthItems(project, npdes, month) {
-  const found = await search(`project = ${project} AND issue.property[${ITEM_PROP}].npdes = "${npdes}" AND issue.property[${ITEM_PROP}].month = "${month}" ORDER BY key`,
-    ['summary', 'status'], [ITEM_PROP]);
-  return found.map((i) => {
-    const p = i.properties?.[ITEM_PROP] || {};
-    return { key: i.key, kind: p.kind, cause: p.cause || '', summary: i.fields.summary, status: i.fields.status?.name || '' };
+  const rows = await itemsFor(npdes, month);
+  const status = await liveStatus(rows.map((r) => r.issue_key));
+  return rows.map((r) => {
+    const st = status.get(r.issue_key) || {};
+    return { key: r.issue_key, kind: r.kind, cause: r.cause || '', note: r.note || '', causeBy: r.cause_by || '', summary: st.summary || '', status: st.status || '', done: Boolean(st.done) };
   });
 }
 

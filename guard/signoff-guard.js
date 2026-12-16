@@ -1,8 +1,7 @@
 // The sign-off guard: a Jira workflow validator on the transition into Done. It only acts on
 // Outfall's monthly-report items, and refuses sign-off while a 24-hour report for that month is
 // open or a value over its limit has no recorded cause.
-import { getIssueProperty, search } from '../jira/jira-rest.js';
-import { ITEM_PROP } from '../tracking/sync-items.js';
+import { itemByKey, itemsFor, liveStatus } from '../tracking/item-store.js';
 
 /**
  * Pure decision from what the searches found. Exported for tests.
@@ -17,15 +16,26 @@ export function decide(open24h, noCause) {
   return { result: false, errorMessage: `Outfall: sign-off refused. ${parts.join('; ')}.` };
 }
 
+/**
+ * What blocks a monthly report's sign-off, read from Outfall's own record and Jira's live status.
+ * @param {string} key monthly report work item
+ */
+export async function blockers(key) {
+  const item = await itemByKey(key);
+  if (!item || item.kind !== 'report') return null;
+  const items = (await itemsFor(item.npdes, item.month)).filter((i) => i.issue_key !== key);
+  const h24 = items.filter((i) => i.kind === '24h');
+  const status = await liveStatus(h24.map((i) => i.issue_key));
+  const open24h = h24.filter((i) => !status.get(i.issue_key)?.done).map((i) => ({ key: i.issue_key }));
+  const noCause = items.filter((i) => i.kind === 'over' && !i.cause).map((i) => ({ key: i.issue_key }));
+  return { item, open24h, noCause };
+}
+
 /** @param {{ issue?: { key?: string } }} args */
 export async function signoffGuard(args) {
   const key = args.issue?.key;
   if (!key) return { result: true };
-  const item = await getIssueProperty(key, ITEM_PROP);
-  if (!item || item.kind !== 'report') return { result: true };
-  const project = key.split('-')[0];
-  const scope = `project = ${project} AND issue.property[${ITEM_PROP}].npdes = "${item.npdes}" AND issue.property[${ITEM_PROP}].month = "${item.month}"`;
-  const open24h = await search(`${scope} AND issue.property[${ITEM_PROP}].kind = "24h" AND statusCategory != Done`, ['summary']);
-  const noCause = await search(`${scope} AND issue.property[${ITEM_PROP}].kind = "over" AND issue.property[${ITEM_PROP}].cause IS EMPTY`, ['summary']);
-  return decide(open24h, noCause);
+  const b = await blockers(key);
+  if (!b) return { result: true };
+  return decide(b.open24h, b.noCause);
 }
