@@ -148,7 +148,7 @@ function limitText(r) {
   const last = seen[seen.length - 1];
   const L = last ? last.limitThen : r.limit.limit;
   const unit = last ? last.unit : r.limit.unit;
-  const others = [...new Set(seen.map((c) => c.limitThen).filter((x) => x !== L))];
+  const others = [...new Set(seen.filter((c) => (c.unit || r.limit.unit) === unit).map((c) => c.limitThen).filter((x) => x !== L))];
   const sc = displayScale(L, unit);
   return `${BELOW[r.limit.qualifier] || ''} ${amount(L, unit, L)}${others.length ? ` (${others.map((x) => formatValue(x * sc.factor)).join(', ')} in other months)` : ''}`;
 }
@@ -250,10 +250,24 @@ function LastCeiling({ model, strip, month }) {
   if (c.kind !== 'limit' && c.kind !== 'far') return null;
   const now = r.cells[r.cells.length - 1];
   if (!now || !now.reported) return null;
+  const prevUnit = lastPrev.unit || now.unit;
   const held = c.direction === 'below' ? now.value < c.bound : now.value > c.bound;
+  const tail = held ? ', so the count stayed open.' : ', completing the count.';
+  if (now.unit === prevUnit) {
+    return (
+      <p class={`last-ceiling ${held ? 'held' : 'broke'}`}>
+        {monthLabel(month)} came in at <b class="num">{amount(now.value, now.unit, c.bound)}</b> against a ceiling of <b class="num">{amount(c.bound, prevUnit, c.bound)}</b>{tail}
+      </p>
+    );
+  }
+  // the worst value this month was reported in another unit (a load rather than a concentration):
+  // compare as multiples of each value's own limit
+  const times = now.limitThen ? now.value / now.limitThen : null;
+  const ceilingTimes = (lastPrev.limitThen ?? r.limit.limit) ? c.bound / (lastPrev.limitThen ?? r.limit.limit) : null;
+  const pastNow = now.over && (now.far || !held);
   return (
-    <p class={`last-ceiling ${held ? 'held' : 'broke'}`}>
-      {monthLabel(month)} came in at <b class="num">{amount(now.value, now.unit, c.bound)}</b> against a ceiling of <b class="num">{amount(c.bound, lastPrev.unit || now.unit, c.bound)}</b>{held ? ', so the count stayed open.' : ', completing the count.'}
+    <p class={`last-ceiling ${pastNow ? 'broke' : 'held'}`}>
+      {monthLabel(month)} came in at <b class="num">{times === null ? '–' : times.toFixed(1)} times</b> its limit ({amount(now.value, now.unit)} against {amount(now.limitThen, now.unit)}), against a ceiling of {ceilingTimes === null ? '–' : ceilingTimes.toFixed(1)} times the limit ({amount(c.bound, prevUnit, c.bound)}){pastNow ? ', completing the count.' : ', so the count stayed open.'}
     </p>
   );
 }
