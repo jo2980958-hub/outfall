@@ -50,3 +50,8 @@
   .permits-list, .permits-detail { padding: var(--o-space-200); }
   .pr-side { max-width: 130px; }
 }
+/* on wide screens Spring Creek is already open beside the list, so the page keeps one primary action */
+@media (min-width: 1024px) {
+  .first-run .btn-primary { background: var(--o-neutral-bg); color: var(--o-text-subtle); }
+  .first-run .btn-primary:hover { background: var(--o-neutral-hovered); color: var(--o-text); }
+}
