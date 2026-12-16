@@ -169,7 +169,7 @@ await check('sign-off refused with an empty 24-hour record and missing causes', 
   const r = await op('transition', { key: report, id: '21' });
   assert.equal(r.ok, false);
   assert.match(r.error, /sign-off refused/);
-  assert.match(r.error, new RegExp(`24-hour report on file ${h24} has no date phoned, no date the written report went and no reference and is still open`));
+  assert.match(r.error, new RegExp(`24-hour report ${h24} is missing the phone date, written date and reference`));
   assert.match(r.error, /no recorded cause/);
 });
 await check('set-cause from the monthly report: recorded on every investigation of the month', async () => {
@@ -190,7 +190,7 @@ await check('24-hour record: partly filled and closed, sign-off still refused', 
   await sleep(2000);
   const r = await op('transition', { key: report, id: '21' });
   assert.equal(r.ok, false);
-  assert.match(r.error, new RegExp(`24-hour report on file ${h24} has no date the written report went and no reference`));
+  assert.match(r.error, new RegExp(`24-hour report ${h24} is missing the written date and reference`));
   assert.doesNotMatch(r.error, /still open/);
   assert.doesNotMatch(r.error, /no recorded cause/);
 });
