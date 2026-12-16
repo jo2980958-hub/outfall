@@ -51,6 +51,7 @@ const handlers = {
   'issue-item': () => panel.issueItem(),
   'set-cause': (p) => panel.setCause(p),
   'set-24h': (p) => panel.set24h(p),
+  'set-causes': (p) => panel.setCauses(p),
   packet: () => panel.packet(),
   audit: () => ({ filename: 'audit.json', json: '[]' }),
 };
@@ -68,7 +69,7 @@ export async function invoke(name, payload = {}) {
 
 export const view = {
   async getContext() {
-    return { moduleKey, siteUrl: 'https://example.atlassian.net', extension: { type: moduleKey, issue: params.get('issue') ? { key: params.get('issue') } : undefined } };
+    return { moduleKey, siteUrl: 'https://example.atlassian.net', localId: `ari:cloud:ecosystem::extension/mock-app/mock-env/static/${moduleKey}`, extension: { type: moduleKey, issue: params.get('issue') ? { key: params.get('issue') } : undefined } };
   },
   theme: {
     async enable() {

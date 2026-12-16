@@ -3,7 +3,7 @@
 // status. Pure; the resolver, the page and the mock all call it.
 import { prepare, stripAt } from '../strip/strip-model.js';
 import { ceilingFor } from '../strip/ceiling.js';
-import { pollutantName, formatValue, epaCodeWords, quarterPlain, monthLabel } from '../strip/words.js';
+import { pollutantName, formatValue, epaCodeWords, quarterPlain, monthLabel, titleCase } from '../strip/words.js';
 import { limitWord } from './value-words.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -99,5 +99,20 @@ export function outfallView(permit, outfall) {
     name, monthsToFlag: row.monthsToFlag, limit, unit, qualifier: row.limit.qualifier, kind: c.kind, next, sentence, target,
     limitText: `${name}, monthly average ${limitWord(row.limit.qualifier)} ${seasonalLimit(permit, row.limit.id, limit, unit, row.limit.qualifier)}`,
     row,
+  };
+}
+
+/**
+ * The outfall panel's words, without the six-month cells (the page draws those from the permit).
+ * @param {any} permit @param {string} outfall @param {any} status
+ */
+export function outfallSummary(permit, outfall, status) {
+  if (!permit) return { view: null, epa: null, permitName: '' };
+  const v = outfallView(permit, outfall);
+  const months = typeof status?.monthsToFlag === 'number' ? status.monthsToFlag : v ? v.monthsToFlag : null;
+  return {
+    permitName: titleCase(permit.name),
+    view: v ? { name: v.name, monthsToFlag: v.monthsToFlag, limitText: v.limitText, sentence: v.sentence, target: v.target, kind: v.kind, next: v.next } : null,
+    epa: epaLine(status, months),
   };
 }

@@ -9,6 +9,7 @@ import { buildSeries, permitStatus } from '../engine/permit.js';
 import { engineInputs } from '../permits/from-bundle.js';
 import { pollutantName } from '../strip/words.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
+import { outfallSummary } from './outfall-view.js';
 
 const NPDES = 'PA0026239';
 const PREFIX = 'PA26239';
@@ -53,7 +54,7 @@ export function panelMock(permits, reports, variant) {
     const vs = values.filter((v) => v.outfall === i.outfall && v.parameter === i.parameter && v.over)
       .filter((v) => i.kind !== '24h' || /max/i.test(v.stat))
       .map((v) => ({ stat: v.stat, value: v.value, limit: v.limit, qualifier: v.qualifier, unit: v.unit, pct: Math.round(v.pct) }));
-    const summary = i.kind === 'over' ? `Over the limit · ${name} · outfall ${i.outfall} · ${label}` : `24-hour report on file · ${name} maximum · outfall ${i.outfall} · ${label}`;
+    const summary = i.kind === 'over' ? `Over the limit · ${name} · outfall ${i.outfall} · ${label}` : `24-hour report · ${name} maximum · outfall ${i.outfall} · ${label}`;
     return { ...i, name, values: vs, summary, status: i.done ? 'Done' : 'To Do' };
   };
   const state = () => {
@@ -84,11 +85,11 @@ export function panelMock(permits, reports, variant) {
         const st = permitStatus(ls, buildSeries(limits, readings), at);
         const driver = st.limits[0] ? ls.find((l) => l.id === st.limits[0].id) : null;
         const q = (permit.quarters || []).filter((x) => String(x[1] || '').trim()).pop();
-        return { item: { kind: 'outfall', npdes: NPDES, outfall: '001' },
-          status: { npdes: NPDES, outfall: '001', monthsToFlag: st.monthsToFlag, driver: driver ? pollutantName(driver.name) : '', asOf: monthLabel(at),
-            epaLastFlag: q ? String(q[1]).trim() : '', epaQuarter: q ? q[0] : '' } };
+        const status = { npdes: NPDES, outfall: '001', monthsToFlag: st.monthsToFlag, driver: driver ? pollutantName(driver.name) : '', asOf: monthLabel(at),
+          epaLastFlag: q ? String(q[1]).trim() : '', epaQuarter: q ? q[0] : '' };
+        return { item: { kind: 'outfall', npdes: NPDES, outfall: '001' }, status, ...outfallSummary(permit, '001', status) };
       }
-      const base = { causes: CAUSES, monthText: label, today, locked: Boolean(packet) };
+      const base = { causes: CAUSES, monthText: label, today, locked: Boolean(packet), reportKey: report.key };
       if (variant === 'over' || variant === '24h') {
         const i = byKey.get(contextKey);
         return { ...base, item: { kind: i.kind, npdes: NPDES, month, outfall: i.outfall, parameter: i.parameter }, [i.kind === 'over' ? 'investigation' : 'report24h']: view(i) };
@@ -104,6 +105,14 @@ export function panelMock(permits, reports, variant) {
       const i = target(issueKey, 'over');
       Object.assign(i, { cause, note: text, causeBy: 'You', causeAt: today });
       return { cause, note: text };
+    },
+    setCauses({ keys, cause, note }) {
+      checkCause(cause);
+      const text = checkNote(note);
+      if (!Array.isArray(keys) || !keys.length) throw new Error('Tick at least one item.');
+      const targets = keys.map((k) => target(k, 'over'));
+      for (const i of targets) Object.assign(i, { cause, note: text, causeBy: 'You', causeAt: today });
+      return { saved: targets.map((i) => i.key), cause, note: text };
     },
     set24h({ issueKey, ...input }) {
       const i = target(issueKey, '24h');

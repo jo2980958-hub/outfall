@@ -14,8 +14,7 @@ import { requireProject } from '../jira/permissions.js';
 import { loadPermit } from '../permits/store.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
 import { itemByKey, itemsFor, liveStatus, saveCause, save24h } from './item-store.js';
-import { outfallView, epaLine } from './outfall-view.js';
-import { titleCase } from '../strip/words.js';
+import { outfallSummary } from './outfall-view.js';
 
 export { CAUSES };
 
@@ -54,21 +53,6 @@ async function namesFor(rows) {
 async function signedOff(npdes, month) {
   const report = (await itemsFor(npdes, month)).find((i) => i.kind === 'report');
   return report ? Boolean(await getIssueProperty(report.issue_key, PACKET_PROP)) : false;
-}
-
-/**
- * The outfall panel's words, without the six-month cells (the page draws those from the permit).
- * @param {any} permit @param {string} outfall @param {any} status
- */
-export function outfallSummary(permit, outfall, status) {
-  if (!permit) return { view: null, epa: null, permitName: '' };
-  const v = outfallView(permit, outfall);
-  const months = typeof status?.monthsToFlag === 'number' ? status.monthsToFlag : v ? v.monthsToFlag : null;
-  return {
-    permitName: titleCase(permit.name),
-    view: v ? { name: v.name, monthsToFlag: v.monthsToFlag, limitText: v.limitText, sentence: v.sentence, target: v.target, kind: v.kind, next: v.next } : null,
-    epa: epaLine(status, months),
-  };
 }
 
 /** @param {string} issueKey */
