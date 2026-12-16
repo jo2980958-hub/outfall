@@ -196,7 +196,7 @@ function EpaLine({ model, strip, month }) {
   const parts = [];
   if (q && q.epa) {
     parts.push(<>EPA for {quarterPlain(yq)}: <b>{epaCodeWords(q.epa).replace(/^EPA:? ?/, '')}</b>.</>);
-    if (strip.monthsToFlag === 0 && !FLAGGED.has(q.epa)) parts.push(<> The six-month count is met, but the flag is EPA’s decision, and here EPA did not flag the quarter.</>);
+    if (strip.monthsToFlag === 0 && !FLAGGED.has(q.epa)) parts.push(<> The count says a flag is due, but the flag is EPA’s decision, and here EPA did not flag the quarter.</>);
     if (strip.monthsToFlag > 0 && FLAGGED.has(q.epa)) parts.push(<> EPA often keeps a flag on from an earlier quarter until the plant is back in compliance.</>);
   } else if (q) {
     parts.push(<>EPA hasn’t published its code for {quarterPlain(yq)} yet.</>);
@@ -247,8 +247,8 @@ function Timeline({ model, month, onMonth }) {
         </div>
       </div>
       <figcaption class="tl-key subtlest">
-        <span><i class="sw sw-0" /> Count met</span>
-        <span><i class="sw sw-1" /> 1 month away</span>
+        <span><i class="sw sw-0" /> Flag due</span>
+        <span><i class="sw sw-1" /> 1 bad month away</span>
         <span><i class="sw sw-2" /> Clear</span>
         <span><i class="sw sw-epa" /> Quarter EPA flagged</span>
       </figcaption>

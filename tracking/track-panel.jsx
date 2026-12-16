@@ -52,7 +52,7 @@ export function TrackPanel({ npdes, permit, onChanged }) {
 
   if (tracked === undefined) return <div class="skeleton" style={{ height: '72px' }} aria-hidden="true" />;
 
-  if (!tracked) {
+  if (!tracked || !tracked.projectKey) {
     const why = suggested(maxima, next);
     return (
       <section class="track" aria-labelledby="track-title">

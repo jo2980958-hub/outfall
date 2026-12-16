@@ -12,8 +12,8 @@ test('first screen: how many permits are close, worst first, one open beside the
   const h = page.getByRole('heading', { level: 1 }).first();
   await expect(h).toHaveText(/^\d+ of 300 permits are close to an EPA flag$/);
   const lozenges = await page.locator('.permit-row .lozenge').allTextContents();
-  expect(lozenges[0]).toBe('Count met');
-  expect(lozenges.every((t) => t === 'Count met' || t === '1 month away')).toBe(true);
+  expect(lozenges[0]).toBe('Flag due');
+  expect(lozenges.every((t) => t === 'Flag due' || t === '1 bad month away')).toBe(true);
   await expect(page.locator('.detail h1')).toBeVisible();
 });
 
@@ -112,10 +112,10 @@ test('a filled CSV sheet adds a month', async ({ page }) => {
 });
 
 test('dismissed welcome stays dismissed', async ({ page }) => {
-  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await page.getByRole('button', { name: 'Dismiss the welcome' }).click();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close');
-  await expect(page.getByText('Know which permits are one bad month')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Welcome' })).toHaveCount(0);
 });
 
 test('phone: the list, then one permit with a way back', async ({ page }) => {

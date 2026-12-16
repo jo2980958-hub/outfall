@@ -1,6 +1,7 @@
 // Forge entry point. Each feature lives in its own folder at the repo root; this file only
 // gathers the handlers the manifest names.
 import * as resolverPkg from '@forge/resolver';
+import { kvs } from '@forge/kvs';
 import { seedProgress, startSeed, seedConsumer } from '../permits/seed.js';
 import { loadPermit, boardRows } from '../permits/store.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
@@ -70,6 +71,13 @@ define('set-cause', ({ payload, context }) => setCause(context.extension.issue.k
 define('set-24h', ({ payload, context }) => set24h(context.extension.issue.key, payload, context.accountId, payload.issueKey));
 define('packet', ({ context }) => packetDownload(context.extension.issue.key));
 define('audit', ({ context }) => auditDownload(context.extension.issue.key));
+define('prefs', async ({ context }) => (await kvs.get(`prefs:${context.accountId}`)) || {});
+define('set-prefs', async ({ payload, context }) => {
+  const prev = (await kvs.get(`prefs:${context.accountId}`)) || {};
+  const next = { ...prev, welcomeDismissed: Boolean(payload.welcomeDismissed ?? prev.welcomeDismissed) };
+  await kvs.set(`prefs:${context.accountId}`, next);
+  return next;
+});
 define('rule-book', () => ({ books: RULE_BOOKS, snapshot: SNAPSHOT }));
 
 export const handler = resolver.getDefinitions();

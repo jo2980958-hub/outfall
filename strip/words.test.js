@@ -23,9 +23,9 @@ test('formatValue rounds by magnitude', () => {
   assert.equal(formatValue(0.0123), '0.012');
 });
 test('monthsPhrase', () => {
-  assert.equal(monthsPhrase(0), 'Six-month count met');
-  assert.equal(monthsPhrase(1), '1 month away');
-  assert.equal(monthsPhrase(2), '2 months away');
+  assert.equal(monthsPhrase(0), 'Flag due');
+  assert.equal(monthsPhrase(1), '1 bad month away');
+  assert.equal(monthsPhrase(2), '2 bad months away');
   assert.equal(monthsPhrase(99), 'No recent reports');
 });
 test('stripSentence tones', () => {
@@ -50,6 +50,6 @@ test('EPA codes in plain English', async () => {
   assert.equal(epaCodeWords('N '), 'EPA noted a violation, no flag');
   assert.equal(epaCodeWords(''), 'No EPA code yet');
   assert.equal(quarterPlain('20261'), 'Oct–Dec 2025');
-  assert.equal(statusLozenge(0).text, 'Count met');
+  assert.equal(statusLozenge(0).text, 'Flag due');
   assert.equal(statusLozenge(1).tone, 'warning');
 });

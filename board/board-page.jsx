@@ -40,7 +40,7 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready })
           {rows ? (
             <>
               <h1 id="permits-title" class="h-xlarge"><span class="num">{close}</span> of <span class="num">{counts.all}</span> permits are close to an EPA flag</h1>
-              <p class="subtle"><span class="num">{counts.one}</span> are one bad month away. <span class="num">{counts.met}</span> have already met EPA’s six-month count.</p>
+              <p class="subtle"><span class="num">{counts.one}</span> are one bad month away. <span class="num">{counts.met}</span> have a flag due: the six months EPA counts already hold enough breaches.</p>
             </>
           ) : (
             <>

@@ -62,8 +62,8 @@ export function formatValue(v) {
 /** @param {number} n months to flag */
 export function monthsPhrase(n) {
   if (n === NO_DATA) return 'No recent reports';
-  if (n === 0) return 'Six-month count met';
-  return n === 1 ? '1 month away' : `${n} months away`;
+  if (n === 0) return 'Flag due';
+  return n === 1 ? '1 bad month away' : `${n} bad months away`;
 }
 
 /**
@@ -126,8 +126,8 @@ export function quarterPlain(yq) {
 
 /** Status of a permit for list rows. @param {number} n */
 export function statusLozenge(n) {
-  if (n === 0) return { tone: 'danger', text: 'Count met' };
-  if (n === 1) return { tone: 'warning', text: '1 month away' };
+  if (n === 0) return { tone: 'danger', text: 'Flag due' };
+  if (n === 1) return { tone: 'warning', text: '1 bad month away' };
   if (n === NO_DATA) return { tone: 'default', text: 'No recent reports' };
   return { tone: 'success', text: 'Clear' };
 }

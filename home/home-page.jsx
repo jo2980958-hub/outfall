@@ -22,6 +22,8 @@ export function HomePage() {
   const [welcome, setWelcome] = useState(() => {
     try { return localStorage.getItem(WELCOME_KEY) !== '1'; } catch { return true; }
   });
+  // the dismissal is kept per person in the app's storage, so it survives browsers and devices
+  useEffect(() => { call('prefs').then((p) => { if (p && p.welcomeDismissed) setWelcome(false); }).catch(() => {}); }, []);
 
   useEffect(() => {
     let live = true;
@@ -49,6 +51,7 @@ export function HomePage() {
   const dismissWelcome = () => {
     setWelcome(false);
     try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* private mode */ }
+    call('set-prefs', { welcomeDismissed: true }).catch(() => {});
   };
   const openPermit = (npdes, month) => { setFocus({ npdes, month }); setTab('permits'); };
   const walkthrough = () => { dismissWelcome(); openPermit(WALKTHROUGH.npdes); };
@@ -71,16 +74,11 @@ export function HomePage() {
       </header>
 
       {welcome && loaded && (
-        <div class="home-welcome">
-          <Message
-            title="Know which permits are one bad month from an EPA flag"
-            actions={<>
-              <button class="btn" onClick={walkthrough}>Try it on a real plant</button>
-              <button class="btn btn-subtle" onClick={dismissWelcome}>Dismiss</button>
-            </>}
-          >
-            EPA flags a wastewater permit when a monthly limit breaks too often in six months. Outfall reads EPA’s own monthly records and counts how close each permit is, so the team sees it a month or more before EPA does.
-          </Message>
+        <div class="welcome" role="region" aria-label="Welcome">
+          <Icon name="info" size={20} class="welcome-icon" />
+          <p>Outfall counts how close each permit is to an EPA flag, from EPA’s own monthly records.</p>
+          <button class="btn" onClick={walkthrough}>Try it on a real plant</button>
+          <button class="btn btn-subtle welcome-close" onClick={dismissWelcome} aria-label="Dismiss the welcome"><Icon name="close" size={16} /></button>
         </div>
       )}
 

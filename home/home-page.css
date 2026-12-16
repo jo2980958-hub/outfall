@@ -15,6 +15,10 @@
 .tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -13px; height: 2px; background: var(--o-selected-text); border-radius: 1px; }
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: var(--o-space-150); }
 .home-welcome { padding: var(--o-space-200) var(--o-space-300) 0; }
+.welcome { display: flex; align-items: center; gap: var(--o-space-150); padding: var(--o-space-100) var(--o-space-300); background: var(--o-info-bg); border-bottom: 1px solid var(--o-border); }
+.welcome p { flex: 1; min-width: 0; }
+.welcome-icon { color: var(--o-info); flex: none; }
+.welcome-close { padding: 0 var(--o-space-100); }
 .home-welcome .msg { max-width: 920px; }
 .seed { display: grid; gap: var(--o-space-100); padding: var(--o-space-200) var(--o-space-300); max-width: 640px; }
 .seed progress { width: 100%; height: 6px; accent-color: var(--o-river); }
@@ -24,5 +28,7 @@
   .tabs button[aria-selected='true']::after { bottom: -9px; }
   .bar-end { margin-left: 0; width: 100%; justify-content: space-between; }
   .home-welcome { padding: var(--o-space-150) var(--o-space-200) 0; }
+  .welcome { flex-wrap: wrap; padding: var(--o-space-100) var(--o-space-200); }
+  .welcome p { flex-basis: calc(100% - 64px); }
   .seed { padding: var(--o-space-150) var(--o-space-200); }
 }

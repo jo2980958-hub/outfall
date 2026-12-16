@@ -49,7 +49,7 @@ function MiniTimeline({ model, at }) {
           <span style={{ gridColumn: `${q.start - model.first + 1} / span 3` }} />
         ))}
       </div>
-      <div class="mini-ends num"><span>{monthLabel(model.first)}</span><span class="mini-key"><i class="k k-1" /> one month away <i class="k k-0" /> count met <i class="k k-epa" /> EPA flagged</span><span>{monthLabel(model.last)}</span></div>
+      <div class="mini-ends num"><span>{monthLabel(model.first)}</span><span class="mini-key"><i class="k k-1" /> one bad month away <i class="k k-0" /> flag due <i class="k k-epa" /> EPA flagged</span><span>{monthLabel(model.last)}</span></div>
     </div>
   );
 }

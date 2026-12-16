@@ -37,6 +37,8 @@ const handlers = {
   },
   track: ({ npdes }) => { tracked.set(npdes, `${npdes.slice(0, 2)}${npdes.slice(-5)}`); return { projectKey: tracked.get(npdes) }; },
   'rule-book': () => ({ books: RULE_BOOKS, snapshot: index }),
+  prefs: () => ({}),
+  'set-prefs': (p) => p,
   'add-report': ({ npdes, rows }) => {
     const p = permits.get(npdes);
     const r = reports[npdes];
