@@ -9,11 +9,12 @@ const SCREENS = [
   { name: 'casebook', query: 'module=outfall-home', tab: 'Casebook', ready: 'Three Ohio permits' },
   { name: 'against-epa', query: 'module=outfall-home', tab: 'Against EPA', ready: 'five states Outfall never saw' },
   { name: 'seed-progress', query: 'module=outfall-home&seed=loading', ready: 'Loading EPA records' },
-  { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'Sign-off will be refused' },
-  { name: 'panel-outfall', query: 'module=outfall-panel&item=outfall', ready: 'EPA arithmetic met' },
-  { name: 'panel-over', query: 'module=outfall-panel&item=over', ready: 'Value over its limit' },
-  { name: 'panel-24h', query: 'module=outfall-panel&item=24h', ready: '24-hour report' },
-  { name: 'glance', query: 'module=outfall-glance&item=outfall', ready: 'EPA arithmetic met' },
+  { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'things block sign-off' },
+  { name: 'panel-report-signed', query: 'module=outfall-panel&item=report-signed', ready: 'Signed off by Janet O' },
+  { name: 'panel-outfall', query: 'module=outfall-panel&item=outfall', ready: 'To stay clear in' },
+  { name: 'panel-over', query: 'module=outfall-panel&item=over', ready: 'Needs a cause' },
+  { name: 'panel-24h', query: 'module=outfall-panel&item=24h', ready: 'Date the permitting authority was phoned' },
+  { name: 'glance', query: 'module=outfall-glance&item=outfall', ready: 'closest limit' },
   { name: 'rule-book', query: 'module=outfall-admin', ready: 'Outfall rule book' },
 ];
 const WIDTHS = [280, 768, 1440];

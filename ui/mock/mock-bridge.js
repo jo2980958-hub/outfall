@@ -3,6 +3,7 @@
 import { statusOf } from '../../permits/status.js';
 import { RULE_BOOKS } from '../../rules/rule-book.js';
 import { assessReport } from '../../reports/assess.js';
+import { panelMock } from '../../tracking/panel-mock.js';
 
 const chunks = import.meta.glob('../../permits/snapshot/chunks/*.json', { eager: true, import: 'default' });
 const index = (await import('../../permits/snapshot/index.json')).default;
@@ -16,15 +17,8 @@ const loadState = params.get('seed') || 'loaded';
 let loaded = loadState === 'loaded' ? index.chunks : loadState === 'loading' ? 12 : 0;
 const tracked = new Map();
 const listeners = new Set();
-const CAUSES = ['Treatment upset', 'Equipment or power failure', 'Storm or high inflow', 'Industrial user discharge', 'Sampling or lab error', 'Limit changed this month', 'Under investigation'];
-const MOCK_ITEMS = {
-  report: { item: { kind: 'report', npdes: 'PA0026239', month: '2026-09' }, packet: null, causes: CAUSES,
-    guard: { result: false, errorMessage: 'Outfall: sign-off refused. 24-hour report PA26239-9 is still open (40 CFR 122.41(l)(6)); PA26239-4, PA26239-5 have no recorded cause.' } },
-  outfall: { item: { kind: 'outfall', npdes: 'PA0026239', outfall: '001' }, causes: CAUSES,
-    status: { monthsToFlag: 0, asOf: 'Sep 2026', driver: 'Ammonia', epaLastFlag: 'E', epaQuarter: '20264' } },
-  over: { item: { kind: 'over', npdes: 'PA0026239', month: '2026-09' }, causes: CAUSES },
-  '24h': { item: { kind: '24h', npdes: 'PA0026239', month: '2026-09' }, causes: CAUSES },
-};
+// the work-item panels: ?item=report | report-signed | over | 24h | outfall
+const panel = panelMock(permits, reports, params.get('item') || 'report');
 
 const handlers = {
   progress: () => ({ state: loaded >= index.chunks ? 'loaded' : loaded ? 'loading' : 'empty', done: loaded, total: index.chunks, casebookReady: loaded > 0, through: index.through, permits: index.permits }),
@@ -33,7 +27,7 @@ const handlers = {
   board: () => [...permits.values()].map((p) => ({ ...statusOf(p, index.through), name: p.name, city: p.city, state: p.state,
     facilityType: p.facilityType, major: p.major, projectKey: tracked.get(p.npdes) || null }))
     .sort((a, b) => a.monthsToFlag - b.monthsToFlag || a.npdes.localeCompare(b.npdes)),
-  'next-report': ({ npdes }) => (reports[npdes] ? { month: reports[npdes].rows[0][1], values: reports[npdes].rows.length } : null),
+  'next-report': ({ npdes }) => (reports[npdes] ? { month: reports[npdes].rows[0][1], values: reports[npdes].rows.length, maximaOver: npdes === 'PA0026239' ? ['74055'] : [] } : null),
   tracked: ({ npdes }) => (tracked.has(npdes) ? { projectKey: tracked.get(npdes), list24h: [] } : null),
   'maximum-limits': ({ npdes }) => {
     const p = permits.get(npdes);
@@ -52,16 +46,22 @@ const handlers = {
     const created = [{ key: `${key}-2`, kind: 'report' }, ...a.groups.map((g, i) => ({ key: `${key}-${i + 3}`, kind: 'over' }))];
     return { npdes, month: a.month, values: use.length, before: a.before, after: a.after, over: a.over.length, investigations: a.groups.length, created, projectKey: key };
   },
-  'issue-item': () => MOCK_ITEMS[params.get('item') || 'report'],
-  'set-cause': () => ({}),
-  packet: () => ({ filename: 'packet.html', html: '<p>packet</p>' }),
+  'issue-item': () => panel.issueItem(),
+  'set-cause': (p) => panel.setCause(p),
+  'set-24h': (p) => panel.set24h(p),
+  packet: () => panel.packet(),
   audit: () => ({ filename: 'audit.json', json: '[]' }),
 };
 
 export async function invoke(name, payload = {}) {
   const h = handlers[name];
   if (!h) throw new Error(`mock bridge: no resolver ${name}`);
-  return structuredClone(await h(payload));
+  // a resolver that throws answers { error }, as src/index.js does
+  try {
+    return structuredClone(await h(payload));
+  } catch (e) {
+    return { error: String(e.message || e) };
+  }
 }
 
 export const view = {

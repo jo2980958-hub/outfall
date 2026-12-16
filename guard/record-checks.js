@@ -1,6 +1,7 @@
 // What a person may write into Outfall's record of a month: the cause of a value over its limit
 // (with a one-line note) and the 24-hour report on file. Pure, so the page, the resolvers and the
 // tests share one set of rules.
+import { monthIndex, monthLabel } from '../engine/calendar.js';
 
 export const CAUSES = [
   'Treatment upset',
@@ -59,7 +60,7 @@ export function check24hRecord(input, { month, today }) {
   for (const [day, what] of [[phonedOn, 'date phoned'], [writtenOn, 'date the written report went']]) {
     if (!day) continue;
     if (!isDay(day)) throw new Error(`The ${what} is not a date. Use the date picker or YYYY-MM-DD.`);
-    if (day < first) throw new Error(`The ${what} is before ${month}, the month of the breach.`);
+    if (day < first) throw new Error(`The ${what} is before ${monthLabel(monthIndex(month))}, the month of the breach.`);
     if (day > today) throw new Error(`The ${what} is in the future.`);
   }
   if (phonedOn && writtenOn && writtenOn < phonedOn) throw new Error('The written report cannot have gone before the phone call.');

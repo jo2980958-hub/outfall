@@ -28,7 +28,7 @@ test('dates must be real days', () => {
   assert.throws(() => check24hRecord({ writtenOn: '4 Sept' }, when), /written report went is not a date/);
 });
 test('dates cannot be before the month of the breach or in the future', () => {
-  assert.throws(() => check24hRecord({ phonedOn: '2026-08-31' }, when), /before 2026-09/);
+  assert.throws(() => check24hRecord({ phonedOn: '2026-08-31' }, when), /before Sep 2026, the month of the breach/);
   assert.throws(() => check24hRecord({ writtenOn: '2026-10-21' }, when), /in the future/);
   assert.doesNotThrow(() => check24hRecord({ writtenOn: '2026-10-20' }, when));
 });
