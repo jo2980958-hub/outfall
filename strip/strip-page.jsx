@@ -33,14 +33,30 @@ export function StripPage({ npdes, startMonth, onPermit, permits = [], version =
       setPermit(p);
     }).catch((e) => live && setError(String(e.message || e)));
     return () => { live = false; };
-  }, [npdes, version]);
+  }, [npdes]);
+
+  // a new report for this permit: refresh in place, keep the page as it is
+  useEffect(() => {
+    if (!version) return undefined;
+    let live = true;
+    call('permit', { npdes }).then((p) => { if (live && p) setPermit(p); });
+    return () => { live = false; };
+  }, [version]);
 
   const model = useMemo(() => (permit ? prepare(permit) : null), [permit]);
 
+  const shown = useRef({ npdes: '', last: 0, start: '' });
   useEffect(() => {
     if (!model) return;
-    const start = startMonth ? monthIndex(startMonth) : model.last;
-    setMonth(Math.min(Math.max(start, model.first + 5), model.last));
+    const prev = shown.current;
+    if (prev.npdes === model.permit.npdes && prev.start === (startMonth || '')) {
+      // same permit refreshed: follow a new month only if the strip was on the latest one
+      setMonth((m) => (m === prev.last ? model.last : m));
+    } else {
+      const start = startMonth ? monthIndex(startMonth) : model.last;
+      setMonth(Math.min(Math.max(start, model.first + 5), model.last));
+    }
+    shown.current = { npdes: model.permit.npdes, last: model.last, start: startMonth || '' };
   }, [model, startMonth]);
 
   useEffect(() => {
@@ -146,7 +162,7 @@ export function StripPage({ npdes, startMonth, onPermit, permits = [], version =
       )}
 
       <Legend />
-      <TrackPanel npdes={p.npdes} onChanged={onChanged} />
+      <TrackPanel npdes={p.npdes} permit={p} onChanged={onChanged} />
     </section>
   );
 }

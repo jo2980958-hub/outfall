@@ -94,5 +94,24 @@ test('track this permit in Jira, then the next report is offered', async ({ page
   await page.getByRole('checkbox').first().check();
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/Tracked in Jira as/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Add the Sep 2026 report/ })).toBeVisible();
+  await page.getByRole('button', { name: /Add the Sep 2026 report/ }).click();
+  await expect(page.getByText(/Months to EPA flag went from 1 to 0/)).toBeVisible();
+  await expect(page.getByText('Monthly report to sign off')).toBeVisible();
+});
+
+test('a filled CSV sheet adds a month', async ({ page }) => {
+  await page.getByRole('combobox', { name: 'Permit' }).selectOption('PA0026239');
+  await page.getByRole('button', { name: 'Track in Jira' }).click();
+  await expect(page.getByText(/Tracked in Jira as/)).toBeVisible();
+  await page.getByText(/Add a month from the lab/).click();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download the blank sheet' }).click();
+  const sheet = await (await dl).path();
+  const fs = await import('node:fs');
+  const lines = fs.readFileSync(sheet, 'utf8').trim().split('\n');
+  expect(lines[0]).toBe('outfall,parameter,location,statistic,pollutant,limit,unit,month,value,nodi');
+  const filled = [lines[0], lines[1].replace(/,,$/, ',99999,')].join('\n');
+  await page.locator('input[type=file]').setInputFiles({ name: 'sheet.csv', mimeType: 'text/csv', buffer: Buffer.from(filled) });
+  await expect(page.getByText(/1 values for Sep 2026/)).toBeVisible();
+  await expect(page.getByText(/Sep 2026.*added/)).toBeVisible();
 });

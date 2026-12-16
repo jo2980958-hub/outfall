@@ -39,3 +39,7 @@
 .track-result ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .track-error { color: var(--far); }
 .btn-link { padding: 0; border: 0; background: none; color: var(--focus); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.track-csv { display: grid; gap: 8px; padding-top: 8px; }
+.track-csv-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.track-csv label.btn:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.track-note { color: var(--ink-2); font-size: var(--step--1); }

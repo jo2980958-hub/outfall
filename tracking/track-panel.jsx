@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { call, context, openUrl } from '../ui/api.js';
 import { pollutantName, monthLabel } from '../strip/words.js';
-import { monthIndex } from '../engine/calendar.js';
+import { monthIndex, monthKey } from '../engine/calendar.js';
+import { blankSheet, parseReport } from '../reports/report-csv.js';
 
 const KIND_WORDS = { report: 'Monthly report to sign off', over: 'Over the limit', '24h': '24-hour report' };
 
-/** @param {{ npdes: string, onChanged: () => void }} props */
-export function TrackPanel({ npdes, onChanged }) {
+/** @param {{ npdes: string, permit: any, onChanged: () => void }} props */
+export function TrackPanel({ npdes, permit, onChanged }) {
   const [tracked, setTracked] = useState(/** @type {any} */ (undefined));
   const [next, setNext] = useState(/** @type {any} */ (null));
   const [maxima, setMaxima] = useState(/** @type {any[]} */ ([]));
@@ -85,6 +86,14 @@ export function TrackPanel({ npdes, onChanged }) {
           onChanged();
         })}>{busy === 'report' ? 'Adding the report…' : `Add the ${monthLabel(monthIndex(next.month))} report`}</button>
       )}
+      <details class="track-more">
+        <summary>Add a month from the lab’s results (CSV)</summary>
+        <CsvReport permit={permit} busy={busy} onRows={(rows) => run('csv', async () => {
+          const r = await call('add-report', { npdes, rows });
+          setResult({ report: r });
+          onChanged();
+        })} />
+      </details>
       {result?.report && (
         <div class="track-result" role="status">
           <p>
@@ -100,5 +109,38 @@ export function TrackPanel({ npdes, onChanged }) {
       )}
       {error && <p class="track-error" role="alert">{error}</p>}
     </section>
+  );
+}
+
+/** Upload a filled sheet (or an ECHO-style export) for any month. */
+function CsvReport({ permit, busy, onRows }) {
+  const [note, setNote] = useState('');
+  const latest = permit ? permit.values.reduce((m, v) => Math.max(m, monthIndex(v[1])), 0) : 0;
+  const nextMonth = latest ? monthKey(latest + 1) : '';
+  const sheet = () => {
+    const url = URL.createObjectURL(new Blob([blankSheet(permit, nextMonth)], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `${permit.npdes}-${nextMonth}-sheet.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const read = async (file) => {
+    const parsed = parseReport(await file.text(), permit);
+    if (!parsed.rows.length) { setNote(parsed.skipped.map((s) => `Line ${s.line}: ${s.reason}`).join(' · ') || 'No values in the file.'); return; }
+    setNote(`${parsed.rows.length} values for ${monthLabel(monthIndex(parsed.month))}${parsed.skipped.length ? `; ${parsed.skipped.length} lines skipped (${parsed.skipped.slice(0, 2).map((s) => `line ${s.line}: ${s.reason}`).join('; ')})` : ''}.`);
+    onRows(parsed.rows);
+  };
+  if (!permit) return null;
+  return (
+    <div class="track-csv">
+      <p>Download the blank sheet for {monthLabel(latest + 1)}, fill in the values, and add it here. EPA’s own CSV columns work too.</p>
+      <div class="track-csv-row">
+        <button class="btn" onClick={sheet}>Download the blank sheet</button>
+        <label class="btn">
+          {busy === 'csv' ? 'Adding…' : 'Choose a CSV'}
+          <input type="file" accept=".csv,text/csv" class="visually-hidden" disabled={Boolean(busy)} onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) read(f); }} />
+        </label>
+      </div>
+      {note && <p class="track-note" role="status">{note}</p>}
+    </div>
   );
 }

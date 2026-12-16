@@ -2,6 +2,7 @@
 // snapshot the app loads into Forge SQL, through the same resolver names.
 import { statusOf } from '../../permits/status.js';
 import { RULE_BOOKS } from '../../rules/rule-book.js';
+import { assessReport } from '../../reports/assess.js';
 
 const chunks = import.meta.glob('../../permits/snapshot/chunks/*.json', { eager: true, import: 'default' });
 const index = (await import('../../permits/snapshot/index.json')).default;
@@ -42,6 +43,15 @@ const handlers = {
   },
   track: ({ npdes }) => { tracked.set(npdes, `${npdes.slice(0, 2)}${npdes.slice(-5)}`); return { projectKey: tracked.get(npdes) }; },
   'rule-book': () => ({ books: RULE_BOOKS, snapshot: index }),
+  'add-report': ({ npdes, rows }) => {
+    const p = permits.get(npdes);
+    const r = reports[npdes];
+    const use = rows || r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8] }));
+    const a = assessReport(p, use, []);
+    const key = tracked.get(npdes);
+    const created = [{ key: `${key}-2`, kind: 'report' }, ...a.groups.map((g, i) => ({ key: `${key}-${i + 3}`, kind: 'over' }))];
+    return { npdes, month: a.month, values: use.length, before: a.before, after: a.after, over: a.over.length, investigations: a.groups.length, created, projectKey: key };
+  },
   'issue-item': () => MOCK_ITEMS[params.get('item') || 'report'],
   'set-cause': () => ({}),
   packet: () => ({ filename: 'packet.html', html: '<p>packet</p>' }),
