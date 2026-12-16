@@ -1,0 +1,118 @@
+{
+ "fys": [
+  "2023",
+  "2024",
+  "2025",
+  "2026"
+ ],
+ "states": {
+  "OH": {
+   "warnings": 10470,
+   "ceilings": 10470,
+   "kindLimit": 494,
+   "kindFar": 9976,
+   "nextReported": 7408,
+   "heldInside": 6316,
+   "wentPast": 1092,
+   "insideAndOpen": 6316,
+   "pastAndMet": 1092,
+   "contradictions": 0
+  },
+  "PA": {
+   "warnings": 12892,
+   "ceilings": 12892,
+   "kindLimit": 721,
+   "kindFar": 12171,
+   "nextReported": 12437,
+   "heldInside": 10961,
+   "wentPast": 1476,
+   "insideAndOpen": 10961,
+   "pastAndMet": 1476,
+   "contradictions": 0
+  },
+  "MO": {
+   "warnings": 8301,
+   "ceilings": 8301,
+   "kindLimit": 439,
+   "kindFar": 7862,
+   "nextReported": 3720,
+   "heldInside": 2957,
+   "wentPast": 763,
+   "insideAndOpen": 2957,
+   "pastAndMet": 763,
+   "contradictions": 0
+  },
+  "MI": {
+   "warnings": 1278,
+   "ceilings": 1278,
+   "kindLimit": 124,
+   "kindFar": 1154,
+   "nextReported": 1099,
+   "heldInside": 924,
+   "wentPast": 175,
+   "insideAndOpen": 924,
+   "pastAndMet": 175,
+   "contradictions": 0
+  },
+  "CA": {
+   "warnings": 1215,
+   "ceilings": 1215,
+   "kindLimit": 86,
+   "kindFar": 1129,
+   "nextReported": 836,
+   "heldInside": 710,
+   "wentPast": 126,
+   "insideAndOpen": 710,
+   "pastAndMet": 126,
+   "contradictions": 0
+  },
+  "IL": {
+   "warnings": 5553,
+   "ceilings": 5553,
+   "kindLimit": 373,
+   "kindFar": 5180,
+   "nextReported": 5095,
+   "heldInside": 4424,
+   "wentPast": 671,
+   "insideAndOpen": 4424,
+   "pastAndMet": 671,
+   "contradictions": 0
+  },
+  "CO": {
+   "warnings": 3262,
+   "ceilings": 3262,
+   "kindLimit": 408,
+   "kindFar": 2854,
+   "nextReported": 2760,
+   "heldInside": 2124,
+   "wentPast": 636,
+   "insideAndOpen": 2124,
+   "pastAndMet": 636,
+   "contradictions": 0
+  }
+ },
+ "all": {
+  "warnings": 42971,
+  "ceilings": 42971,
+  "kindLimit": 2645,
+  "kindFar": 40326,
+  "nextReported": 33355,
+  "heldInside": 28416,
+  "wentPast": 4939,
+  "insideAndOpen": 28416,
+  "pastAndMet": 4939,
+  "contradictions": 0
+ },
+ "heldOut": {
+  "warnings": 19609,
+  "ceilings": 19609,
+  "kindLimit": 1430,
+  "kindFar": 18179,
+  "nextReported": 13510,
+  "heldInside": 11139,
+  "wentPast": 2371,
+  "insideAndOpen": 11139,
+  "pastAndMet": 2371,
+  "contradictions": 0
+ }
+}

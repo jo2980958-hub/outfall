@@ -58,10 +58,8 @@ for (const p of permits.slice(0, 120)) {
     test(`${l.id}: at the bound the count stays open, past it the count is met`, () => {
       const at = new Map(s);
       const past = new Map(s);
-      const within = c.kind === 'limit' ? { over: false, pct: 0 } : { over: true, pct: (c.bound / l.limit - 1) * 100 - 0.01 };
       addReading(at, c.next, l.qualifier, l.limit, c.kind === 'limit' ? l.limit : (c.direction === 'below' ? c.bound * 0.9999 : c.bound * 1.0001));
       addReading(past, c.next, l.qualifier, l.limit, c.direction === 'below' ? c.bound * 1.05 + 1e-9 : c.bound * 0.95 - 1e-9);
-      assert.ok(within);
       assert.notEqual(monthsToFlag(at, l.group, c.next), 0);
       assert.equal(monthsToFlag(past, l.group, c.next), 0);
     });
