@@ -134,7 +134,7 @@ export function ReportPanel({ data, reload }) {
           <p>Every value over a limit has a cause, and every 24-hour report is complete and closed. Move this item to Done to sign off.</p>
         </Message>
       ) : (
-        <Message tone="warning" title={`${rows.length - done} of ${rows.length} ${rows.length - done === 1 ? 'item still blocks' : 'items still block'} sign-off`}>
+        <Message tone="warning" title={`${rows.length - done} of ${rows.length} items ${rows.length - done === 1 ? 'still blocks' : 'still block'} sign-off`}>
           <ul class="issue-blockers">{blockers.map((b) => <li>{b}.</li>)}</ul>
         </Message>
       )}
