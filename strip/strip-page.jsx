@@ -190,59 +190,80 @@ function Headline({ model, strip, month, sentence }) {
   return (
     <>
       <h2 id="hero-says" class="hero-says">
-        Keep {monthName(c.next)}’s {lower} average {c.direction} <span class="num">{amount(c.bound, unit, c.bound)}</span>{c.kind === 'far' ? ', the far-over line' : ''}{flaggedNow ? '.' : ' to stay off EPA’s flag.'}
+        {c.kind === 'far' ? <>{name}’s limit is <span class="num">{amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}</span>. Keep {monthName(c.next)}’s average {c.direction}</> : <>Keep {monthName(c.next)}’s {lower} average {c.direction}</>} <span class="num">{amount(c.bound, unit, c.bound)}</span>{c.kind === 'far' ? ', the far-over line' : ''}{flaggedNow ? '.' : ' to stay off EPA’s flag.'}
       </h2>
-      {flaggedNow && <p class="hero-flagged">EPA has already flagged {quarterPlain(nowQ.yq)}. This keeps {monthName(c.next)} from adding another bad month.</p>}
-      <p class="hero-sub">{sentence.text} {c.kind === 'far' ? `The permit limit is still ${amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}, and any month over it is a breach.`: ''}</p>
+      {flaggedNow && <p class="hero-flagged">EPA has already flagged {quarterPlain(nowQ.yq)} on the months reported so far. Keeping {monthName(c.next)} under this line stops it adding another bad month.</p>}
+      <p class="hero-sub">{sentence.text} {c.kind === 'far' ? 'Any month over the limit is still a breach.' : ''}</p>
       <Tally bound={c.bound * displayScale(c.bound, unit).factor} direction={c.direction} unit={displayScale(c.bound, unit).unit} />
     </>
   );
 }
 
-/** The limit driving the count, its six months drawn large: one chart, the limit and far-over lines labelled once. */
+/**
+ * The limit driving the count, its six months drawn large in one unit: each month's own limit as a step, the
+ * far-over line beside it, every value labelled with its unit. A month reported in the other unit (a load instead
+ * of a concentration, say) is noted in words, not drawn on a scale it doesn't belong to.
+ */
 function DriverStrip({ r }) {
   const higherIsWorse = r.limit.qualifier !== '>=' && r.limit.qualifier !== '>';
-  const TOP = 2.4;
-  const W = 720; const H = 230; const PAD_L = 74; const PAD_T = 26; const PLOT = H - PAD_T - 34;
+  const W = 720; const H = 236; const PAD_L = 92; const PAD_T = 30; const PLOT = H - PAD_T - 36;
   const colW = (W - PAD_L) / r.cells.length;
-  const y = (ratio) => PAD_T + PLOT - (Math.min(ratio, TOP) / TOP) * PLOT;
-  const farRatio = r.farLine !== null && r.farLine !== undefined ? 1 + r.farLine / 100 : null;
+  const farFactor = r.farLine !== null && r.farLine !== undefined ? 1 + r.farLine / 100 : null;
+  // the chart's unit: the one most months were reported in
+  const counts = new Map();
+  for (const c of r.cells) if (c.reported) counts.set(c.unit || r.limit.unit, (counts.get(c.unit || r.limit.unit) || 0) + 1);
+  const unit = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || r.limit.unit;
+  const inUnit = (c) => (c.unit || r.limit.unit) === unit;
+  const limitOf = (c) => c.limitThen ?? r.limit.limit;
+  const drawn = r.cells.filter((c) => c.reported && inUnit(c) && c.value !== null && c.value !== undefined);
+  const top = Math.max(...drawn.map((c) => c.value), ...r.cells.filter(inUnit).map((c) => limitOf(c) * (farFactor && higherIsWorse ? farFactor : 1)), 0) * 1.18 || 1;
+  const y = (v) => PAD_T + PLOT - (Math.min(v, top) / top) * PLOT;
   const anyEpa = r.cells.some((c) => c.epaOver);
   const name = pollutantName(r.limit.name);
+  const first = r.cells.find(inUnit) || r.cells[0];
   return (
     <figure class="driver" aria-label={`${name} at outfall ${r.limit.outfall}, last six months`}>
-      <figcaption class="driver-title">{name}, outfall {r.limit.outfall}: each month’s average, drawn against that month’s own limit</figcaption>
-      <svg class="driver-chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${name}, six months`}>
-        <line class="dc-limit" x1={PAD_L} x2={W} y1={y(1)} y2={y(1)} />
-        <text class="dc-axis" x={PAD_L - 8} y={y(1) + 4} text-anchor="end">its limit</text>
-        {farRatio !== null && <>
-          <line class="dc-far" x1={PAD_L} x2={W} y1={y(farRatio)} y2={y(farRatio)} />
-          <text class="dc-axis dc-axis-far" x={PAD_L - 8} y={y(farRatio) + 4} text-anchor="end">far over</text>
-        </>}
+      <figcaption class="driver-title">{name}, outfall {r.limit.outfall}: monthly average in {unit}, against each month’s limit</figcaption>
+      <svg class="driver-chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${name}, six months, in ${unit}`}>
         {r.cells.map((c, i) => {
-          const L = c.limitThen ?? r.limit.limit;
-          const ratio = c.value !== null && c.value !== undefined && L ? (higherIsWorse ? c.value / L : (c.value === 0 ? TOP : L / c.value)) : null;
+          if (!inUnit(c)) return null;
+          const x1 = PAD_L + colW * i; const x2 = x1 + colW; const L = limitOf(c);
+          return (
+            <g>
+              <line class="dc-limit" x1={x1} x2={x2} y1={y(L)} y2={y(L)} />
+              {farFactor && higherIsWorse && <line class="dc-far" x1={x1} x2={x2} y1={y(L * farFactor)} y2={y(L * farFactor)} />}
+            </g>
+          );
+        })}
+        <text class="dc-axis" x={PAD_L - 8} y={y(limitOf(first)) + 4} text-anchor="end">limit</text>
+        {farFactor && higherIsWorse && <text class="dc-axis dc-axis-far" x={PAD_L - 8} y={y(limitOf(first) * farFactor) + 4} text-anchor="end">far over</text>}
+        {r.cells.map((c, i) => {
+          const L = limitOf(c);
+          const cu = c.unit || r.limit.unit;
+          const ratio = c.value !== null && c.value !== undefined && L ? (higherIsWorse ? c.value / L : (c.value === 0 ? null : L / c.value)) : null;
           const state = !c.reported ? 'none' : c.far ? 'far' : c.over ? 'over' : 'within';
           const cx = PAD_L + colW * i + colW / 2;
           const bw = Math.min(56, colW * 0.5);
-          const unit = c.unit || r.limit.unit;
-          const label = `${monthLabel(c.month)}: ${c.reported ? `${amount(c.value, unit, L)} against a limit of ${amount(L, unit, L)}, ${ratio !== null ? `${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
+          const label = `${monthLabel(c.month)}: ${c.reported ? `${amount(c.value, cu, L)} against a limit of ${amount(L, cu, L)}${ratio !== null ? `, ${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
+          const bar = c.reported && inUnit(c) && c.value !== null && c.value !== undefined;
           return (
             <g class={`dc-col dc-s-${state}`} role="img" aria-label={label}>
               <title>{label}</title>
-              {ratio !== null && <rect class="dc-bar" x={cx - bw / 2} width={bw} y={y(ratio)} height={PAD_T + PLOT - y(ratio)} rx="3" />}
-              {ratio !== null && ratio > TOP && <path class="dc-clip" d={`M${cx - bw / 2} ${PAD_T + 6} l${bw / 2} -8 l${bw / 2} 8`} />}
-              <text class="dc-value" x={cx} y={ratio !== null ? Math.max(14, y(ratio) - 8) : PAD_T + PLOT - 8} text-anchor="middle">
-                {c.reported ? amount(c.value, unit, L) : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
+              {bar && <rect class="dc-bar" x={cx - bw / 2} width={bw} y={y(c.value)} height={PAD_T + PLOT - y(c.value)} rx="3" />}
+              <text class="dc-value" x={cx} y={bar ? Math.max(14, Math.min(y(c.value), inUnit(c) ? y(L * (farFactor && higherIsWorse ? farFactor : 1)) : y(c.value)) - 8) : PAD_T + PLOT - 26} text-anchor="middle">
+                {c.reported ? amount(c.value, cu, L) : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
                 {ratio !== null && c.reported && (c.over || c.far) && <tspan class="dc-times"> · {ratio.toFixed(1)}×</tspan>}
               </text>
-              <text class="dc-month" x={cx} y={H - 16} text-anchor="middle">{monthLabel(c.month)}</text>
-              {c.epaOver && <text class="dc-epa" x={cx} y={H - 2} text-anchor="middle">EPA counted</text>}
+              {c.reported && !inUnit(c) && <text class="dc-other" x={cx} y={PAD_T + PLOT - 8} text-anchor="middle">reported as {cu}</text>}
+              <text class="dc-month" x={cx} y={H - 18} text-anchor="middle">{monthLabel(c.month)}</text>
+              {c.epaOver && <text class="dc-epa" x={cx} y={H - 3} text-anchor="middle">EPA counted</text>}
             </g>
           );
         })}
       </svg>
-      {anyEpa && <p class="subtlest driver-note">“EPA counted” marks months EPA itself recorded as over the limit.</p>}
+      <p class="subtlest driver-note">
+        Solid line: that month’s limit{farFactor && higherIsWorse ? '; dashed: far over it' : ''}.{anyEpa ? ' “EPA counted” marks months EPA itself recorded as over the limit.' : ''}
+      </p>
     </figure>
   );
 }

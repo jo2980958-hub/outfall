@@ -28,7 +28,7 @@ async function allPermits(page) {
 test('first screen: your permits, with Spring Creek and its ceiling open beside them', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
   await expect(page.locator('.detail h1')).toHaveText('University Area Joint Authority Spring Creek STP');
-  await expect(page.locator('.hero-says')).toContainText(/Keep September’s ammonia average below 1\.4 mg\/L/);
+  await expect(page.locator('.hero-says')).toContainText(/Ammonia’s limit is 1 mg\/L\. Keep September’s average below 1\.4 mg\/L/);
 });
 
 test('all permits: close permits grouped, one bad month away first, its ceiling on screen', async ({ page }) => {
@@ -84,7 +84,7 @@ test('limits print in the unit of the values (no load limit over concentrations)
 test('one month away shows the monthly ceiling', async ({ page }) => {
   await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
-  await expect(page.locator('.hero-says')).toContainText(/Keep October’s .* average below .* (to stay off EPA’s flag|so October doesn’t add another bad month)\./);
+  await expect(page.locator('.hero-says')).toContainText(/Keep October’s (.* )?average below .*(\.|to stay off EPA’s flag\.)/);
 });
 
 test('history: replay and step', async ({ page }) => {

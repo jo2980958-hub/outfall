@@ -148,10 +148,13 @@
 .dc-s-over .dc-bar { fill: var(--o-warning-bold); }
 .dc-s-far .dc-bar { fill: var(--o-danger-bold); }
 .dc-clip { fill: none; stroke: var(--o-danger-bold); stroke-width: 2; }
-.dc-value { font-size: 16px; font-weight: 653; fill: var(--o-text); font-variant-numeric: tabular-nums; }
+.dc-value { font-size: 16px; font-weight: 653; fill: var(--o-text); font-variant-numeric: tabular-nums;
+  /* a halo in the chart's colour keeps a value readable where a limit line runs behind it */
+  paint-order: stroke; stroke: var(--o-surface-sunken); stroke-width: 5px; stroke-linejoin: round; }
 .dc-s-none .dc-value { font-size: 12px; font-weight: 400; fill: var(--o-text-subtlest); }
 .dc-times { font-size: 13px; font-weight: 500; fill: var(--o-text-subtle); }
 .dc-month { font-size: 13px; fill: var(--o-text-subtle); }
+.dc-other { font-size: 12px; fill: var(--o-text-subtlest); }
 .dc-epa { font-size: 11px; font-weight: 653; fill: var(--o-text-subtle); letter-spacing: 0.02em; }
 .driver-note { margin: 0; }
 
