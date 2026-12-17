@@ -4,12 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import './strip-page.css';
 import { call } from '../ui/api.js';
 import { Icon, Message } from '../ui/icons.jsx';
-import { prepare, stripAt, nextEpaFlag, leadBefore } from './strip-model.js';
+import { prepare, stripAt, nextEpaFlag, leadBefore, warnedSince } from './strip-model.js';
 import { ceilingFor } from './ceiling.js';
 import { StripCell, rowScale } from './strip-cell.jsx';
 import { TrackPanel } from '../tracking/track-panel.jsx';
 import { nodiWords, titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterPlain, epaCodeWords, statusLozenge, amount, displayScale } from './words.js';
-import { monthIndex, fiscalQuarter } from '../engine/calendar.js';
+import { monthIndex, fiscalQuarter, quarterStart } from '../engine/calendar.js';
 import { NO_DATA } from '../engine/window.js';
 
 const FLAGGED = new Set(['E', 'X']);
@@ -193,6 +193,11 @@ function Headline({ model, strip, month, sentence }) {
         {c.kind === 'far' ? <>{name}’s limit is <span class="num">{amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}</span>. Keep {monthName(c.next)}’s average {c.direction}</> : <>Keep {monthName(c.next)}’s {lower} average {c.direction}</>} <span class="num">{amount(c.bound, unit, c.bound)}</span>{c.kind === 'far' ? ', the far-over line' : ''}{flaggedNow ? '.' : ' to stay off EPA’s flag.'}
       </h2>
       {flaggedNow && <p class="hero-flagged">EPA has already flagged {quarterPlain(nowQ.yq)} on the months reported so far. Keeping {monthName(c.next)} under this line stops it adding another bad month.</p>}
+      {flaggedNow && (() => {
+        const since = warnedSince(model, nowQ.yq);
+        const ahead = since === null ? 0 : quarterStart(nowQ.yq) - since;
+        return ahead >= 2 ? <p class="hero-warned">Outfall had this plant one bad month from EPA’s count, or at it, every month from {monthLabel(since)}: {ahead} months before the quarter EPA flagged began.</p> : null;
+      })()}
       <p class="hero-sub">{sentence.text} {c.kind === 'far' ? 'Any month over the limit is still a breach.' : ''}</p>
       <Tally bound={c.bound * displayScale(c.bound, unit).factor} direction={c.direction} unit={displayScale(c.bound, unit).unit} />
     </>

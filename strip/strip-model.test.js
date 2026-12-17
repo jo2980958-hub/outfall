@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prepare, stripAt, nextEpaFlag, leadBefore } from './strip-model.js';
+import { prepare, stripAt, nextEpaFlag, leadBefore, warnedSince } from './strip-model.js';
 import { monthIndex } from '../engine/calendar.js';
 
 const chunk = JSON.parse(readFileSync(new URL('../permits/snapshot/chunks/c000.json', import.meta.url), 'utf8'));
@@ -49,4 +49,10 @@ test('Spring Creek after September: the chart draws ammonia in mg/L, as its othe
   const last = row.cells.at(-1);
   assert.deepEqual([last.value, last.limitThen, last.far], [3.5, 1, true]);
   assert.equal(row.monthsToFlag, 0);
+});
+
+test('Spring Creek: Outfall warned from Sep 2025, ten months before the Jul–Sep 2026 quarter EPA flagged', () => {
+  const all = [0, 1, 2].flatMap((i) => JSON.parse(readFileSync(new URL(`../permits/snapshot/chunks/c00${i}.json`, import.meta.url), 'utf8')).permits);
+  const model = prepare(all.find((p) => p.npdes === 'PA0026239'));
+  assert.equal(warnedSince(model, '20264'), monthIndex('2025-09'));
 });

@@ -160,3 +160,4 @@
 .driver-note { margin: 0; }
 
 .hero-flagged { margin: 0; font-weight: 653; color: var(--o-danger-text, var(--ds-text-danger, #ae2e24)); }
+.hero-warned { margin: 4px 0 0; font-weight: 600; color: var(--o-text, var(--ds-text, #172b4d)); }

@@ -125,3 +125,20 @@ export function leadBefore(model, yq) {
   }
   return lead;
 }
+
+/**
+ * The first month of the unbroken run, ending just before a quarter, in which the permit stood at
+ * one bad month or less from EPA's count (the early warning before that quarter's flag), or null.
+ * @param {ReturnType<typeof prepare>} model
+ * @param {string} yq
+ */
+export function warnedSince(model, yq) {
+  const start = quarterStart(yq);
+  const byMonth = new Map(model.timeline.map((t) => [t.month, t.monthsToFlag]));
+  let first = null;
+  for (let m = start - 1; m >= start - 36; m--) {
+    if ((byMonth.get(m) ?? NO_DATA) <= 1) first = m;
+    else break;
+  }
+  return first;
+}
