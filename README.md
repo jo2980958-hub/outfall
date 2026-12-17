@@ -13,7 +13,7 @@ Outfall shows wastewater plants how many bad months they are from an EPA flag, a
 - **Corporate environmental teams** who need to know which sites are one bad month away before the quarter closes.
 - **Operators and lab analysts** who add the month's results and raise the 24-hour report when a daily maximum breaks.
 
-EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. In fiscal 2026, 13% of newly flagged permits faced formal enforcement within a year (median penalty $7,500 where one was set).
+EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. In fiscal 2026 EPA flagged 5,339 permits. Of new flags old enough to have a full year of follow-up in EPA's files (7,632, raised up to late 2024), 13% were followed by formal enforcement within a year (median penalty $7,500 where one was set).
 
 ## Quick start
 
@@ -70,7 +70,7 @@ The app ships a snapshot of 300 permits (Ohio and Pennsylvania majors with at le
 | Ohio (built on) | 13,057 | 0.72 | 0.75 | 0.79 | 70% | 1 | 15.4 |
 | Pennsylvania (built on) | 15,664 | 0.76 | 0.76 | 0.84 | 63% | 2 | 12.1 |
 
-A warning means one bad month or less from the count at the end of the month before the quarter begins. About one warning in three (32%) was followed by an EPA flag the next quarter, 4.5 times the base rate. Without Missouri, which has half the new flags, 53% of new flags were warned. Where the two readings differ, `eval/MISSES.md` files every case under a cause fixed before the run. The largest: EPA keeps a flag on from the previous quarter (49% of the flags Outfall missed). `npm run eval -- --state MO` rebuilds any state's numbers from the public files listed with their hashes in `eval/MANIFEST.json`.
+A warning means one bad month or less from the count at the end of the month before the quarter begins. About one warning in three (32%) was followed by an EPA flag the next quarter, 4.5 times the base rate. Without Missouri, which has half the new flags, 53% of new flags were warned. Where the two readings differ, `eval/MISSES.md` files every case under a cause fixed before the run. The largest: EPA keeps a flag on from the previous quarter (48.5% of the flags Outfall missed). `npm run eval -- --state MO` rebuilds any state's numbers from the public files listed with their hashes in `eval/MANIFEST.json`.
 
 ## Licence
 

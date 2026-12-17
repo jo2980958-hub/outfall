@@ -234,7 +234,7 @@ function DriverStrip({ r }) {
               {ratio !== null && <rect class="dc-bar" x={cx - bw / 2} width={bw} y={y(ratio)} height={PAD_T + PLOT - y(ratio)} rx="3" />}
               {ratio !== null && ratio > TOP && <path class="dc-clip" d={`M${cx - bw / 2} ${PAD_T + 6} l${bw / 2} -8 l${bw / 2} 8`} />}
               <text class="dc-value" x={cx} y={ratio !== null ? Math.max(14, y(ratio) - 8) : PAD_T + PLOT - 8} text-anchor="middle">
-                {c.reported ? `${formatValue(c.value * scale.factor)}` : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
+                {c.reported ? `${formatValue(c.value * scale.factor)}${c.unit && first.unit && c.unit !== first.unit ? ` ${c.unit}` : ''}` : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
                 {ratio !== null && c.reported && (c.over || c.far) && <tspan class="dc-times"> · {ratio.toFixed(1)}×</tspan>}
               </text>
               <text class="dc-month" x={cx} y={H - 16} text-anchor="middle">{monthLabel(c.month)}</text>
@@ -303,7 +303,7 @@ function LastCeiling({ model, strip, month }) {
   const pastNow = now.over && (now.far || !held);
   return (
     <p class={`last-ceiling ${pastNow ? 'broke' : 'held'}`}>
-      {monthLabel(month)}’s worst result was a load: <b class="num">{amount(now.value, now.unit)}</b> against a load limit of {amount(now.limitThen, now.unit)}, <b class="num">{times === null ? '–' : times.toFixed(1)} times</b> the limit. The ceiling set the month before allowed {ceilingTimes === null ? '–' : ceilingTimes.toFixed(1)} times ({amount(c.bound, prevUnit, c.bound)} as a concentration){pastNow ? ', so it completed the count.' : ', so the count stayed open.'}
+      {monthLabel(month)}’s worst result was a load: <b class="num">{amount(now.value, now.unit)}</b> against a load limit of {amount(now.limitThen, now.unit)}, <b class="num">{times === null ? '–' : times.toFixed(1)} times</b> the limit. Last month’s ceiling allowed up to {ceilingTimes === null ? '–' : ceilingTimes.toFixed(1)} times the limit (for the concentration, {amount(c.bound, prevUnit, c.bound)}){pastNow ? ', so it completed the count.' : ', so the count stayed open.'}
     </p>
   );
 }
