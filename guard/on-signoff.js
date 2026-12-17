@@ -3,7 +3,7 @@
 // turns into a download.
 import { asApp, route } from '@forge/api';
 import { getIssueProperty, setIssueProperty, post, adf } from '../jira/jira-rest.js';
-import { isLocked as isLockedRow, itemByKey, itemsFor, liveStatus, setSigned } from '../tracking/item-store.js';
+import { isLocked as isLockedRow, itemById, itemByKey, itemsFor, liveStatus, setSigned } from '../tracking/item-store.js';
 import { ITEM_PROP } from '../tracking/sync-items.js';
 import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
@@ -135,8 +135,11 @@ export async function onIssueUpdated(event) {
   // without the check, can reach Done around it: check again before certifying anything
   let held = null;
   try {
-    const b = await blockers(key);
-    if (b) {
+    // found by key, or by issue id after a move or re-key; a report Outfall has no record of is never certified
+    const row = (await itemByKey(key)) || (event.issue?.id ? await itemById(String(event.issue.id)) : null);
+    const b = row && row.kind === 'report' ? await blockers(row.issue_key, row) : null;
+    if (!b) held = [`Outfall has no record of ${key} as this month's report (was it moved or created by hand?)`];
+    else {
       const d = decide(b.reports24h, b.noCause, b.unreadable, b.missing);
       if (!d.result) held = blockerList(b.reports24h, b.noCause, b.unreadable, b.missing);
     }
