@@ -72,8 +72,9 @@ async function writeConfluence(data, previous) {
   const link = (page) => ({ id: String(page.id), url: `${page._links?.base || ''}${page._links?.webui || ''}` });
   if (previous?.id) {
     const cur = await asApp().requestConfluence(route`/wiki/api/v2/pages/${previous.id}`);
-    if (cur.ok) {
-      const page = await cur.json();
+    // only a live page is updated; one a user binned or archived is left there and a new page is written instead
+    const page = cur.ok ? await cur.json() : null;
+    if (page?.status === 'current') {
       const r = await asApp().requestConfluence(route`/wiki/api/v2/pages/${previous.id}`, {
         method: 'PUT', headers: json,
         body: JSON.stringify({ id: String(previous.id), status: 'current', title: page.title, body, version: { number: (page.version?.number || 1) + 1, message: 'Signed off again' } }),

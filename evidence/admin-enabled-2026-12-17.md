@@ -9,3 +9,7 @@
   0f5fb709-d6eb-4361-a3ab-049b7327cafd, scope "Outfall PA0026239 · …Spring Creek STP", **Success**, 3.13 s, the action step
   "Action executed successfully". Screenshot: `automation-production.png`. The first attempt showed the action had no settings
   form, so its required work item key could not be set; 2.8.0 added the form.
+
+## Certification packet space (2026-12-17, about 06:26 GMT)
+
+Created the Confluence space **Environmental Compliance** (key ENV) on one-atlas-wyjp. With no space saved in Outfall's settings, Outfall picks a space whose name mentions environment or compliance, so new packets go there. An admin can choose another space under Settings → Certification packets.
