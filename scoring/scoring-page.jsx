@@ -56,7 +56,7 @@ export function AccuracyDrawer({ onClose, onExamples }) {
         <div class="drawer-body">
           <section class="acc-answer">
             <dl class="acc-big">
-              <div><dt class="num">{Math.round(p.shareWarned * 10)} in 10</dt><dd>new EPA flags came after Outfall already showed one bad month or less to go</dd></div>
+              <div><dt class="num">{Math.round(p.shareWarned * 10)} in 10</dt><dd>new EPA flags came after Outfall was already showing the permit at the count or one bad month from it</dd></div>
               <div><dt class="num">{pct(p.recall)}</dt><dd>of the quarters EPA flagged, Outfall flagged too</dd></div>
               <div><dt class="num">1 in 3</dt><dd>warnings is followed by an EPA flag the next quarter</dd></div>
             </dl>
