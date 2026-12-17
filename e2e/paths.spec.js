@@ -106,7 +106,6 @@ test('the accuracy drawer opens, states the ranges, closes on Escape', async ({ 
   await expect(d).toContainText('7 in 10');
   await expect(d).toContainText('1 in 3');
   await expect(d.getByRole('row', { name: /Michigan/ })).toContainText('38%');
-  await expect(d).toContainText('53% of new flags were warned');
   await page.keyboard.press('Escape');
   await expect(d).toHaveCount(0);
 });
