@@ -138,3 +138,15 @@ test('a treatment upset that breaks a limit owes a 24-hour report (40 CFR 122.41
   const s = inputs(storm, new Map([['A-2', { status: 'To Do', done: false }]]), owed24h(rows, storm, []));
   assert.deepEqual(decide(s.reports24h, s.noCause, s.unreadable), { result: true });
 });
+
+// which items the guard checks
+import { guardRoute } from './signoff-rules.js';
+test('a monthly report found in the table is checked', () => assert.equal(guardRoute({ rowKind: 'report' }), 'check'));
+test('any other Outfall item passes', () => assert.equal(guardRoute({ rowKind: 'over', propKind: 'over' }), 'pass'));
+test('a work item Outfall knows nothing about passes', () => assert.equal(guardRoute({}), 'pass'));
+test('a report whose row is gone (project renamed, record write failed) is refused, not let through', () =>
+  assert.equal(guardRoute({ propKind: 'report' }), 'missing'));
+test('a table error does not block items that are not reports', () => assert.equal(guardRoute({ sqlFailed: true, propKind: 'over' }), 'pass'));
+test('a table error on a report fails closed', () => assert.equal(guardRoute({ sqlFailed: true, propKind: 'report' }), 'unreadable'));
+test('nothing readable at all fails closed', () => assert.equal(guardRoute({ sqlFailed: true, propFailed: true }), 'unreadable'));
+test('the table is trusted over an edited property', () => assert.equal(guardRoute({ rowKind: 'report', propKind: 'over' }), 'check'));

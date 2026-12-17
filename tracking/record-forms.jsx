@@ -1,7 +1,7 @@
 // The pieces every Outfall work-item panel shares: an action's loading/success/error line, the
 // values that broke (worst first), and the two records a person writes (a cause with its note,
 // and the 24-hour report), each with a saved state.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { router } from '@forge/bridge';
 import { call } from '../ui/api.js';
 import { formatValue } from '../strip/words.js';
@@ -20,12 +20,36 @@ export function statWords(stat) {
 }
 
 /** @returns {[{ busy: boolean, done: string, error: string }, (fn: () => Promise<string | void>) => Promise<void>]} */
-export function useAction() {
-  const [state, setState] = useState({ busy: false, done: '', error: '' });
+// what a form just did, under its key: saving reloads the item and the form is drawn again (sometimes
+// before the save returns), so the message goes to whichever form with that key is on screen
+const flashes = new Map();
+const listeners = new Map();
+const FLASH_MS = 5000;
+
+/** @param {string} [flashKey] */
+export function useAction(flashKey) {
+  const [state, setState] = useState(() => {
+    const f = flashKey && flashes.get(flashKey);
+    return { busy: false, done: f && Date.now() - f.at < FLASH_MS ? f.text : '', error: '' };
+  });
+  useEffect(() => {
+    if (!flashKey) return undefined;
+    const show = (text) => setState({ busy: false, done: text, error: '' });
+    listeners.set(flashKey, show);
+    // drawn before the save finished: pick up its message now
+    const f = flashes.get(flashKey);
+    if (f && Date.now() - f.at < FLASH_MS) show(f.text);
+    return () => { if (listeners.get(flashKey) === show) listeners.delete(flashKey); };
+  }, [flashKey]);
   const run = async (fn) => {
     setState({ busy: true, done: '', error: '' });
     try {
-      setState({ busy: false, done: (await fn()) || '', error: '' });
+      const done = (await fn()) || '';
+      setState({ busy: false, done, error: '' });
+      if (flashKey && done) {
+        flashes.set(flashKey, { text: done, at: Date.now() });
+        listeners.get(flashKey)?.(done);
+      }
     } catch (e) {
       setState({ busy: false, done: '', error: errorText(e) });
     }
@@ -76,7 +100,7 @@ export function CauseForm({ inv, causes, locked, fromReport, primary, reload, on
   const [editing, setEditing] = useState(!inv.cause);
   const [cause, setCause] = useState(inv.cause || '');
   const [note, setNote] = useState(inv.note || '');
-  const [state, run] = useAction();
+  const [state, run] = useAction(`cause-${inv.key}`);
   const id = `cause-${inv.key}`;
   const summary = inv.cause
     ? <p class="issue-recorded"><b>{inv.cause}</b>: {inv.note}<span class="subtlest">{inv.causeBy ? ` · ${inv.causeBy}` : ''}{inv.causeAt ? `, ${inv.causeAt}` : ''}</span></p>
@@ -87,6 +111,7 @@ export function CauseForm({ inv, causes, locked, fromReport, primary, reload, on
       <div class="issue-saved">
         {summary}
         <button type="button" class="btn btn-subtle" onClick={() => setEditing(true)}>Change<span class="visually-hidden"> the cause for {inv.key}</span></button>
+        {state.done && <Outcome state={state} busyText="" />}
       </div>
     );
   }
@@ -130,7 +155,7 @@ export const complete24h = (r) => Boolean(r.phonedOn && r.writtenOn && r.referen
 export function RecordForm({ rec, today, locked, fromReport, primary, reload, onSaved }) {
   const [editing, setEditing] = useState(!complete24h(rec));
   const [form, setForm] = useState({ phonedOn: rec.phonedOn || '', writtenOn: rec.writtenOn || '', reference: rec.reference || '' });
-  const [state, run] = useAction();
+  const [state, run] = useAction(`24h-${rec.key}`);
   const id = `rec-${rec.key}`;
   const summary = (
     <p class="issue-recorded">Phoned <b class="num">{rec.phonedOn || 'not recorded'}</b> · written report <b class="num">{rec.writtenOn || 'not recorded'}</b> · reference <b>{rec.reference || 'not recorded'}</b>{writtenLate(rec) > 0 && <span class="subtle"> · the written report went {writtenLate(rec) + WRITTEN_DAYS} days after the call; 40 CFR 122.41(l)(6)(i) allows {WRITTEN_DAYS}</span>}</p>
@@ -141,6 +166,7 @@ export function RecordForm({ rec, today, locked, fromReport, primary, reload, on
       <div class="issue-saved">
         {summary}
         <button type="button" class="btn btn-subtle" onClick={() => setEditing(true)}>Change<span class="visually-hidden"> the record for {rec.key}</span></button>
+        {state.done && <Outcome state={state} busyText="" />}
       </div>
     );
   }

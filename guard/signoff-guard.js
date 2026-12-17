@@ -3,10 +3,12 @@
 // month is incomplete or still open, a value over its limit has no recorded cause and note, or a
 // value over its limit has no work item at all (Jira refused to create it).
 import { sql } from '@forge/sql';
-import { itemByKey, itemsFor, liveStatus } from '../tracking/item-store.js';
+import { itemById, itemByKey, itemsFor, liveStatus } from '../tracking/item-store.js';
+import { getIssueProperty } from '../jira/jira-rest.js';
+import { ITEM_PROP } from '../tracking/sync-items.js';
 import { loadPermit } from '../permits/store.js';
 import { monthRows } from './packet.js';
-import { decide, guardInputs, missingItems, owed24h } from './signoff-rules.js';
+import { decide, guardInputs, guardRoute, missingItems, owed24h } from './signoff-rules.js';
 
 export { decide, blockerList } from './signoff-rules.js';
 
@@ -14,8 +16,8 @@ export { decide, blockerList } from './signoff-rules.js';
  * What blocks a monthly report's sign-off, read from Outfall's own record and Jira's live status.
  * @param {string} key monthly report work item
  */
-export async function blockers(key) {
-  const item = await itemByKey(key);
+export async function blockers(key, row = undefined) {
+  const item = row === undefined ? await itemByKey(key) : row;
   if (!item || item.kind !== 'report') return null;
   const items = (await itemsFor(item.npdes, item.month)).filter((i) => i.issue_key !== key);
   const status = await liveStatus(items.map((i) => i.issue_key));
@@ -32,13 +34,23 @@ export async function blockers(key) {
   return { item, items, status, reports24h, noCause, unreadable, missing, owed };
 }
 
-/** @param {{ issue?: { key?: string } }} args */
+/** @param {{ issue?: { key?: string, id?: string|number } }} args */
 export async function signoffGuard(args) {
   const key = args.issue?.key;
   if (!key) return { result: true };
+  const id = args.issue?.id ? String(args.issue.id) : null;
+  let prop = null, propFailed = false, row = null, sqlFailed = false;
+  try { prop = await getIssueProperty(key, ITEM_PROP); } catch { propFailed = true; }
+  try { row = (await itemByKey(key)) || (id ? await itemById(id) : null); } catch { sqlFailed = true; }
+  const route = guardRoute({ rowKind: row?.kind ?? null, sqlFailed, propKind: prop?.kind ?? null, propFailed });
+  if (route === 'pass') return { result: true };
+  if (route === 'missing') {
+    return { result: false, errorMessage: `Outfall has no record of ${key} as a monthly report, so it can't confirm the report is ready. Add the month again from the permit page, then try again.` };
+  }
   let b;
   try {
-    b = await blockers(key);
+    if (route === 'unreadable') throw new Error('item record unreadable');
+    b = await blockers(row.issue_key, row);
   } catch (e) {
     // fail closed: a guard that cannot read its own record must not let the report through
     console.log(`sign-off guard could not read ${key}: ${e}`);

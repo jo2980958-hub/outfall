@@ -129,3 +129,19 @@ test('the real September values through the CSV move Spring Creek exactly as the
   assert.equal(store(v.rows), store(bundled));
   assert.equal(store(v.rows), 0);
 });
+
+test('months as a spreadsheet writes them back', () => {
+  assert.equal(monthOf('Sep-26'), '2026-09');
+  assert.equal(monthOf('Sep 2026'), '2026-09');
+  assert.equal(monthOf('9/2026'), '2026-09');
+  assert.equal(monthOf('9/30/26'), '2026-09');
+  assert.equal(monthOf('Foo-26'), '');
+});
+test('a sheet saved from a spreadsheet (zeros dropped, month turned into a date) still reads', () => {
+  const permit = { npdes: 'PA0000001', limits: [{ id: 'PA0000001/001/00300/1/IB', unit: 'mg/L', qualifier: '>=', limit: 5 }] };
+  const csv = 'outfall,parameter,location,statistic,month,value\n1,300,1,IB,Sep-26,6.1\n';
+  const r = parseReport(csv, permit);
+  assert.equal(r.skipped.length, 0);
+  assert.equal(r.rows[0].limitId, 'PA0000001/001/00300/1/IB');
+  assert.equal(r.month, '2026-09');
+});

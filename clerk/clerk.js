@@ -6,8 +6,10 @@ import { ceilingFor } from '../strip/ceiling.js';
 import { monthIndex, monthLabel, quarterLabel, fiscalQuarter } from '../engine/calendar.js';
 import { pollutantName, monthsPhrase, stripSentence, titleCase } from '../strip/words.js';
 import { getIssueProperty } from '../jira/jira-rest.js';
+import { hasPermissions } from '../jira/permissions.js';
 import { sql } from '@forge/sql';
-import { liveStatus } from '../tracking/item-store.js';
+import api, { route } from '@forge/api';
+import { isLocked, itemByKey, liveStatus } from '../tracking/item-store.js';
 import { ITEM_PROP } from '../tracking/sync-items.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 
@@ -127,9 +129,26 @@ export async function compareWithEpaAction({ npdesId }) {
     firstEpaFlag: next ? quarterLabel(next.yq) : 'none in the records', note: 'Quarters EPA coded D, S, T, P, Q, R or U are other kinds of noncompliance or resolutions.' };
 }
 
+/**
+ * Work items are read as the app, so before an action shows any of them it checks that the person
+ * asking may browse the permit's project. EPA's own data needs no check: it is public.
+ * @param {any} payload @param {string} npdes
+ */
+async function mayBrowse(payload, npdes) {
+  const t = (await sql.prepare('SELECT project_id FROM tracked WHERE npdes = ?').bindParams(npdes).execute()).rows[0];
+  if (!t) return true; // nothing in Jira to show
+  // ask Jira as the person: it answers 200 only if they can browse the project
+  const accountId = payload?.context?.accountId;
+  if (accountId) return hasPermissions(accountId, { project: { id: String(t.project_id), permissions: ['BROWSE_PROJECTS'] } });
+  const r = await api.asUser().requestJira(route`/rest/api/3/project/${String(t.project_id)}`).catch(() => null);
+  return Boolean(r?.ok);
+}
+const notYours = (what) => ({ message: `You can't see ${what} in Jira, so Outfall can't show its work items to you.` });
+
 /** open_24h_reports */
-export async function open24hReportsAction({ npdesId }) {
-  const npdes = clean(npdesId);
+export async function open24hReportsAction(payload) {
+  const npdes = clean(payload?.npdesId);
+  if (!(await mayBrowse(payload, npdes))) return { npdesId: npdes, open: [], ...notYours(`permit ${npdes}'s project`) };
   const rows = (await sql.prepare("SELECT issue_key, month FROM month_item WHERE npdes = ? AND kind = '24h'").bindParams(npdes).execute()).rows;
   if (!rows.length) return { npdesId: npdes, open: [], message: 'No 24-hour reports on file for this permit in Outfall.' };
   const status = await liveStatus(rows.map((r) => r.issue_key));
@@ -137,12 +156,13 @@ export async function open24hReportsAction({ npdesId }) {
 }
 
 /** signoff_ready */
-export async function signoffReadyAction({ issueKey }) {
-  const key = clean(issueKey);
+export async function signoffReadyAction(payload) {
+  const key = clean(payload?.issueKey);
   const item = await getIssueProperty(key, ITEM_PROP).catch(() => null);
   if (!item || item.kind !== 'report') return { issueKey: key, ready: false, message: `${key} is not an Outfall monthly report.` };
+  if (!(await mayBrowse(payload, item.npdes))) return { issueKey: key, ready: false, ...notYours(key) };
   const packet = await getIssueProperty(key, 'outfall.packet').catch(() => null);
-  if (packet) return { issueKey: key, ready: false, month: item.month, alreadySignedOff: true, message: `Already signed off by ${packet.signedBy} on ${String(packet.signedAt).slice(0, 10)}.`, packet: packet.page?.url || null };
+  if (isLocked(await itemByKey(key).catch(() => null), packet) && packet) return { issueKey: key, ready: false, month: item.month, alreadySignedOff: true, message: `Already signed off by ${packet.signedBy} on ${String(packet.signedAt).slice(0, 10)}.`, packet: packet.page?.url || null };
   const d = await signoffGuard({ issue: { key } });
   return d.result ? { issueKey: key, ready: true, month: item.month, message: 'Nothing blocks sign-off.' }
     : { issueKey: key, ready: false, month: item.month, message: d.errorMessage, instruction: 'Do not sign off. Complete and close the 24-hour report on file, or record the causes first.' };

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import './track-panel.css';
 import { call, context, openUrl } from '../ui/api.js';
 import { Message } from '../ui/icons.jsx';
-import { pollutantName, monthLabel } from '../strip/words.js';
+import { pollutantName, monthLabel, monthsPhrase } from '../strip/words.js';
 import { monthIndex, monthKey } from '../engine/calendar.js';
 import { blankSheet, parseReport } from '../reports/report-csv.js';
 
@@ -20,6 +20,12 @@ function suggested(maxima, next) {
 }
 
 /** @param {{ npdes: string, permit: any, onChanged: () => void }} props */
+
+/** Before and after a month is added, in words: "1 bad month away, now at EPA’s count". */
+function countChange(before, after) {
+  const b = monthsPhrase(before), a = monthsPhrase(after);
+  return b === a ? `still ${a.charAt(0).toLowerCase()}${a.slice(1)}` : `${b}, now ${a.charAt(0).toLowerCase()}${a.slice(1)}`;
+}
 export function TrackPanel({ npdes, permit, onChanged }) {
   const [tracked, setTracked] = useState(/** @type {any} */ (undefined));
   const [next, setNext] = useState(/** @type {any} */ (null));
@@ -93,9 +99,10 @@ export function TrackPanel({ npdes, permit, onChanged }) {
     <section class="track" aria-labelledby="track-title">
       <div class="track-text">
         <h2 id="track-title" class="h-small">In Jira as <button class="btn-link num" onClick={() => openUrl(`${site}/jira/core/projects/${tracked.projectKey}/board`)}>{tracked.projectKey}</button></h2>
-        {next && !result?.report && <p class="subtle">The {monthLabel(monthIndex(next.month))} report is ready to add: {next.values} values from EPA’s records.</p>}
+        {next && !next.added && !result?.report && <p class="subtle">The {monthLabel(monthIndex(next.month))} report is ready to add: {next.values} values from EPA’s records.</p>}
+        {next?.added && !result?.report && <p class="subtle">The {monthLabel(monthIndex(next.month))} report is added: <button class="btn-link num" onClick={() => browse(next.added)}>{next.added}</button>. Its Outfall panel takes every cause on one screen.</p>}
       </div>
-      {next && !result?.report && (
+      {next && !next.added && !result?.report && (
         <div class="track-actions">
           <button class="btn btn-primary" disabled={Boolean(busy)} onClick={() => run('report', async () => {
             const r = await call('add-report', { npdes });
@@ -106,7 +113,7 @@ export function TrackPanel({ npdes, permit, onChanged }) {
       )}
       {result?.report && (
         <div class="track-wide">
-          <Message tone="success" title={`${monthLabel(monthIndex(result.report.month))} added: months to EPA’s count went from ${result.report.before} to ${result.report.after}`}>
+          <Message tone="success" title={`${monthLabel(monthIndex(result.report.month))} added: ${countChange(result.report.before, result.report.after)}`}>
             <p>{result.report.values} values, {result.report.over} over a limit across {result.report.investigations} {result.report.investigations === 1 ? 'pollutant' : 'pollutants'}. Outfall opened:</p>
             <ul class="track-created">
               {result.report.created.map((c) => (

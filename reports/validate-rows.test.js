@@ -48,3 +48,9 @@ test('a month EPA does not have yet is accepted', () => {
 test('a month only an earlier upload holds is not an EPA month', () => {
   assert.equal(validateRows([ok()], withValues([[0, '2026-09', 1.1, '', '', '', '', 1, '<=', 'mg/L', 'import']])).ok, true);
 });
+
+test('a month that has not happened yet is refused; an old gap is accepted', () => {
+  const withData = { ...permit, values: [['OH0000001/001/00610/1/MK', '2026-08', 1, '', '', '', '', 2, '', 'mg/L', 'epa']] };
+  assert.equal(validateRows([ok({ month: '2025-11' })], withData).ok, true);
+  assert.match(validateRows([ok({ month: '2031-01' })], withData).error, /Jan 2031 hasn't happened yet/);
+});

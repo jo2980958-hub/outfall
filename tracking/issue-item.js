@@ -16,7 +16,7 @@ import { open24hForUpsets } from './open-24h.js';
 import { requireProject } from '../jira/permissions.js';
 import { loadPermit } from '../permits/store.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
-import { itemByKey, itemsFor, liveStatus, saveCause, save24h } from './item-store.js';
+import { isLocked, itemByKey, itemsFor, liveStatus, rekey, saveCause, save24h } from './item-store.js';
 import { outfallSummary } from './outfall-view.js';
 
 export { CAUSES };
@@ -54,7 +54,9 @@ async function namesFor(rows) {
 /** Is the month's report already signed off? Then its records are locked. */
 async function signedOff(npdes, month) {
   const report = (await itemsFor(npdes, month)).find((i) => i.kind === 'report');
-  return report ? Boolean(await getIssueProperty(report.issue_key, PACKET_PROP)) : false;
+  if (!report) return false;
+  if (report.signed_ms !== null && report.signed_ms !== undefined) return isLocked(report, null);
+  return isLocked(report, await getIssueProperty(report.issue_key, PACKET_PROP));
 }
 
 /** @param {string} issueKey */
@@ -69,8 +71,14 @@ export async function issueItem(issueKey) {
   const monthText = monthLabel(monthIndex(item.month));
   if (item.kind === 'report') {
     const packet = await getIssueProperty(issueKey, PACKET_PROP);
-    const b = await blockers(issueKey);
-    if (!b) return { item, packet, causes: CAUSES, monthText, investigations: [], reports24h: [], blockers: [], ready: !packet };
+    // found by key, or by issue id after a move or project re-key (the guard looks it up the same way)
+    const row = await rowFor(issueKey);
+    const b = row ? await blockers(row.issue_key, row) : null;
+    if (!b) {
+      return { item, packet, causes: CAUSES, monthText, investigations: [], reports24h: [], ready: false,
+        blockers: packet ? [] : [`Outfall has no record of ${issueKey} as a monthly report. Add the month again from the permit page.`] };
+    }
+    const locked = isLocked(b.item, packet);
     const permit = await loadPermit(item.npdes);
     const rows = permit ? monthRows(permit, item.month) : [];
     const names = await namesFor(b.items);
@@ -78,19 +86,19 @@ export async function issueItem(issueKey) {
     const live = b.items;
     const list = blockerList(b.reports24h, b.noCause, b.unreadable, b.missing);
     return {
-      item, packet, causes: CAUSES, monthText, today: today(), locked: Boolean(packet), reportKey: issueKey,
+      item, packet, causes: CAUSES, monthText, today: today(), locked, reportKey: issueKey,
       investigations: live.filter((i) => i.kind === 'over').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
       reports24h: live.filter((i) => i.kind === '24h' && b.owed.has(`${i.outfall}|${i.parameter}`)).map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
-      blockers: packet ? [] : list, ready: !packet && decide(b.reports24h, b.noCause, b.unreadable, b.missing).result === true,
+      blockers: locked ? [] : list, ready: !locked && decide(b.reports24h, b.noCause, b.unreadable, b.missing).result === true,
     };
   }
 
   // an over-the-limit item or a 24-hour report on file
-  const row = await itemByKey(issueKey);
+  const row = await rowFor(issueKey);
   if (!row) return { item: null };
   const [permit, status, month] = await Promise.all([loadPermit(item.npdes), liveStatus([issueKey]), itemsFor(item.npdes, item.month)]);
   const report = month.find((i) => i.kind === 'report');
-  const locked = report ? Boolean(await getIssueProperty(report.issue_key, PACKET_PROP)) : false;
+  const locked = report ? await signedOff(item.npdes, item.month) : false;
   const view = itemView(row, status.get(issueKey), permit ? monthRows(permit, item.month) : [], await namesFor([row]));
   return { item, causes: CAUSES, monthText, today: today(), locked, reportKey: report ? report.issue_key : '',
     [item.kind === 'over' ? 'investigation' : 'report24h']: view };
@@ -128,7 +136,22 @@ async function writableItem(contextKey, targetKey, kind, accountId, what) {
   if (await signedOff(item.npdes, item.month)) {
     throw new Error(`${monthLabel(monthIndex(item.month))} is signed off, so its record is locked.`);
   }
+  // a moved item's row takes its new key first, so the cause or record reaches the sign-off guard
+  if (!gone && !(await rowFor(key))) throw new Error(`Outfall has no record of ${key}. Add the month again from the permit page.`);
   return { key, item, gone };
+}
+
+/**
+ * Outfall's row for a work item, found by key or, when the item was moved or its project re-keyed,
+ * by its issue id (and the row then takes the new key). @param {string} key
+ */
+async function rowFor(key) {
+  const row = await itemByKey(key);
+  if (row) return row;
+  const issue = await get(route`/rest/api/3/issue/${key}?fields=summary`).catch(() => null);
+  if (!issue?.id) return null;
+  await rekey(String(issue.id), issue.key || key);
+  return itemByKey(issue.key || key);
 }
 
 /** Has this work item been deleted from Jira? Only a 404 says so. @param {string} key */

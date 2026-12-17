@@ -8,8 +8,9 @@ import { publishGlobal } from '@forge/realtime';
 import { CHUNKS, SNAPSHOT } from './snapshot-chunks.js';
 import { migrate } from './schema.js';
 import { batches } from './sql-text.js';
-import { statusOf } from './status.js';
-import { statusRow, STATUS_COLUMNS } from './status-store.js';
+import { latestMonth, statusOf } from './status.js';
+import { statusRow, STATUS_COLUMNS, writeStatus } from './status-store.js';
+import { loadPermit } from './store.js';
 
 export const SEED_CHANNEL = 'outfall-seed';
 const LANES = 3;
@@ -51,6 +52,16 @@ async function loadChunk(n) {
     ...batches(`REPLACE INTO permit_status ${STATUS_COLUMNS} VALUES`, statuses),
   ];
   for (const s of statements) await sql.executeRaw(s);
+  // a permit with a month added on top of the snapshot keeps its status as of that latest month,
+  // not the snapshot's, so the board, the Graph and the work items agree after a reload
+  const ids = chunk.permits.map((p) => p.npdes);
+  const added = ids.length
+    ? (await sql.prepare(`SELECT DISTINCT npdes FROM dmr_value WHERE source = 'import' AND npdes IN (${ids.map(() => '?').join(',')})`).bindParams(...ids).execute()).rows
+    : [];
+  for (const { npdes } of added) {
+    const p = await loadPermit(npdes);
+    if (p) await writeStatus(statusOf(p, latestMonth(p)));
+  }
   rows = permits.length + limits.length + values.length + quarters.length + enf.length;
   await sql.prepare('REPLACE INTO seed_job (chunk_no, status, rows_loaded, finished_ms) VALUES (?, ?, ?, ?)')
     .bindParams(n, 'done', rows, Date.now()).execute();

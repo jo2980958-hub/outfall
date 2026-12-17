@@ -148,3 +148,18 @@ export function decide(reports24h, noCause, unreadable = [], missing = []) {
   const cite = list.some((b) => b.startsWith('24-hour') || b.includes('24-hour report on file')) ? ` 24-hour reports: ${CITE_24H}.` : '';
   return { result: false, errorMessage: `Outfall: sign-off refused. ${list.join('. ')}.${cite} Fill these in on the Outfall panel of this work item.` };
 }
+
+/**
+ * Which work items the guard checks. Outfall's own table says what an item is; the issue property
+ * (which moves with the issue) covers a report whose row can't be found. Anything that is not a
+ * monthly report passes, even when Outfall's table can't be read, so closing a 24-hour report or
+ * an item in a shared workflow never waits on Outfall.
+ * @param {{ rowKind?: string|null, sqlFailed?: boolean, propKind?: string|null, propFailed?: boolean }} r
+ * @returns {'check'|'pass'|'unreadable'|'missing'}
+ */
+export function guardRoute({ rowKind = null, sqlFailed = false, propKind = null, propFailed = false }) {
+  if (rowKind) return rowKind === 'report' ? 'check' : 'pass';
+  if (sqlFailed) return propKind === 'report' || propFailed ? 'unreadable' : 'pass';
+  if (propKind === 'report') return 'missing';
+  return 'pass';
+}

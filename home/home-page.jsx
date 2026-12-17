@@ -38,7 +38,10 @@ export function HomePage() {
   }, []);
 
   const loaded = progress?.state === 'loaded';
-  useEffect(() => { if (loaded) call('board').then(setBoard); }, [loaded, version]);
+  const [boardError, setBoardError] = useState('');
+  useEffect(() => {
+    if (loaded) call('board').then((b) => { setBoard(b); setBoardError(''); }).catch((e) => setBoardError(e?.message || String(e)));
+  }, [loaded, version]);
 
   const openPermit = (npdes, month) => { setFocus({ npdes, month }); setView('permits'); setDrawer(false); };
   const examples = () => { setDrawer(false); setView('examples'); };
@@ -66,6 +69,14 @@ export function HomePage() {
       )}
       {progress?.state === 'error' && <div class="home-welcome"><Message tone="danger" title="Outfall couldn't read its records">{progress.error} Reload the page; if it keeps happening, reinstall the app from Apps → Manage apps.</Message></div>}
 
+      {boardError && (
+        <div class="home-welcome">
+          <Message tone="danger" title="Outfall couldn't load the permits just now">
+            <p>{boardError}</p>
+            <button class="btn btn-subtle" onClick={() => { setBoardError(''); setVersion((v) => v + 1); }}>Try again</button>
+          </Message>
+        </div>
+      )}
       <main class="home-main">
         {view === 'permits' && (
           <PermitsPage rows={board} focus={focus} onFocus={setFocus} version={version} onChanged={() => setVersion((v) => v + 1)}

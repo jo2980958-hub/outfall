@@ -3,11 +3,12 @@
 // turns into a download.
 import { asApp, route } from '@forge/api';
 import { getIssueProperty, setIssueProperty, post, adf } from '../jira/jira-rest.js';
-import { itemsFor, liveStatus } from '../tracking/item-store.js';
+import { isLocked as isLockedRow, itemByKey, itemsFor, liveStatus, setSigned } from '../tracking/item-store.js';
 import { ITEM_PROP } from '../tracking/sync-items.js';
 import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
 import { appendAudit } from './audit.js';
+import { blockers, blockerList, decide } from './signoff-guard.js';
 import { packetData, packetStorage } from './packet.js';
 import { packetSpace } from './packet-space.js';
 
@@ -117,9 +118,42 @@ export async function onIssueUpdated(event) {
   if (!moved) return;
   const key = event.issue?.key;
   const cat = event.issue?.fields?.status?.statusCategory?.key;
-  if (!key || cat !== 'done') return;
+  if (!key) return;
   const item = await getIssueProperty(key, ITEM_PROP);
   if (!item || item.kind !== 'report') return;
+  if (cat !== 'done') {
+    // a signed-off report moved back out of Done is reopened: its record can be corrected and signed again
+    const row = await itemByKey(key);
+    const packet = await getIssueProperty(key, PACKET_PROP).catch(() => null);
+    if (row && isLockedRow(row, packet)) {
+      await setSigned(key, 0);
+      await appendAudit('reopened', item.npdes, { key, month: item.month, by: event.atlassianId });
+    }
+    return;
+  }
+  // the validator should have stopped an unready report, but a transition added later, or a workflow
+  // without the check, can reach Done around it: check again before certifying anything
+  let held = null;
+  try {
+    const b = await blockers(key);
+    if (b) {
+      const d = decide(b.reports24h, b.noCause, b.unreadable, b.missing);
+      if (!d.result) held = blockerList(b.reports24h, b.noCause, b.unreadable, b.missing);
+    }
+  } catch (e) {
+    held = [`Outfall couldn't read this month's record (${String(e).slice(0, 80)})`];
+  }
+  if (held) {
+    await appendAudit('signoff-held', item.npdes, { key, month: item.month, by: event.atlassianId, held });
+    await post(route`/rest/api/3/issue/${key}/comment`, {
+      body: adf([
+        'This report reached Done without passing Outfall\'s sign-off check, so no certification packet was written.',
+        `Still to do: ${held.join('; ')}.`,
+        'Move the report back, finish these on its Outfall panel, then move it to Done again.',
+      ]),
+    });
+    return;
+  }
   const previous = (await getIssueProperty(key, PACKET_PROP).catch(() => null))?.page || null;
   const signedBy = await displayName(event.atlassianId);
   const audit = await appendAudit('signoff', item.npdes, { key, month: item.month, by: event.atlassianId });
@@ -131,6 +165,7 @@ export async function onIssueUpdated(event) {
   const { notUpdated, ...page } = written || previous || {};
   await setIssueProperty(key, PACKET_PROP, packetRecord({ signedBy, signedAt, auditHash: audit.hash }, page.id ? page : null));
   const ok = Boolean(written && !notUpdated);
+  await setSigned(key, Date.parse(signedAt));
   await appendAudit('packet', item.npdes, { key, month: item.month, confluence: ok ? page.id : null });
   await post(route`/rest/api/3/issue/${key}/comment`, {
     body: adf([

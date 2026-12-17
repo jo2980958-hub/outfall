@@ -3,6 +3,8 @@
 import { statusOf } from '../../permits/status.js';
 import { RULE_BOOKS } from '../../rules/rule-book.js';
 import { assessReport, worstPerMonth } from '../../reports/assess.js';
+import { validateRows } from '../../reports/validate-rows.js';
+import { monthIndex, monthLabel } from '../../engine/calendar.js';
 import { panelMock } from '../../tracking/panel-mock.js';
 
 const chunks = import.meta.glob('../../permits/snapshot/chunks/*.json', { eager: true, import: 'default' });
@@ -20,6 +22,9 @@ const listeners = new Set();
 // the work-item panels: ?item=report | report-signed | over | 24h | outfall
 const panel = panelMock(permits, reports, params.get('item') || 'report');
 
+// months added in this session, as the app's table records them
+const added = new Set();
+
 const handlers = {
   progress: () => ({ state: loaded >= index.chunks ? 'loaded' : loaded ? 'loading' : 'empty', done: loaded, total: index.chunks, casebookReady: loaded > 0, through: index.through, permits: index.permits }),
   'start-seed': () => { loaded = 1; return handlers.progress(); },
@@ -27,7 +32,8 @@ const handlers = {
   board: () => [...permits.values()].map((p) => ({ ...statusOf(p, index.through), name: p.name, city: p.city, state: p.state,
     facilityType: p.facilityType, major: p.major, projectKey: tracked.get(p.npdes) || null }))
     .sort((a, b) => a.monthsToFlag - b.monthsToFlag || a.npdes.localeCompare(b.npdes)),
-  'next-report': ({ npdes }) => (reports[npdes] ? { month: reports[npdes].rows[0][1], values: reports[npdes].rows.length, maximaOver: npdes === 'PA0026239' ? ['74055'] : [] } : null),
+  'next-report': ({ npdes }) => (reports[npdes] ? { month: reports[npdes].rows[0][1], values: reports[npdes].rows.length, maximaOver: npdes === 'PA0026239' ? ['74055'] : [],
+    ...(added.has(npdes) ? { added: `${tracked.get(npdes)}-2` } : {}) } : null),
   tracked: ({ npdes }) => (tracked.has(npdes) ? { projectKey: tracked.get(npdes), list24h: [] } : null),
   'maximum-limits': ({ npdes }) => {
     const p = permits.get(npdes);
@@ -46,6 +52,15 @@ const handlers = {
   'add-report': ({ npdes, rows }) => {
     const p = permits.get(npdes);
     const r = reports[npdes];
+    // the same refusals the real resolver gives
+    if (!tracked.has(npdes)) throw new Error(`Track ${npdes} in Jira before adding its reports.`);
+    if (rows) {
+      const v = validateRows(rows, p);
+      if (!v.ok) throw new Error(v.error);
+      rows = v.rows;
+    }
+    const month = rows ? rows[0].month : r.rows[0][1];
+    if (added.has(`${npdes}|${month}`)) throw new Error(`${monthLabel(monthIndex(month))} is already added for ${npdes} (${tracked.get(npdes)}-2). Outfall opens a month's work once.`);
     const use = rows || r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], unit: v[9] }));
     const a = assessReport(p, use, []);
     // keep the added month, as the app's database does: the worst value per limit for the count,
@@ -55,6 +70,8 @@ const handlers = {
     p.values = [...p.values, ...worstPerMonth(use, p).filter((u) => idx.has(u.limitId)).map(row)];
     p.reported = [...(p.reported || []), ...worstPerMonth(use, p, true).filter((u) => idx.has(u.limitId)).map(row)];
     const key = tracked.get(npdes);
+    added.add(npdes);
+    added.add(`${npdes}|${a.month}`);
     const created = [{ key: `${key}-2`, kind: 'report' }, ...a.groups.map((g, i) => ({ key: `${key}-${i + 3}`, kind: 'over' }))];
     return { npdes, month: a.month, values: use.length, before: a.before, after: a.after, over: a.over.length, investigations: a.groups.length, created, projectKey: key };
   },

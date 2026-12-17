@@ -30,8 +30,11 @@ document.getElementById('check').onclick = async () => {
     const h = await sha256(`${r.prev_hash}|${r.at_ms}|${r.kind}|${r.npdes}|${r.detail}`);
     if (h !== r.hash) { out.className = 'bad'; out.textContent = `Row ${r.seq} (${r.kind}) does not match its hash: the record was changed after it was written.`; return; }
   }
-  for (let i = 1; i < rows.length; i++) {
-    if (rows[i].prev_hash !== rows[i - 1].hash && Number(rows[i].seq) === Number(rows[i - 1].seq) + 1) { out.className = 'bad'; out.textContent = `Row ${rows[i].seq} does not point at row ${rows[i - 1].seq}.`; return; }
+  // every row on a permit's own chain must point at the row before it, so a removed row shows
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].chain !== 'permit') continue;
+    const want = i === 0 ? '0'.repeat(64) : rows[i - 1].hash;
+    if (rows[i].prev_hash !== want) { out.className = 'bad'; out.textContent = i === 0 ? `Row ${rows[i].seq} points at a row that is missing from this record.` : `Row ${rows[i].seq} does not point at row ${rows[i - 1].seq}: a row between them is missing or was changed.`; return; }
   }
   out.className = 'ok'; out.textContent = `All ${rows.length} rows check out.`;
 };

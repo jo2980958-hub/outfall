@@ -13,7 +13,7 @@ import { StripCell, rowScale } from '../strip/strip-cell.jsx';
 import { monthsPhrase, statusLozenge } from '../strip/words.js';
 import { NO_DATA } from '../engine/window.js';
 import { outfallView } from './outfall-view.js';
-import { errorText, capital, useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, ReportLink } from './record-forms.jsx';
+import { errorText, capital, useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, ReportLink, complete24h } from './record-forms.jsx';
 import { ReportPanel } from './report-panel.jsx';
 
 export { statWords } from './record-forms.jsx';
@@ -63,7 +63,7 @@ export function IssuePage({ context: ctx }) {
     );
   }
   if (it.kind === 'outfall') return compact ? <OutfallGlance data={data} /> : <OutfallPanel data={data} ctx={ctx} />;
-  if (compact) return null;
+  if (compact) return <ItemGlance data={data} />;
   if (it.kind === 'over') return <OverPanel data={data} reload={load} />;
   if (it.kind === '24h') return <Report24hPanel data={data} reload={load} />;
   return <ReportPanel data={data} reload={load} />;
@@ -74,6 +74,22 @@ export function IssuePage({ context: ctx }) {
 function monthsOf(data) {
   const m = data.status?.monthsToFlag;
   return typeof m === 'number' ? m : typeof data.view?.monthsToFlag === 'number' ? data.view.monthsToFlag : null;
+}
+
+/** The glance on a monthly report, an over-the-limit item or a 24-hour report: where it stands, in one line. */
+function ItemGlance({ data }) {
+  const kind = data.item.kind;
+  const [tone, text, what] = kind === 'report'
+    ? (data.locked ? ['success', 'Signed off', 'Monthly report'] : data.ready ? ['success', 'Ready to sign off', 'Monthly report'] : ['warning', 'Sign-off blocked', 'Monthly report'])
+    : kind === 'over'
+      ? (data.investigation?.cause ? ['success', 'Cause recorded', 'Over the limit'] : ['danger', 'Needs a cause', 'Over the limit'])
+      : (data.report24h && complete24h(data.report24h) ? ['success', 'On file', '24-hour report'] : ['danger', 'Not on file yet', '24-hour report']);
+  return (
+    <div class="issue-glance">
+      <span class={`lozenge lozenge-${tone}`}>{text}</span>
+      <span class="subtle">{what} · {data.monthText}</span>
+    </div>
+  );
 }
 
 function OutfallGlance({ data }) {
@@ -97,7 +113,11 @@ function OutfallPanel({ data, ctx }) {
   const [permit, setPermit] = useState(/** @type {any} */ (null));
   const [error, setError] = useState('');
   const [nav, runNav] = useAction();
-  useEffect(() => { call('permit', { npdes: item.npdes }).then(setPermit).catch((e) => setError(errorText(e))); }, [item.npdes]);
+  useEffect(() => {
+    call('permit', { npdes: item.npdes })
+      .then((p) => (p ? setPermit(p) : setError(`${item.npdes} is not in Outfall's records`)))
+      .catch((e) => setError(errorText(e)));
+  }, [item.npdes]);
   const months = monthsOf(data);
   const loz = months === null ? null : statusLozenge(months);
   const six = permit ? outfallView(permit, item.outfall) : null;

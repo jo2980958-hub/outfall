@@ -127,7 +127,7 @@ test('walkthrough: try it on a real plant, track, add September', async ({ page 
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/In Jira as/)).toBeVisible();
   await page.getByRole('button', { name: /Add the Sep 2026 report/ }).click();
-  await expect(page.getByText(/months to EPA’s count went from 1 to 0/)).toBeVisible();
+  await expect(page.getByText(/1 bad month away, now at EPA’s count/)).toBeVisible();
   await expect(page.getByText('Monthly report to sign off')).toBeVisible();
 });
 

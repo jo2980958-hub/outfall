@@ -5,6 +5,7 @@ const ECHO = {
   outfall: 'PERM_FEATURE_NMBR', parameter: 'PARAMETER_CODE', location: 'MONITORING_LOCATION_CODE',
   statistic: 'STATISTICAL_BASE_CODE', month: 'MONITORING_PERIOD_END_DATE', value: 'DMR_VALUE_STANDARD_UNITS',
   nodi: 'NODI_CODE', limit: 'LIMIT_VALUE_STANDARD_UNITS', qualifier: 'LIMIT_VALUE_QUALIFIER_CODE', permit: 'EXTERNAL_PERMIT_NMBR',
+  unit: 'STANDARD_UNIT_DESC',
 };
 const SHEET = ['outfall', 'parameter', 'location', 'statistic', 'pollutant', 'limit', 'unit', 'month', 'value', 'nodi'];
 
@@ -77,11 +78,21 @@ export function blankSheet(permit, month) {
   return `${lines.join('\n')}\n`;
 }
 
-/** "09/30/2026" or "2026-09" or "2026-09-30" -> "2026-09". @param {string} s */
+const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const year = (y) => (y.length === 2 ? `20${y}` : y);
+
+/**
+ * "09/30/2026", "2026-09", "2026-09-30", and the forms a spreadsheet turns a month into after it opens
+ * the sheet ("Sep-26", "Sep 2026", "9/2026", "9/30/26") -> "2026-09". @param {string} s
+ */
 export function monthOf(s) {
   const t = String(s || '').trim();
-  let m = t.match(/^(\d{1,2})\/\d{1,2}\/(\d{4})$/);
+  let m = t.match(/^(\d{1,2})\/\d{1,2}\/(\d{4}|\d{2})$/);
+  if (m) return `${year(m[2])}-${m[1].padStart(2, '0')}`;
+  m = t.match(/^(\d{1,2})\/(\d{4})$/);
   if (m) return `${m[2]}-${m[1].padStart(2, '0')}`;
+  m = t.match(/^([A-Za-z]{3})[a-z]*[-\s](\d{4}|\d{2})$/);
+  if (m && MON[m[1].toLowerCase()]) return `${year(m[2])}-${String(MON[m[1].toLowerCase()]).padStart(2, '0')}`;
   m = t.match(/^(\d{4})-(\d{2})(-\d{2})?$/);
   if (m) return `${m[1]}-${m[2]}`;
   return '';
@@ -112,7 +123,9 @@ export function parseReport(text, permit) {
     const get = (k) => (col(k) >= 0 ? String(f[col(k)] ?? '').trim() : '');
     if (echo && col('permit') >= 0 && get('permit') && get('permit') !== permit.npdes) { skipped.push({ line: i + 1, reason: `another permit (${get('permit')})` }); continue; }
     const location = get('location') || '1';
-    const id = `${permit.npdes}/${get('outfall')}/${get('parameter')}/${location}/${get('statistic')}`;
+    // a spreadsheet drops leading zeros ("001" -> "1", "00300" -> "300"): put them back before matching
+    const pad = (v, n) => (/^\d+$/.test(v) ? v.padStart(n, '0') : v);
+    const id = `${permit.npdes}/${pad(get('outfall'), 3)}/${pad(get('parameter'), 5)}/${location}/${get('statistic')}`;
     if (!ids.has(id)) { skipped.push({ line: i + 1, reason: `no such limit on ${permit.npdes}: outfall ${get('outfall')}, parameter ${get('parameter')}, statistic ${get('statistic')}` }); continue; }
     const month = monthOf(get('month'));
     if (!month) { skipped.push({ line: i + 1, reason: `month not readable: ${get('month')}` }); continue; }
@@ -134,6 +147,8 @@ export function parseReport(text, permit) {
       if (m) { row.limit = Number(m[2]); row.qualifier = m[1] || (inForce ? inForce.qualifier : byId.get(id).qualifier); } else if (inForce) { row.limit = inForce.limit; row.qualifier = inForce.qualifier; }
       if (unit) row.unit = unit;
     }
+    // an ECHO export names each value's unit, so a concentration and its load stay apart
+    if (echo && get('unit')) row.unit = get('unit');
     rows.push(row);
   }
   const months = [...new Set(rows.map((r) => r.month))];

@@ -39,6 +39,7 @@ test('monthly report: tick several items and give them one cause', async ({ page
   await bulk.getByLabel('What happened (one line)').fill('Storm flow washed out the clarifiers on the 14th');
   await bulk.getByRole('button', { name: 'Save for 2 items' }).click();
   await expect(page.getByText('2 of 5 ready')).toBeVisible();
+  await expect(page.getByText('Saved for PA26239-3, PA26239-6.')).toBeVisible();
 });
 
 test('monthly report: the 24-hour record refuses a written date before the phone date', async ({ page }) => {
@@ -72,6 +73,8 @@ test('over-the-limit item: its values and its cause form', async ({ page }) => {
   await page.getByLabel('What happened (one line)').fill('Nitrification lost after cold snap');
   await page.getByRole('button', { name: 'Save cause' }).click();
   await expect(page.getByText('Cause recorded').first()).toBeVisible();
+  // the form is drawn again after the save; its message must still be there
+  await expect(page.getByText(/Saved for /).first()).toBeVisible();
 });
 
 test('24-hour item: refuses a phone date before the breach month', async ({ page }) => {

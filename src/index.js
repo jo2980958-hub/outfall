@@ -6,6 +6,7 @@ import { seedProgress, startSeed, seedConsumer } from '../permits/seed.js';
 import { loadPermit, boardRows } from '../permits/store.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
 import { trackPermit, trackedRow } from '../tracking/track-permit.js';
+import { itemsFor } from '../tracking/item-store.js';
 import { addReport, bundledReport, isMaximum } from '../reports/add-report.js';
 import { issueItem, setCause, setCauses, set24h, packetDownload, auditDownload } from '../tracking/issue-item.js';
 import { settings } from '../rulebook/settings.js';
@@ -56,7 +57,9 @@ define('next-report', async ({ payload }) => {
     const q = r.qualifier || l.qualifier;
     return (q === '>=' || q === '>') ? r.value < L : r.value > L;
   }).map((r) => byId.get(r.limitId).parameter))];
-  return { month: rows[0].month, values: rows.length, maximaOver };
+  // already added: the panel links to that month's report instead of offering to add it again
+  const report = (await itemsFor(npdes, rows[0].month).catch(() => [])).find((i) => i.kind === 'report');
+  return { month: rows[0].month, values: rows.length, maximaOver, ...(report ? { added: report.issue_key } : {}) };
 });
 define('maximum-limits', async ({ payload }) => {
   const p = await loadPermit(npdesOf(payload));

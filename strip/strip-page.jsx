@@ -251,13 +251,14 @@ function DriverStrip({ r }) {
 function Tally({ bound, direction, unit }) {
   const [samples, setSamples] = useState('');
   const [planned, setPlanned] = useState('');
-  const vals = samples.split(/[\s,;]+/).map(Number).filter((x) => Number.isFinite(x) && samples.trim() !== '');
+  // empty pieces (a trailing comma, a leading space) are not samples
+  const vals = samples.split(/[\s,;]+/).filter((t) => t !== '').map(Number).filter((x) => Number.isFinite(x));
   const n = Number(planned);
   let out = '';
   if (vals.length && n > vals.length) {
     const need = (bound * n - vals.reduce((a, b) => a + b, 0)) / (n - vals.length);
-    if (direction === 'below') out = need <= 0 ? `Already over: even zeros can’t bring the average under ${formatValue(bound)} ${unit}.` : `The remaining ${n - vals.length} samples must average under ${formatValue(need)} ${unit}.`;
-    else out = `The remaining ${n - vals.length} samples must average above ${formatValue(need)} ${unit}.`;
+    if (direction === 'below') out = need <= 0 ? `Already over: even zeros can’t bring the average under ${formatValue(bound)} ${unit}.` : n - vals.length === 1 ? `The last sample must be under ${formatValue(need)} ${unit}.` : `The remaining ${n - vals.length} samples must average under ${formatValue(need)} ${unit}.`;
+    else out = n - vals.length === 1 ? `The last sample must be above ${formatValue(need)} ${unit}.` : `The remaining ${n - vals.length} samples must average above ${formatValue(need)} ${unit}.`;
   } else if (vals.length && n && n <= vals.length) {
     const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
     out = `This month’s average is ${formatValue(avg)} ${unit}: ${(direction === 'below' ? avg < bound : avg > bound) ? 'on the right side' : 'past'} the ${formatValue(bound)} ${unit} mark.`;

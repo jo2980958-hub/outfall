@@ -20,6 +20,9 @@ modules:
         function: resolver
       title: Outfall
       label: Months to EPA flag
+      # only on Outfall's own work items: the item record is an issue property set when Outfall creates them
+      displayConditions:
+        jiraExpression: "issue.properties['outfall.item'] != null"
   jira:adminPage:
     - key: outfall-admin
       resource: ui

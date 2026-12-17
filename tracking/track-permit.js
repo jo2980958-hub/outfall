@@ -9,6 +9,7 @@ import { statusOf } from '../permits/status.js';
 import { titleCase, pollutantName, monthsPhrase } from '../strip/words.js';
 import { appendAudit } from '../guard/audit.js';
 import { syncOutfallItems } from './sync-items.js';
+import { forgetPermit } from './item-store.js';
 import { requireJiraAdmin } from '../jira/permissions.js';
 
 const TEMPLATE = 'com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking';
@@ -30,7 +31,20 @@ export async function trackedRow(npdes) {
  */
 export async function trackPermit(npdes, accountId, list24h = []) {
   const existing = await trackedRow(npdes);
-  if (existing) return { projectKey: existing.project_key, already: true };
+  if (existing) {
+    // the project was deleted in Jira: forget the old tracking so the permit can be tracked again
+    let gone = false;
+    try {
+      await get(route`/rest/api/3/project/${String(existing.project_id)}`);
+    } catch (e) {
+      if (/** @type {any} */ (e).status !== 404) throw e;
+      gone = true;
+    }
+    if (!gone) return { projectKey: existing.project_key, already: true };
+    await requireJiraAdmin(accountId);
+    await forgetPermit(npdes);
+    await sql.prepare('DELETE FROM tracked WHERE npdes = ?').bindParams(npdes).execute();
+  }
   const permit = await loadPermit(npdes);
   if (!permit) throw new Error(`${npdes} is not in Outfall's records.`);
   await requireJiraAdmin(accountId);
@@ -41,7 +55,9 @@ export async function trackPermit(npdes, accountId, list24h = []) {
   let project;
   try {
     project = await get(route`/rest/api/3/project/${key}`);
-  } catch {
+  } catch (e) {
+    // only "no such project" means create one; any other error stops here
+    if (/** @type {any} */ (e).status !== 404) throw e;
     const name = `Outfall ${npdes} · ${titleCase(permit.name)}`.slice(0, 80);
     await post(route`/rest/api/3/project`, {
       key, name, projectTypeKey: 'business', projectTemplateKey: TEMPLATE, leadAccountId: accountId, assigneeType: 'UNASSIGNED',

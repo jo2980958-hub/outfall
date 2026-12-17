@@ -50,6 +50,12 @@ const MIGRATIONS = [
   ['015-report-value', `CREATE TABLE IF NOT EXISTS report_value (
     limit_id VARCHAR(80), month CHAR(7), unit VARCHAR(40), value_std DOUBLE NULL, nodi VARCHAR(4), limit_std DOUBLE,
     qualifier VARCHAR(2), npdes VARCHAR(16), PRIMARY KEY (limit_id, month, unit), INDEX report_value_npdes (npdes))`],
+  // one "add a month" at a time per permit and month
+  ['016-month-lock', 'CREATE TABLE IF NOT EXISTS month_lock (npdes VARCHAR(16), month CHAR(7), ms BIGINT, PRIMARY KEY (npdes, month))'],
+  // audit rows chained per permit (rows written before this carry no chain and are checked by hash)
+  ['017-audit-chain', 'ALTER TABLE audit ADD COLUMN chain VARCHAR(8)'],
+  // when a monthly report was signed off (0 = reopened since); the record lock reads this, not an issue property
+  ['018-signed', 'ALTER TABLE month_item ADD COLUMN signed_ms BIGINT'],
 ];
 
 let applied = false;

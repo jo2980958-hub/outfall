@@ -58,8 +58,9 @@ function BulkCause({ keys, causes, reload, onDone }) {
       if (note.trim().length < 5) throw new Error('Add a short note on what happened (a few words is enough).');
       const r = await call('set-causes', { keys, cause, note });
       await reload();
-      onDone();
-      return `Saved for ${r.saved.join(', ')}.${upsetOpened(r)}`;
+      // this box closes once nothing is ticked, so the panel keeps the message
+      onDone(`Saved for ${r.saved.join(', ')}.${upsetOpened(r)}`);
+      return '';
     });
   };
   return (
@@ -88,6 +89,7 @@ export function ReportPanel({ data, reload }) {
   const p = data.packet;
   const [open, setOpen] = useState(/** @type {string | null} */ (null));
   const [ticked, setTicked] = useState(/** @type {string[]} */ ([]));
+  const [bulkDone, setBulkDone] = useState("");
   const [packet, runPacket] = useAction();
   const [audit, runAudit] = useAction();
   // the panel names pollutants, not issue keys; Jira's own refusal message keeps the keys
@@ -125,7 +127,10 @@ export function ReportPanel({ data, reload }) {
           <span style={{ width: `${(done / rows.length) * 100}%` }} />
         </div>
       )}
-      {p ? (
+      {p && !data.locked && (
+        <p class="subtle">Reopened: signed off earlier by {p.signedBy} on {String(p.signedAt).slice(0, 10)}. Correct the record, then move it to Done to sign it off again.</p>
+      )}
+      {p && data.locked ? (
         <Message tone="success" title={`Signed off by ${p.signedBy} on ${String(p.signedAt).slice(0, 10)}`}>
           {p.page?.url ? <p>Certification packet in Confluence: <a href={p.page.url} target="_blank" rel="noreferrer">open the page</a>.</p> : <p>Download the certification packet below.</p>}
         </Message>
@@ -134,12 +139,15 @@ export function ReportPanel({ data, reload }) {
           <p>Every value over a limit has a cause, and every 24-hour report is complete and closed. Move this item to Done to sign off.</p>
         </Message>
       ) : (
-        <Message tone="warning" title={`${rows.length - done} of ${rows.length} items ${rows.length - done === 1 ? 'still blocks' : 'still block'} sign-off`}>
+        <Message tone="warning" title={rows.length - done > 0
+          ? `${rows.length - done} of ${rows.length} items ${rows.length - done === 1 ? 'still blocks' : 'still block'} sign-off`
+          : 'Sign-off is blocked'}>
           <ul class="issue-blockers">{blockers.map((b) => <li>{b}.</li>)}</ul>
         </Message>
       )}
 
-      {ticked.length > 0 && <BulkCause keys={ticked} causes={data.causes} reload={reload} onDone={() => setTicked([])} />}
+      {ticked.length > 0 && <BulkCause keys={ticked} causes={data.causes} reload={reload} onDone={(text) => { setTicked([]); setBulkDone(text); }} />}
+      {bulkDone && ticked.length === 0 && <p class="issue-outcome" role="status" aria-live="polite">{bulkDone}</p>}
 
       <section class="issue-part" aria-labelledby="over-head">
         <h3 class="h-small" id="over-head">Values over a limit ({data.investigations.length})</h3>

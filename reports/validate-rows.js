@@ -44,5 +44,11 @@ export function validateRows(rows, permit) {
   if ((permit.values || []).some((v) => v[1] === month && v[10] !== 'import')) {
     return { ok: false, error: `EPA's records already hold ${monthLabel(monthIndex(month))} for ${permit.npdes}. Outfall keeps EPA's values as they are, so upload a month EPA doesn't have yet.` };
   }
+  // a report is for a month that has ended: a future month would set the status in a window with no data
+  const now = new Date();
+  const thisMonth = monthIndex(`${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`);
+  if (monthIndex(month) > thisMonth) {
+    return { ok: false, error: `${monthLabel(monthIndex(month))} hasn't happened yet. Add a report once its month has ended.` };
+  }
   return { ok: true, rows: clean };
 }

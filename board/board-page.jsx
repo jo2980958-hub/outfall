@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import './board-page.css';
 import { StripPage } from '../strip/strip-page.jsx';
 import { titleCase, amount } from '../strip/words.js';
+import { NO_DATA } from '../engine/window.js';
 import { Icon } from '../ui/icons.jsx';
 
 export const WALKTHROUGH_NPDES = 'PA0026239';
@@ -36,7 +37,9 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
   const groups = [
     { key: 'one', title: 'One bad month away', rows: shown.filter((r) => r.monthsToFlag === 1) },
     { key: 'due', title: 'Already at EPA’s count', note: 'The six months EPA counts already hold enough breaches for a flag.', rows: shown.filter((r) => r.monthsToFlag === 0) },
-    { key: 'clear', title: 'Clear', rows: shown.filter((r) => r.monthsToFlag > 1) },
+    { key: 'clear', title: 'Clear', rows: shown.filter((r) => r.monthsToFlag > 1 && r.monthsToFlag !== NO_DATA) },
+    // no monthly results in the six months EPA counts: neither clear nor close, so they get their own group
+    { key: 'none', title: 'No recent reports', note: 'No monthly results in the last six months, so there is nothing to count yet.', rows: shown.filter((r) => r.monthsToFlag === NO_DATA) },
   ];
   const all = rows || [];
   const close = all.filter((r) => r.monthsToFlag <= 1).length;

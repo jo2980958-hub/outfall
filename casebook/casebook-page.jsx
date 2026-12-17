@@ -22,7 +22,10 @@ export function CasebookPage({ onOpen }) {
 
 function Case({ c, n, onOpen }) {
   const [model, setModel] = useState(/** @type {any} */ (null));
-  useEffect(() => { call('permit', { npdes: c.npdes }).then((p) => p && setModel(prepare(p))); }, [c.npdes]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    call('permit', { npdes: c.npdes }).then((p) => (p ? setModel(prepare(p)) : setFailed(true))).catch(() => setFailed(true));
+  }, [c.npdes]);
   const at = monthIndex(c.open);
   return (
     <li class="case">
@@ -31,6 +34,7 @@ function Case({ c, n, onOpen }) {
       {model && <p class="case-id subtlest">{titleCase(model.permit.name)} · <span class="num">{c.npdes}</span> · {quarterLabel(c.quarter)}</p>}
       <ul class="case-facts">{c.facts.map((f) => <li>{f}</li>)}</ul>
       {model && <MiniTimeline model={model} at={at} />}
+      {failed && <p class="subtle">This permit's record couldn't be loaded just now. Reload the page to try again.</p>}
       <button class="btn" onClick={() => onOpen(c.npdes, c.open)}>Open at {monthLabel(at)}</button>
     </li>
   );

@@ -8,14 +8,16 @@ import { publishGlobal } from '@forge/realtime';
 import { post, adf, matchBulk } from '../jira/jira-rest.js';
 import { NEXT_REPORTS } from '../permits/snapshot-chunks.js';
 import { loadPermit } from '../permits/store.js';
-import { statusOf } from '../permits/status.js';
+import { latestMonth, statusOf } from '../permits/status.js';
 import { writeStatus } from '../permits/status-store.js';
 import { batches } from '../permits/sql-text.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
 
 export { assessReport, worstPerMonth, isMaximum };
 import { assessReport, worstPerMonth, isMaximum } from './assess.js';
-import { titleCase, pollutantName, formatValue } from '../strip/words.js';
+import { titleCase, pollutantName, formatValue, monthsPhrase } from '../strip/words.js';
+
+const lowerFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 import { syncOutfallItems, ITEM_PROP } from '../tracking/sync-items.js';
 import { appendAudit } from '../guard/audit.js';
 import { itemsFor, recordItems } from '../tracking/item-store.js';
@@ -49,6 +51,26 @@ export function bundledReport(npdes) {
  * @param {ReportRow[] | null} rows null = the bundled next report
  * @param {string} accountId
  */
+const LOCK_MS = 10 * 60 * 1000;
+
+/** @template T @param {string} npdes @param {string} month @param {() => Promise<T>} fn @returns {Promise<T>} */
+export async function withMonthLock(npdes, month, fn) {
+  const now = Date.now();
+  try {
+    await sql.prepare('INSERT INTO month_lock (npdes, month, ms) VALUES (?, ?, ?)').bindParams(npdes, month, now).execute();
+  } catch {
+    // a lock left behind by a run that died is taken over after ten minutes
+    await sql.prepare('UPDATE month_lock SET ms = ? WHERE npdes = ? AND month = ? AND ms < ?').bindParams(now, npdes, month, now - LOCK_MS).execute();
+    const held = (await sql.prepare('SELECT ms FROM month_lock WHERE npdes = ? AND month = ?').bindParams(npdes, month).execute()).rows[0];
+    if (Number(held?.ms) !== now) throw new Error(`${monthLabel(monthIndex(month))} for ${npdes} is already being added. Wait a minute, then reload.`);
+  }
+  try {
+    return await fn();
+  } finally {
+    await sql.prepare('DELETE FROM month_lock WHERE npdes = ? AND month = ? AND ms = ?').bindParams(npdes, month, now).execute().catch(() => {});
+  }
+}
+
 export async function addReport(npdes, rows, accountId) {
   const permit = await loadPermit(npdes);
   if (!permit) throw new Error(`${npdes} is not in Outfall's records`);
@@ -68,37 +90,42 @@ export async function addReport(npdes, rows, accountId) {
   }
   if (!report || !report.length) throw new Error(`No report to add for ${npdes}.`);
   const month = report[0].month;
-  const list24h = JSON.parse(tracked.list24h || '[]');
-  const monthItems = await itemsFor(npdes, month);
-  if (monthItems.length) return reopenMissing(tracked, permit, month, monthItems, list24h, accountId);
-  const assessed = assessReport(permit, report, list24h);
-  const known = new Set(permit.limits.map((l) => l.id));
-  const values = worstPerMonth(report, permit).filter((r) => known.has(r.limitId)).map((r) => [r.limitId, r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', r.unit || null, 'import', npdes]);
-  for (const s of batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,unit,source,npdes) VALUES', values)) {
-    await sql.executeRaw(s);
-  }
-  // every value the report carried, concentration and load alike, for the packet and the panels
-  const unitOf = new Map(permit.limits.map((l) => [l.id, l.unit]));
-  const reported = worstPerMonth(report, permit, true).filter((r) => known.has(r.limitId))
-    .map((r) => [r.limitId, r.month, r.unit || unitOf.get(r.limitId) || '', r.value, r.nodi || '', r.limit ?? null, r.qualifier || '', npdes]);
-  for (const s of batches('REPLACE INTO report_value (limit_id,month,unit,value_std,nodi,limit_std,qualifier,npdes) VALUES', reported)) {
-    await sql.executeRaw(s);
-  }
-  const updated = await loadPermit(npdes);
-  const st = statusOf(updated, assessed.month);
-  await writeStatus(st);
+  // one add per permit and month at a time: a double click, or two people adding the same month, must
+  // not open the month's work twice
+  return withMonthLock(npdes, month, async () => {
+    const list24h = JSON.parse(tracked.list24h || '[]');
+    const monthItems = await itemsFor(npdes, month);
+    if (monthItems.length) return reopenMissing(tracked, permit, month, monthItems, list24h, accountId);
+    const assessed = assessReport(permit, report, list24h);
+    const known = new Set(permit.limits.map((l) => l.id));
+    const values = worstPerMonth(report, permit).filter((r) => known.has(r.limitId)).map((r) => [r.limitId, r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', r.unit || null, 'import', npdes]);
+    for (const s of batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,unit,source,npdes) VALUES', values)) {
+      await sql.executeRaw(s);
+    }
+    // every value the report carried, concentration and load alike, for the packet and the panels
+    const unitOf = new Map(permit.limits.map((l) => [l.id, l.unit]));
+    const reported = worstPerMonth(report, permit, true).filter((r) => known.has(r.limitId))
+      .map((r) => [r.limitId, r.month, r.unit || unitOf.get(r.limitId) || '', r.value, r.nodi || '', r.limit ?? null, r.qualifier || '', npdes]);
+    for (const s of batches('REPLACE INTO report_value (limit_id,month,unit,value_std,nodi,limit_std,qualifier,npdes) VALUES', reported)) {
+      await sql.executeRaw(s);
+    }
+    const updated = await loadPermit(npdes);
+    // the headline is always as of the latest month on record, even when an older gap was filled in
+    const st = statusOf(updated, latestMonth(updated));
+    await writeStatus(st);
 
-  const outfalls = await syncOutfallItems(npdes, updated);
-  const { created, failed } = await openWork(tracked, updated, assessed, outfalls);
-  const audit = await appendAudit('import', npdes, { month: assessed.month, values: values.length, before: assessed.before, after: assessed.after, created: created.map((c) => c.key), refused: failed.map((f) => f.summary), by: accountId });
-  try {
-    await publishGlobal(BOARD_CHANNEL, JSON.stringify({ npdes, month: assessed.month, monthsToFlag: st.monthsToFlag, at: Date.now() }));
-  } catch (e) {
-    console.log(`realtime publish failed: ${e}`);
-  }
-  if (failed.length) throw refusedError(failed, assessed.month);
-  return { npdes, month: assessed.month, values: values.length, before: assessed.before, after: assessed.after,
-    over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked.project_key, audit: audit.hash };
+    const outfalls = await syncOutfallItems(npdes, updated);
+    const { created, failed } = await openWork(tracked, updated, assessed, outfalls);
+    const audit = await appendAudit('import', npdes, { month: assessed.month, values: values.length, before: assessed.before, after: assessed.after, created: created.map((c) => c.key), refused: failed.map((f) => f.summary), by: accountId });
+    try {
+      await publishGlobal(BOARD_CHANNEL, JSON.stringify({ npdes, month: assessed.month, monthsToFlag: st.monthsToFlag, at: Date.now() }));
+    } catch (e) {
+      console.log(`realtime publish failed: ${e}`);
+    }
+    if (failed.length) throw refusedError(failed, assessed.month);
+    return { npdes, month: assessed.month, values: values.length, before: assessed.before, after: assessed.after,
+      over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked.project_key, audit: audit.hash };
+  });
 }
 
 /** Jira refused some of the month's work items: say which, and how to open them. */
@@ -167,7 +194,7 @@ async function openWork(tracked, permit, assessed, outfalls, want = null) {
         description: adf([
           `${label}, ${name} at outfall ${g.outfall}: ${g.values.length} ${g.values.length === 1 ? 'value' : 'values'} over the limit.`,
           ...lines,
-          m ? `Months to EPA flag on the monthly-average limit: ${m.monthsBefore ?? '–'} before this report, ${m.monthsAfter ?? '–'} after it.` : 'No monthly-average limit broke: the six-month count does not move, but EPA can still flag a maximum-limit breach (code X).',
+          m ? `On the monthly-average limit: ${m.monthsBefore == null ? '–' : lowerFirst(monthsPhrase(m.monthsBefore))} before this report, ${m.monthsAfter == null ? '–' : lowerFirst(monthsPhrase(m.monthsAfter))} after it.` : 'No monthly-average limit broke: the six-month count does not move, but EPA can still flag a maximum-limit breach (code X).',
           g.flagNext ? 'This report completes EPA\'s six-month arithmetic for this pollutant (40 CFR 123.45, Appendix A).' : '',
           'Record the cause and a one-line note in the Outfall panel (here or on the monthly report) before the month can be signed off.',
         ]),

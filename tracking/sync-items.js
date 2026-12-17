@@ -3,7 +3,7 @@
 import { route } from '@forge/api';
 import { sql } from '@forge/sql';
 import { post, setIssueProperty, adf } from '../jira/jira-rest.js';
-import { outfallItems, recordItems } from './item-store.js';
+import { forgetItem, outfallItems, recordItems } from './item-store.js';
 import { writeFields } from '../jira/fields.js';
 import { buildSeries, permitStatus } from '../engine/permit.js';
 import { monthIndex, monthLabel, quarterLabel } from '../engine/calendar.js';
@@ -53,9 +53,8 @@ export async function syncOutfallItems(npdes, permit) {
   for (const s of outfallStatuses(permit)) {
     const status = { npdes, outfall: s.outfall, monthsToFlag: s.monthsToFlag, epaLastFlag: s.epaLastFlag, epaQuarter: s.epaQuarter,
       asOf: monthLabel(s.asOf), driver: s.driver, words: monthsPhrase(s.monthsToFlag) };
-    let item = byOutfall.get(s.outfall);
-    if (!item) {
-      item = await post(route`/rest/api/3/issue`, {
+    const create = async () => {
+      const made = await post(route`/rest/api/3/issue`, {
         fields: {
           project: { id: t.project_id }, issuetype: { id: t.outfall_issue },
           summary: `Outfall ${s.outfall} · ${titleCase(permit.name)} · ${npdes}`,
@@ -67,9 +66,20 @@ export async function syncOutfallItems(npdes, permit) {
         },
         properties: [{ key: ITEM_PROP, value: { kind: 'outfall', npdes, outfall: s.outfall } }],
       });
-      await recordItems([{ key: item.key, id: item.id, npdes, month: '', kind: 'outfall', outfall: s.outfall }]);
+      await recordItems([{ key: made.key, id: made.id, npdes, month: '', kind: 'outfall', outfall: s.outfall }]);
+      return made;
+    };
+    let item = byOutfall.get(s.outfall) || (await create());
+    try {
+      await setIssueProperty(item.key, STATUS_PROP, status);
+    } catch (e) {
+      // the outfall's work item was deleted in Jira: forget it and open a new one, so one deleted item
+      // never stops later reports or the daily refresh
+      if (/** @type {any} */ (e).status !== 404) throw e;
+      await forgetItem(item.key);
+      item = await create();
+      await setIssueProperty(item.key, STATUS_PROP, status);
     }
-    await setIssueProperty(item.key, STATUS_PROP, status);
     out.push({ key: item.key, id: item.id, ...status });
   }
   try {

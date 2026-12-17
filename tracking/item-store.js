@@ -39,6 +39,45 @@ export async function itemByKey(key) {
   return (await sql.prepare(`${WITH_24H} WHERE m.issue_key = ?`).bindParams(key).execute()).rows[0] || null;
 }
 
+/** Record a sign-off (ms) or a reopening (0) on a monthly report's row. @param {string} key @param {number} ms */
+export async function setSigned(key, ms) {
+  await migrate();
+  await sql.prepare('UPDATE month_item SET signed_ms = ? WHERE issue_key = ?').bindParams(ms, key).execute();
+}
+
+/**
+ * Is a monthly report's record locked? Outfall's own table decides; a row from before that column
+ * existed falls back to the packet on the work item.
+ * @param {{ signed_ms?: number|string|null }} row @param {unknown} packet
+ */
+export function isLocked(row, packet) {
+  if (row && row.signed_ms !== null && row.signed_ms !== undefined) return Number(row.signed_ms) > 0;
+  return Boolean(packet);
+}
+
+/**
+ * A work item moved to another project, or whose project key was renamed, keeps its issue id: point its
+ * row (and its 24-hour record) at the new key. @param {string} id @param {string} key
+ */
+export async function rekey(id, key) {
+  await migrate();
+  const old = (await sql.prepare('SELECT issue_key FROM month_item WHERE issue_id = ?').bindParams(id).execute()).rows[0];
+  if (!old || old.issue_key === key) return;
+  await sql.prepare('UPDATE month_item SET issue_key = ? WHERE issue_id = ?').bindParams(key, id).execute();
+  await sql.prepare('UPDATE report_24h SET issue_key = ? WHERE issue_key = ?').bindParams(key, old.issue_key).execute();
+}
+
+/** Drop the record of a work item that was deleted in Jira. @param {string} key */
+export async function forgetItem(key) {
+  await sql.prepare('DELETE FROM month_item WHERE issue_key = ?').bindParams(key).execute();
+}
+
+/** By Jira's issue id, which survives a project key rename or a move. @param {string} id */
+export async function itemById(id) {
+  await migrate();
+  return (await sql.prepare(`${WITH_24H} WHERE m.issue_id = ?`).bindParams(id).execute()).rows[0] || null;
+}
+
 /** @param {string} key @param {string} cause @param {string} note @param {string} by */
 export async function saveCause(key, cause, note, by) {
   await sql.prepare('UPDATE month_item SET cause = ?, note = ?, cause_by = ?, cause_ms = ? WHERE issue_key = ?').bindParams(cause, note, by, Date.now(), key).execute();
