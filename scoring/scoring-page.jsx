@@ -88,7 +88,6 @@ export function AccuracyDrawer({ onClose, onExamples }) {
                 </tbody>
               </table>
             </div>
-            <p class="subtlest">Without Missouri, which has half the new flags, {pct(f.warnedNoMo)} of new flags were warned.</p>
           </section>
 
           <details class="acc-more">
