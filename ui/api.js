@@ -30,7 +30,9 @@ export async function enableTheme() {
 export async function subscribe(channel, cb) {
   try {
     const sub = await realtime.subscribeGlobal(channel, (payload) => {
-      cb(typeof payload === 'string' ? JSON.parse(payload) : payload);
+      if (typeof payload !== 'string') return cb(payload);
+      // the bridge also sends control messages such as "SUBSCRIPTION_STARTED"; only JSON is ours
+      try { cb(JSON.parse(payload)); } catch { /* not a message from Outfall */ }
     });
     return () => sub.unsubscribe();
   } catch {
