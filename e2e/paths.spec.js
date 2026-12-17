@@ -157,7 +157,7 @@ test('spring creek after September: the month is read against last month’s cei
   await openSpringCreek(page);
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await page.getByRole('button', { name: /Add the Sep 2026 report/ }).click();
-  await expect(page.getByText(/Sep 2026 came in at .* against a ceiling of .*1\.4 mg\/L.*, completing the count/)).toBeVisible();
+  await expect(page.getByText(/Sep 2026(’s worst result was a load| came in at).*1\.4 mg\/L.*complet/)).toBeVisible();
 });
 
 test('in-month tally: what the rest of the samples must average', async ({ page }) => {
