@@ -1,5 +1,5 @@
-// Development-only web trigger: drives resolvers headlessly while building. Not in the
-// production manifest (removed before submission).
+// Development-only web trigger: drives resolvers headlessly for devtools/live-check.mjs.
+// It is never in the committed manifest; devtools/enable-dev-trigger.py adds it to a development deploy only.
 import { seedProgress, startSeed } from '../permits/seed.js';
 import { loadPermit, boardRows } from '../permits/store.js';
 import { route } from '@forge/api';

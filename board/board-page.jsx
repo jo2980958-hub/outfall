@@ -101,10 +101,12 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
         {rows && view === 'mine' && tracked.length === 0 && (
           <div class="first-run">
             <h2 class="h-medium">Find your permit</h2>
-            <p class="subtle">Search above by plant name, town or permit ID, then track it in Jira. Or start with Spring Creek in State College, Pennsylvania: a real plant one bad month from EPA’s count.</p>
-            <div class="first-run-actions">
-              <button class="btn btn-primary" onClick={tryIt}>Open Spring Creek</button>
-            </div>
+            <p class="subtle">Search above by plant name, town or permit ID, then track it in Jira. {selected === WALKTHROUGH_NPDES ? 'Open beside this list: Spring Creek in State College, Pennsylvania, a real plant one bad month from EPA’s count.' : 'Or start with Spring Creek in State College, Pennsylvania: a real plant one bad month from EPA’s count.'}</p>
+            {selected !== WALKTHROUGH_NPDES && (
+              <div class="first-run-actions">
+                <button class="btn btn-primary" onClick={tryIt}>Open Spring Creek</button>
+              </div>
+            )}
             <button class="btn-link" onClick={onExamples}>See three worked examples</button>
           </div>
         )}

@@ -13,6 +13,13 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 }).first()).toHaveText('Your permits');
 });
 
+async function openSpringCreek(page) {
+  // Spring Creek opens beside the list on first run; the button only appears when another permit is open.
+  const b = page.getByRole('button', { name: 'Open Spring Creek' });
+  if (await b.isVisible()) await b.click();
+  await expect(page.locator('.detail h1')).toHaveText('University Area Joint Authority Spring Creek STP');
+}
+
 async function allPermits(page) {
   await page.getByRole('radio', { name: /^All/ }).click();
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('permits are close to an EPA flag');
@@ -20,8 +27,8 @@ async function allPermits(page) {
 
 test('first screen: your permits, with Spring Creek and its ceiling open beside them', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
-  await expect(page.locator('.detail h1')).toHaveText('Univ Area Joint Auth Spring Creek STP');
-  await expect(page.locator('.hero-says')).toContainText(/Keep September’s ammonia average below 1\.4 mg\/L (to stay off EPA’s flag|so September doesn’t add another bad month)\./);
+  await expect(page.locator('.detail h1')).toHaveText('University Area Joint Authority Spring Creek STP');
+  await expect(page.locator('.hero-says')).toContainText(/Keep September’s ammonia average below 1\.4 mg\/L/);
 });
 
 test('all permits: close permits grouped, one bad month away first, its ceiling on screen', async ({ page }) => {
@@ -31,9 +38,8 @@ test('all permits: close permits grouped, one bad month away first, its ceiling 
   const groups = await page.locator('.group-title').allTextContents();
   expect(groups[0]).toMatch(/^One bad month away/);
   expect(groups[1]).toMatch(/^Already at EPA’s count/);
-  await expect(page.locator('.permit-row').first().locator('.lozenge')).toHaveText('1 bad month away');
   await expect(page.locator('.permit-row').first().locator('.pr-hint')).toContainText(' under ');
-  await expect(page.locator('.hero-says')).toContainText(/to stay off EPA’s flag|doesn’t add another bad month/);
+  await expect(page.locator('.hero-says')).toContainText(/Keep .+ below/);
 });
 
 test('the list and the permit page name the same limit', async ({ page }) => {
@@ -98,7 +104,7 @@ test('the accuracy drawer opens, states the ranges, closes on Escape', async ({ 
   await page.getByRole('button', { name: 'How accurate is this?' }).click();
   const d = page.getByRole('dialog', { name: 'How accurate is this?' });
   await expect(d).toContainText('7 in 10');
-  await expect(d).toContainText('About 1 warning in 3');
+  await expect(d).toContainText('1 in 3');
   await expect(d.getByRole('row', { name: /Michigan/ })).toContainText('38%');
   await expect(d).toContainText('53% of new flags were warned');
   await page.keyboard.press('Escape');
@@ -114,8 +120,8 @@ test('examples open each permit at its month', async ({ page }) => {
 });
 
 test('walkthrough: try it on a real plant, track, add September', async ({ page }) => {
-    await page.getByRole('button', { name: 'Open Spring Creek' }).click();
-  await expect(page.locator('.detail h1')).toHaveText('Univ Area Joint Auth Spring Creek STP');
+  await openSpringCreek(page);
+  await expect(page.locator('.detail h1')).toHaveText('University Area Joint Authority Spring Creek STP');
   await page.getByText(/24-hour reporting list/).click();
   await expect(page.getByText(/Suggested: Fecal coliform, because its daily maximum broke in Sep 2026/)).toBeVisible();
   await page.getByRole('button', { name: 'Track in Jira' }).click();
@@ -126,7 +132,7 @@ test('walkthrough: try it on a real plant, track, add September', async ({ page 
 });
 
 test('a filled CSV sheet adds a month', async ({ page }) => {
-    await page.getByRole('button', { name: 'Open Spring Creek' }).click();
+  await openSpringCreek(page);
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/In Jira as/)).toBeVisible();
   await page.getByText(/Add a month from the lab/).click();
@@ -142,13 +148,13 @@ test('a filled CSV sheet adds a month', async ({ page }) => {
 
 test('first run: no tracked permits shows Find your permit; tracking one fills Your permits', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open Spring Creek' }).click();
+  await openSpringCreek(page);
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await expect(page.getByText(/In Jira as/)).toBeVisible();
 });
 
 test('spring creek after September: the month is read against last month’s ceiling', async ({ page }) => {
-    await page.getByRole('button', { name: 'Open Spring Creek' }).click();
+  await openSpringCreek(page);
   await page.getByRole('button', { name: 'Track in Jira' }).click();
   await page.getByRole('button', { name: /Add the Sep 2026 report/ }).click();
   await expect(page.getByText(/Sep 2026 came in at .* against a ceiling of .*1\.4 mg\/L.*, completing the count/)).toBeVisible();

@@ -9,9 +9,9 @@ const open = async (page, item, module = 'outfall-panel') => {
 
 test('monthly report: progress, what blocks sign-off, rows per item', async ({ page }) => {
   await open(page, 'report');
-  await expect(page.getByText('0 of 5 done')).toBeVisible();
+  await expect(page.getByText('0 of 5 ready')).toBeVisible();
   await expect(page.getByText(/items still blocks? sign-off/)).toBeVisible();
-  await expect(page.getByText(/24-hour report PA26239-5 is missing the phone date, written date and reference/)).toBeVisible();
+  await expect(page.getByText(/24-hour report .+ is missing the phone date, written date and reference/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Values over a limit (4)' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '24-hour reports (1)' })).toBeVisible();
   await expect(page.getByText('41 times the limit').first()).toBeVisible();
@@ -27,7 +27,7 @@ test('monthly report: one row expands, a cause needs a note, then it is recorded
   await expect(page.getByText(/short note/).first()).toBeVisible();
   await form.getByLabel('What happened (one line)').fill('UV disinfection bank lost power overnight');
   await form.getByRole('button', { name: 'Save cause' }).click();
-  await expect(page.getByText('1 of 5 done')).toBeVisible();
+  await expect(page.getByText('1 of 5 ready')).toBeVisible();
 });
 
 test('monthly report: tick several items and give them one cause', async ({ page }) => {
@@ -38,7 +38,7 @@ test('monthly report: tick several items and give them one cause', async ({ page
   await bulk.getByLabel('Cause', { exact: true }).selectOption('Storm or high inflow');
   await bulk.getByLabel('What happened (one line)').fill('Storm flow washed out the clarifiers on the 14th');
   await bulk.getByRole('button', { name: 'Save for 2 items' }).click();
-  await expect(page.getByText('2 of 5 done')).toBeVisible();
+  await expect(page.getByText('2 of 5 ready')).toBeVisible();
 });
 
 test('monthly report: the 24-hour record refuses a written date before the phone date', async ({ page }) => {

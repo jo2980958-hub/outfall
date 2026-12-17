@@ -96,4 +96,3 @@ export const actionSignoffReady = (p) => clerk.signoffReadyAction(p);
 export const actionCeiling = (p) => clerk.monthlyCeilingAction(p);
 export const automationMonthsToFlag = (p) => clerk.automationMonthsToFlag(p);
 export const graphSync = () => syncGraph();
-export { opsTrigger } from '../devtools/ops-trigger.js';

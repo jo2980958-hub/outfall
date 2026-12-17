@@ -13,7 +13,7 @@ Outfall shows wastewater plants how many bad months they are from an EPA flag, a
 - **Corporate environmental teams** who need to know which sites are one bad month away before the quarter closes.
 - **Operators and lab analysts** who add the month's results and raise the 24-hour report when a daily maximum breaks.
 
-About 46,000 facilities hold individual NPDES permits. EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. In fiscal 2026, 13% of newly flagged permits faced formal enforcement within a year (median penalty $7,500 where one was set).
+EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. In fiscal 2026, 13% of newly flagged permits faced formal enforcement within a year (median penalty $7,500 where one was set).
 
 ## Quick start
 
@@ -31,8 +31,9 @@ JQL: `issue in outfallsNearFlag(1)`, or `monthsToFlag <= 1`. The Rovo agent **Ou
 
 ```
 npm install
-npm test              # node:test: engine, evaluation, every bundled permit, features (1,868 tests)
+npm test              # node:test: engine, evaluation, every bundled permit, features (1,878 tests)
 npm run e2e           # Playwright + axe on every screen, 4 widths x 2 themes, on a stand-in for Jira (Python harness)
+python3 devtools/enable-dev-trigger.py && forge deploy -e development   # development only
 node devtools/live-check.mjs <dev web trigger URL> <admin id> <member id>   # every resolver and error path on a live site
 npm run ui:dev -- --mode mock   # the Custom UI outside Jira, on the bundled snapshot
 npm run ui:build && forge deploy

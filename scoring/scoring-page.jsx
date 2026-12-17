@@ -58,7 +58,7 @@ export function AccuracyDrawer({ onClose, onExamples }) {
             <dl class="acc-big">
               <div><dt class="num">{Math.round(p.shareWarned * 10)} in 10</dt><dd>new EPA flags came after Outfall already showed one bad month or less to go</dd></div>
               <div><dt class="num">{pct(p.recall)}</dt><dd>of the quarters EPA flagged, Outfall flagged too</dd></div>
-              <div><dt class="num">1 in 3</dt><dd>warnings is followed by a flag the next quarter; the rest pass, because a warning means one bad month is still left</dd></div>
+              <div><dt class="num">1 in 3</dt><dd>warnings is followed by an EPA flag the next quarter</dd></div>
             </dl>
             <p class="subtlest">Checked against EPA’s own quarterly flags for 32,334 permit-quarters in five states held out by a rule fixed in advance (Missouri, Michigan, California, Illinois, Colorado), fiscal 2023–2026.</p>
           </section>

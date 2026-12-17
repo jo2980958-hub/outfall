@@ -213,10 +213,10 @@ function DriverStrip({ r }) {
   const name = pollutantName(r.limit.name);
   return (
     <figure class="driver" aria-label={`${name} at outfall ${r.limit.outfall}, last six months`}>
-      <figcaption class="driver-title">{name}, outfall {r.limit.outfall}: monthly average against {limitText(r).trim()}</figcaption>
+      <figcaption class="driver-title">{name}, outfall {r.limit.outfall}: each month’s average, drawn against that month’s own limit</figcaption>
       <svg class="driver-chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${name}, six months`}>
         <line class="dc-limit" x1={PAD_L} x2={W} y1={y(1)} y2={y(1)} />
-        <text class="dc-axis" x={PAD_L - 8} y={y(1) + 4} text-anchor="end">limit</text>
+        <text class="dc-axis" x={PAD_L - 8} y={y(1) + 4} text-anchor="end">its limit</text>
         {farRatio !== null && <>
           <line class="dc-far" x1={PAD_L} x2={W} y1={y(farRatio)} y2={y(farRatio)} />
           <text class="dc-axis dc-axis-far" x={PAD_L - 8} y={y(farRatio) + 4} text-anchor="end">far over</text>
@@ -227,7 +227,7 @@ function DriverStrip({ r }) {
           const state = !c.reported ? 'none' : c.far ? 'far' : c.over ? 'over' : 'within';
           const cx = PAD_L + colW * i + colW / 2;
           const bw = Math.min(56, colW * 0.5);
-          const label = `${monthLabel(c.month)}: ${c.reported ? `${formatValue(c.value * scale.factor)} ${scale.unit}, ${ratio !== null ? `${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
+          const label = `${monthLabel(c.month)}: ${c.reported ? `${formatValue(c.value * scale.factor)} ${scale.unit} against a limit of ${formatValue(L * scale.factor)}, ${ratio !== null ? `${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
           return (
             <g class={`dc-col dc-s-${state}`} role="img" aria-label={label}>
               <title>{label}</title>

@@ -271,9 +271,6 @@ modules:
             function: graph-validate
         onConnectionChange:
           function: graph-change
-  webtrigger:
-    - key: dev-ops
-      function: dev-ops-fn
   function:
     - key: resolver
       handler: index.handler
@@ -309,8 +306,6 @@ modules:
       handler: index.validateConnection
     - key: graph-change
       handler: index.onConnectionChange
-    - key: dev-ops-fn
-      handler: index.opsTrigger
 resources:
   - key: ui
     path: static/ui
