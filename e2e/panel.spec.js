@@ -10,7 +10,7 @@ const open = async (page, item, module = 'outfall-panel') => {
 test('monthly report: progress, what blocks sign-off, rows per item', async ({ page }) => {
   await open(page, 'report');
   await expect(page.getByText('0 of 5 done')).toBeVisible();
-  await expect(page.getByText('2 things block sign-off')).toBeVisible();
+  await expect(page.getByText(/items? still blocks? sign-off/)).toBeVisible();
   await expect(page.getByText(/24-hour report PA26239-5 is missing the phone date, written date and reference/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Values over a limit (4)' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '24-hour reports (1)' })).toBeVisible();

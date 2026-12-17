@@ -4,7 +4,7 @@
 import { useState } from 'preact/hooks';
 import { call } from '../ui/api.js';
 import { Message } from '../ui/icons.jsx';
-import { formatValue } from '../strip/words.js';
+import { formatValue, pollutantName } from '../strip/words.js';
 import { vsLimit, worstFirst } from './value-words.js';
 import { useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, complete24h } from './record-forms.jsx';
 
@@ -90,7 +90,9 @@ export function ReportPanel({ data, reload }) {
   const [ticked, setTicked] = useState(/** @type {string[]} */ ([]));
   const [packet, runPacket] = useAction();
   const [audit, runAudit] = useAction();
-  const blockers = data.blockers || [];
+  // the panel names pollutants, not issue keys; Jira's own refusal message keeps the keys
+  const labels = new Map([...(data.investigations || []), ...(data.reports24h || [])].map((i) => [i.key, `${pollutantName(i.name) || 'a value'} at outfall ${i.outfall}`]));
+  const blockers = (data.blockers || []).map((b) => b.replace(/\b[A-Z][A-Z0-9]+-\d+\b/g, (k) => labels.get(k) || k));
   const rows = [...data.investigations, ...data.reports24h];
   const isDone = (r) => (r.kind === 'over' ? Boolean(r.cause && r.note) : complete24h(r) && r.done);
   const done = rows.filter(isDone).length;
@@ -116,7 +118,7 @@ export function ReportPanel({ data, reload }) {
     <div class="issue">
       <div class="issue-title">
         <h2 class="h-medium">Monthly report · {data.monthText}</h2>
-        {rows.length > 0 && !p && <span class="subtle num">{done} of {rows.length} done</span>}
+        {rows.length > 0 && !p && <span class="subtle num">{done} of {rows.length} ready</span>}
       </div>
       {rows.length > 0 && !p && (
         <div class="issue-progress" role="progressbar" aria-label="Sign-off checklist" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}>
@@ -132,7 +134,7 @@ export function ReportPanel({ data, reload }) {
           <p>Every value over a limit has a cause, and every 24-hour report is complete and closed. Move this item to Done to sign off.</p>
         </Message>
       ) : (
-        <Message tone="warning" title={`${blockers.length} ${blockers.length === 1 ? 'thing blocks' : 'things block'} sign-off`}>
+        <Message tone="warning" title={`${rows.length - done} of ${rows.length} ${rows.length - done === 1 ? 'item still blocks' : 'items still block'} sign-off`}>
           <ul class="issue-blockers">{blockers.map((b) => <li>{b}.</li>)}</ul>
         </Message>
       )}
@@ -141,6 +143,7 @@ export function ReportPanel({ data, reload }) {
 
       <section class="issue-part" aria-labelledby="over-head">
         <h3 class="h-small" id="over-head">Values over a limit ({data.investigations.length})</h3>
+        {!data.locked && data.investigations.some((i) => !i.cause) && <p class="subtlest">Open an item to give it a cause{data.investigations.filter((i) => !i.cause).length > 1 ? ', or tick several to give them one' : ''}.</p>}
         {data.investigations.length
           ? <ul class="issue-rows">{data.investigations.map(row)}</ul>
           : <p class="subtle">No value went over its limit this month.</p>}
@@ -155,7 +158,7 @@ export function ReportPanel({ data, reload }) {
 
       <div class="issue-actions">
         <div>
-          <button class="btn btn-primary" disabled={packet.busy || !(p || data.ready)} onClick={getPacket}>{p ? 'Download certification packet' : 'Download draft packet'}</button>
+          <button class={`btn ${p || data.ready ? 'btn-primary' : 'btn-subtle'}`} disabled={packet.busy || !(p || data.ready)} onClick={getPacket}>{p ? 'Download certification packet' : 'Download draft packet'}</button>
           {!p && !data.ready && !packet.error && <p class="subtlest">Available when nothing blocks sign-off.</p>}
           <Outcome state={packet} busyText="Building the packet…" />
         </div>

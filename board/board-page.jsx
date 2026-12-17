@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import './board-page.css';
 import { StripPage } from '../strip/strip-page.jsx';
-import { titleCase, statusLozenge, amount } from '../strip/words.js';
+import { titleCase, amount } from '../strip/words.js';
 import { Icon } from '../ui/icons.jsx';
 
 export const WALKTHROUGH_NPDES = 'PA0026239';
@@ -11,7 +11,8 @@ export const WALKTHROUGH_NPDES = 'PA0026239';
 /** "Ammonia under 1.4 mg/L" for a row one bad month away. */
 export function ceilingShort(c) {
   if (!c || (c.kind !== 'limit' && c.kind !== 'far')) return '';
-  return `${c.pollutant} ${c.direction === 'below' ? 'under' : 'above'} ${amount(c.bound, c.unit)}`;
+  // keep value and unit together so the unit never wraps onto its own line
+  return `${c.pollutant} ${c.direction === 'below' ? 'under' : 'above'} ${amount(c.bound, c.unit).replace(/ /g, '\u00a0')}`;
 }
 
 /**
@@ -103,11 +104,21 @@ export function PermitsPage({ rows, focus, onFocus, version, onChanged, ready, o
             <p class="subtle">Search above by plant name, town or permit ID, then track it in Jira. Or start with Spring Creek in State College, Pennsylvania: a real plant one bad month from EPA’s count.</p>
             <div class="first-run-actions">
               <button class="btn btn-primary" onClick={tryIt}>Open Spring Creek</button>
-              <button class="btn btn-subtle" onClick={() => setScope('all')}>Browse all {all.length} permits</button>
             </div>
             <button class="btn-link" onClick={onExamples}>See three worked examples</button>
           </div>
         )}
+        {rows && view === 'mine' && tracked.length === 0 && (() => {
+          const close = all.filter((r) => r.monthsToFlag === 1);
+          if (!close.length) return null;
+          return (
+            <section class="permit-group first-run-preview" aria-labelledby="g-preview">
+              <h2 id="g-preview" class="group-title">One bad month away <span class="num subtlest">{close.length}</span></h2>
+              <ul class="permit-rows">{close.slice(0, 6).map((r) => <Row r={r} selected={r.npdes === selected} onPick={pick} />)}</ul>
+              <button class="btn btn-subtle" onClick={() => setScope('all')}>See all {close.length}</button>
+            </section>
+          );
+        })()}
 
         {rows && !(view === 'mine' && tracked.length === 0) && (
           <div class="permit-groups">
@@ -161,7 +172,6 @@ function summary(rows) {
 }
 
 function Row({ r, selected, onPick }) {
-  const lz = statusLozenge(r.monthsToFlag);
   const hint = r.monthsToFlag === 1 ? ceilingShort(r.ceiling) : '';
   return (
     <li>
@@ -171,7 +181,6 @@ function Row({ r, selected, onPick }) {
           <span class="subtlest">{[r.city, r.state].filter(Boolean).join(', ')} · <span class="num">{r.npdes}</span>{r.projectKey ? <> · in Jira as {r.projectKey}</> : null}</span>
         </span>
         <span class="pr-side">
-          <span class={`lozenge lozenge-${lz.tone}`}>{lz.text}</span>
           {hint && <span class="pr-hint">{hint}</span>}
         </span>
       </button>

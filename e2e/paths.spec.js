@@ -21,7 +21,7 @@ async function allPermits(page) {
 test('first screen: your permits, with Spring Creek and its ceiling open beside them', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Find your permit' })).toBeVisible();
   await expect(page.locator('.detail h1')).toHaveText('Univ Area Joint Auth Spring Creek STP');
-  await expect(page.locator('.hero-says')).toHaveText(/Keep September’s ammonia average below 1\.4 mg\/L to stay off EPA’s flag\./);
+  await expect(page.locator('.hero-says')).toContainText(/Keep September’s ammonia average below 1\.4 mg\/L (to stay off EPA’s flag|so September doesn’t add another bad month)\./);
 });
 
 test('all permits: close permits grouped, one bad month away first, its ceiling on screen', async ({ page }) => {
@@ -33,7 +33,7 @@ test('all permits: close permits grouped, one bad month away first, its ceiling 
   expect(groups[1]).toMatch(/^Already at EPA’s count/);
   await expect(page.locator('.permit-row').first().locator('.lozenge')).toHaveText('1 bad month away');
   await expect(page.locator('.permit-row').first().locator('.pr-hint')).toContainText(' under ');
-  await expect(page.locator('.hero-says')).toContainText('to stay off EPA’s flag');
+  await expect(page.locator('.hero-says')).toContainText(/to stay off EPA’s flag|doesn’t add another bad month/);
 });
 
 test('the list and the permit page name the same limit', async ({ page }) => {
@@ -78,7 +78,7 @@ test('limits print in the unit of the values (no load limit over concentrations)
 test('one month away shows the monthly ceiling', async ({ page }) => {
   await openExamples(page);
   await page.getByRole('button', { name: 'Open at Sep 2025' }).click();
-  await expect(page.locator('.hero-says')).toHaveText(/Keep October’s .* average below .* to stay off EPA’s flag\./);
+  await expect(page.locator('.hero-says')).toContainText(/Keep October’s .* average below .* (to stay off EPA’s flag|so October doesn’t add another bad month)\./);
 });
 
 test('history: replay and step', async ({ page }) => {

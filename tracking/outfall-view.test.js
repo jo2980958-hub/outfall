@@ -25,7 +25,7 @@ test('a seasonal limit names its months and the loosest other value', () => {
 test('Spring Creek ammonia names its seasons', () => {
   const view = outfallView(permits.get('PA0026239'), '001');
   assert.match(view.limitText, /^Ammonia, monthly average at most 1 mg\/L \(.+\), up to [\d.]+ mg\/L in other months$/);
-  assert.match(view.sentence, /^To stay clear in Sep 2026, keep the ammonia monthly average at outfall 001 (under|at or below) [\d.]+ mg\/L\./);
+  assert.match(view.sentence, /^For Sep 2026 not to complete EPA’s count, keep the ammonia monthly average at outfall 001 (under|at or below) [\d.]+ mg\/L\./);
   assert.match(view.target, /^keep ammonia (under|at or below) [\d.]+ mg\/L$/);
 });
 test('EPA’s flag beside a look-ahead status gets the reconciling sentence', () => {

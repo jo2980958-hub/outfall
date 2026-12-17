@@ -85,10 +85,10 @@ export function outfallView(permit, outfall) {
   let sentence = '';
   let target = '';
   if (c.kind === 'limit') {
-    sentence = `To stay clear in ${next}, keep the ${inSentence(name)} monthly average at outfall ${outfall} ${c.direction === 'below' ? 'at or below' : 'at or above'} ${formatValue(c.bound)} ${unit}.`;
+    sentence = `For ${next} not to complete EPA’s count, keep the ${inSentence(name)} monthly average at outfall ${outfall} ${c.direction === 'below' ? 'at or below' : 'at or above'} ${formatValue(c.bound)} ${unit}.`;
     target = `keep ${name.toLowerCase()} ${c.direction === 'below' ? 'at or below' : 'at or above'} ${formatValue(c.bound)} ${unit}`;
   } else if (c.kind === 'far') {
-    sentence = `To stay clear in ${next}, keep the ${inSentence(name)} monthly average at outfall ${outfall} ${keep} ${formatValue(c.bound)} ${unit}. `
+    sentence = `For ${next} not to complete EPA’s count, keep the ${inSentence(name)} monthly average at outfall ${outfall} ${keep} ${formatValue(c.bound)} ${unit}. `
       + `One more month that far past the ${formatValue(limit)} ${unit} limit brings EPA’s flag.`;
     target = `keep ${name.toLowerCase()} ${keep} ${formatValue(c.bound)} ${unit}`;
   } else if (c.kind === 'already') {

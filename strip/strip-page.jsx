@@ -8,7 +8,7 @@ import { prepare, stripAt, nextEpaFlag, leadBefore } from './strip-model.js';
 import { ceilingFor } from './ceiling.js';
 import { StripCell } from './strip-cell.jsx';
 import { TrackPanel } from '../tracking/track-panel.jsx';
-import { titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterPlain, epaCodeWords, statusLozenge, amount, displayScale } from './words.js';
+import { nodiWords, titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterPlain, epaCodeWords, statusLozenge, amount, displayScale } from './words.js';
 import { monthIndex, fiscalQuarter } from '../engine/calendar.js';
 import { NO_DATA } from '../engine/window.js';
 
@@ -185,29 +185,65 @@ function Headline({ model, strip, month, sentence }) {
     return <><h2 id="hero-says" class="hero-says">This plant is at EPA’s count: a flag is due.</h2>{sub}<p class="hero-sub subtle">Next month can’t change this; the six months EPA counts already hold enough breaches.</p></>;
   }
   if (c.kind === 'none') return <><h2 id="hero-says" class="hero-says">One bad month from EPA’s count.</h2>{sub}</>;
+  const nowQ = model.quarters.find((x) => x.yq === fiscalQuarter(month));
+  const flaggedNow = !!(nowQ && FLAGGED.has(nowQ.epa));
   return (
     <>
       <h2 id="hero-says" class="hero-says">
-        Keep {monthName(c.next)}’s {lower} average {c.direction} <span class="num">{amount(c.bound, unit, c.bound)}</span> to stay off EPA’s flag.
+        Keep {monthName(c.next)}’s {lower} average {c.direction} <span class="num">{amount(c.bound, unit, c.bound)}</span>{flaggedNow ? '.' : ' to stay off EPA’s flag.'}
       </h2>
+      {flaggedNow && <p class="hero-flagged">EPA has already flagged {quarterPlain(nowQ.yq)}. This keeps {monthName(c.next)} from adding another bad month.</p>}
       <p class="hero-sub">{sentence.text} {c.kind === 'far' ? `The limit itself is ${amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}; ${amount(c.bound, unit, c.bound)} is the far-over line.` : ''}</p>
       <Tally bound={c.bound * displayScale(c.bound, unit).factor} direction={c.direction} unit={displayScale(c.bound, unit).unit} />
     </>
   );
 }
 
-/** The limit driving the count, its six months drawn large. */
+/** The limit driving the count, its six months drawn large: one chart, the limit and far-over lines labelled once. */
 function DriverStrip({ r }) {
   const first = r.cells.find((x) => x.reported) || {};
   const scale = displayScale(first.limitThen ?? r.limit.limit, first.unit || r.limit.unit);
+  const higherIsWorse = r.limit.qualifier !== '>=' && r.limit.qualifier !== '>';
+  const TOP = 2.4;
+  const W = 720; const H = 230; const PAD_L = 74; const PAD_T = 26; const PLOT = H - PAD_T - 34;
+  const colW = (W - PAD_L) / r.cells.length;
+  const y = (ratio) => PAD_T + PLOT - (Math.min(ratio, TOP) / TOP) * PLOT;
+  const farRatio = r.farLine !== null && r.farLine !== undefined ? 1 + r.farLine / 100 : null;
+  const anyEpa = r.cells.some((c) => c.epaOver);
+  const name = pollutantName(r.limit.name);
   return (
-    <figure class="driver" aria-label={`${pollutantName(r.limit.name)} at outfall ${r.limit.outfall}, last six months`}>
-      <div class="driver-cells">
-        {r.cells.map((c) => <StripCell cell={c} limit={r.limit} farLine={r.farLine} scale={scale} big />)}
-      </div>
-      <figcaption class="subtlest">
-        {pollutantName(r.limit.name)}, outfall {r.limit.outfall}, monthly average, {limitText(r)}. Solid line: the limit that month. Dashed: far over it. Dot: EPA counted the value as over.
-      </figcaption>
+    <figure class="driver" aria-label={`${name} at outfall ${r.limit.outfall}, last six months`}>
+      <figcaption class="driver-title">{name}, outfall {r.limit.outfall}: monthly average against {limitText(r).trim()}</figcaption>
+      <svg class="driver-chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${name}, six months`}>
+        <line class="dc-limit" x1={PAD_L} x2={W} y1={y(1)} y2={y(1)} />
+        <text class="dc-axis" x={PAD_L - 8} y={y(1) + 4} text-anchor="end">limit</text>
+        {farRatio !== null && <>
+          <line class="dc-far" x1={PAD_L} x2={W} y1={y(farRatio)} y2={y(farRatio)} />
+          <text class="dc-axis dc-axis-far" x={PAD_L - 8} y={y(farRatio) + 4} text-anchor="end">far over</text>
+        </>}
+        {r.cells.map((c, i) => {
+          const L = c.limitThen ?? r.limit.limit;
+          const ratio = c.value !== null && c.value !== undefined && L ? (higherIsWorse ? c.value / L : (c.value === 0 ? TOP : L / c.value)) : null;
+          const state = !c.reported ? 'none' : c.far ? 'far' : c.over ? 'over' : 'within';
+          const cx = PAD_L + colW * i + colW / 2;
+          const bw = Math.min(56, colW * 0.5);
+          const label = `${monthLabel(c.month)}: ${c.reported ? `${formatValue(c.value * scale.factor)} ${scale.unit}, ${ratio !== null ? `${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
+          return (
+            <g class={`dc-col dc-s-${state}`} role="img" aria-label={label}>
+              <title>{label}</title>
+              {ratio !== null && <rect class="dc-bar" x={cx - bw / 2} width={bw} y={y(ratio)} height={PAD_T + PLOT - y(ratio)} rx="3" />}
+              {ratio !== null && ratio > TOP && <path class="dc-clip" d={`M${cx - bw / 2} ${PAD_T + 6} l${bw / 2} -8 l${bw / 2} 8`} />}
+              <text class="dc-value" x={cx} y={ratio !== null ? Math.max(14, y(ratio) - 8) : PAD_T + PLOT - 8} text-anchor="middle">
+                {c.reported ? `${formatValue(c.value * scale.factor)}` : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
+                {ratio !== null && c.reported && (c.over || c.far) && <tspan class="dc-times"> · {ratio.toFixed(1)}×</tspan>}
+              </text>
+              <text class="dc-month" x={cx} y={H - 16} text-anchor="middle">{monthLabel(c.month)}</text>
+              {c.epaOver && <text class="dc-epa" x={cx} y={H - 2} text-anchor="middle">EPA counted</text>}
+            </g>
+          );
+        })}
+      </svg>
+      {anyEpa && <p class="subtlest driver-note">“EPA counted” marks months EPA itself recorded as over the limit.</p>}
     </figure>
   );
 }
@@ -280,7 +316,7 @@ function EpaLine({ model, strip, month }) {
   const lead = next ? leadBefore(model, next.yq) : 0;
   const parts = [];
   if (q && q.epa) {
-    if (FLAGGED.has(q.epa)) parts.push(<>EPA has flagged {quarterPlain(yq)}.</>);
+    if (FLAGGED.has(q.epa) && strip.monthsToFlag !== 1) parts.push(<>EPA has flagged {quarterPlain(yq)}.</>);
     else parts.push(<>EPA’s code for {quarterPlain(yq)}: {epaCodeWords(q.epa).replace(/^EPA:? ?/, '').replace(/^EPA /, '')}.</>);
     if (strip.monthsToFlag === 0 && !FLAGGED.has(q.epa)) parts.push(<> The flag is EPA’s decision; here it did not flag the quarter.</>);
     if (strip.monthsToFlag > 0 && FLAGGED.has(q.epa)) parts.push(<> EPA keeps a flag on until the plant is back in compliance; the count above is for the next six months.</>);

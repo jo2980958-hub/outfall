@@ -136,3 +136,23 @@
   .cell-big .cell-month { font-size: 11px; }
 }
 .cell-limit-text { font-size: 12px; line-height: 16px; color: var(--o-text-subtlest); }
+
+/* the driver chart: one figure, full width, lines labelled once */
+.driver-title { font-size: 14px; line-height: 20px; color: var(--o-text-subtle); }
+.driver-chart { width: 100%; height: auto; max-height: 300px; background: var(--o-surface-sunken); border-radius: var(--o-radius); }
+.dc-limit { stroke: var(--o-limit-line); stroke-width: 2.5; }
+.dc-far { stroke: var(--o-far-line); stroke-width: 2; stroke-dasharray: 6 4; }
+.dc-axis { font-size: 13px; fill: var(--o-text-subtle); }
+.dc-axis-far { fill: var(--o-far-line); }
+.dc-bar { fill: var(--o-river); }
+.dc-s-over .dc-bar { fill: var(--o-warning-bold); }
+.dc-s-far .dc-bar { fill: var(--o-danger-bold); }
+.dc-clip { fill: none; stroke: var(--o-danger-bold); stroke-width: 2; }
+.dc-value { font-size: 16px; font-weight: 653; fill: var(--o-text); font-variant-numeric: tabular-nums; }
+.dc-s-none .dc-value { font-size: 12px; font-weight: 400; fill: var(--o-text-subtlest); }
+.dc-times { font-size: 13px; font-weight: 500; fill: var(--o-text-subtle); }
+.dc-month { font-size: 13px; fill: var(--o-text-subtle); }
+.dc-epa { font-size: 11px; font-weight: 653; fill: var(--o-text-subtle); letter-spacing: 0.02em; }
+.driver-note { margin: 0; }
+
+.hero-flagged { margin: 0; font-weight: 653; color: var(--o-danger-text, var(--ds-text-danger, #ae2e24)); }

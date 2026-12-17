@@ -10,7 +10,7 @@ const SCREENS = [
   { name: 'examples', query: 'module=outfall-home', examples: true, ready: 'Three real permits' },
   { name: 'accuracy', query: 'module=outfall-home', drawer: true, ready: 'Outfall warned ahead of' },
   { name: 'seed-progress', query: 'module=outfall-home&seed=loading', ready: 'Loading EPA’s records' },
-  { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'things block sign-off' },
+  { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'still block' },
   { name: 'panel-report-signed', query: 'module=outfall-panel&item=report-signed', ready: 'Signed off by Janet O' },
   { name: 'panel-outfall', query: 'module=outfall-panel&item=outfall', ready: 'Open in Outfall' },
   { name: 'panel-over', query: 'module=outfall-panel&item=over', ready: 'times the limit' },

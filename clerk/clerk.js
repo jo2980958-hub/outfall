@@ -51,7 +51,7 @@ export async function monthlyCeilingAction({ npdesId }) {
     const sentence = c.kind === 'already'
       ? `${pollutant} at outfall ${r.limit.outfall}: the six-month count is already met; next month cannot undo it.`
       : c.kind === 'none' ? `${pollutant} at outfall ${r.limit.outfall}: no single month completes the count.`
-        : `To stay clear in ${monthLabel(c.next)}, keep the ${pollutant} monthly average at outfall ${r.limit.outfall} ${c.direction} ${Number(c.bound.toPrecision(3))} ${unit}${c.kind === 'far' ? ' (the far-over line)' : ' (the limit)'}.`;
+        : `For ${monthLabel(c.next)} not to complete EPA's count, keep the ${pollutant} monthly average at outfall ${r.limit.outfall} ${c.direction} ${Number(c.bound.toPrecision(3))} ${unit}${c.kind === 'far' ? ' (the far-over line)' : ' (the limit)'}.`;
     return { pollutant, outfall: r.limit.outfall, kind: c.kind, bound: c.bound, unit, direction: c.direction, month: monthLabel(c.next), sentence };
   });
   return { found: true, npdesId: m.permit.npdes, asOf: monthLabel(m.last),

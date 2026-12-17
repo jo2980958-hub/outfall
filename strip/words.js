@@ -6,15 +6,21 @@ const SMALL = new Set(['of', 'and', 'the', 'for', 'at', 'in', 'on', 'to', 'a', '
 const KEEP = new Set(['WWTP', 'STP', 'POTW', 'LLC', 'INC', 'II', 'III', 'SD', 'WRF', 'WPCP', 'MHP', 'USA', 'US', 'PA', 'OH', 'AK', 'LP', 'WTP', 'MUA', 'JT', 'TWP', 'WPCF', 'WPCP', 'WWTF', 'WRRF', 'WRP', 'STP', 'SWTP', 'AMD', 'DPW']);
 
 /** "CITY OF LANCASTER" -> "City of Lancaster"; keeps acronyms. @param {string} s */
+const EXPAND = { JT: 'Joint', TWP: 'Township', Univ: 'University', Auth: 'Authority', Jt: 'Joint', Twp: 'Township', Muni: 'Municipal', Mun: 'Municipal', Assn: 'Association', Wks: 'Works', Dept: 'Department', Co: 'Co.', Inc: 'Inc.', INC: 'Inc.', Corp: 'Corp.', Firstenergy: 'FirstEnergy' };
+/** Spell out EPA's register abbreviations for display: "Univ Area Joint Auth" -> "University Area Joint Authority". */
+function expand(s) {
+  return s.split(/(\s+)/).map((w) => EXPAND[w] || w).join('');
+}
+
 export function titleCase(s) {
   if (!s) return '';
-  if (s !== s.toUpperCase()) return s;
+  if (s !== s.toUpperCase()) return expand(s);
   return s.split(/(\s+|-|\/)/).map((w, i) => {
     if (KEEP.has(w)) return w;
     const lw = w.toLowerCase();
     if (i > 0 && SMALL.has(lw)) return lw;
     return lw.charAt(0).toUpperCase() + lw.slice(1);
-  }).join('');
+  }).join('').split(/(\s+)/).map((w) => EXPAND[w] || w).join('');
 }
 
 /** Parameter names from ECHO read "Nitrogen, ammonia total [as N]"; shorten for row titles. @param {string} s */
