@@ -41,7 +41,13 @@ export function TrackPanel({ npdes, permit, onChanged }) {
     setTracked(undefined); setResult(null); setError(''); setPick([]);
     context().then((c) => live && setSite(c.siteUrl || ''));
     Promise.all([call('tracked', { npdes }), call('next-report', { npdes }), call('maximum-limits', { npdes })])
-      .then(([t, n, m]) => {
+      .then(async ([t, n, m]) => {
+        // the project was deleted in Jira: the permit is back to EPA's records, so read it and its next report again
+        if (t && t.gone) {
+          [n, m] = await Promise.all([call('next-report', { npdes }), call('maximum-limits', { npdes })]);
+          t = null;
+          if (live) onChanged();
+        }
         if (!live) return;
         setTracked(t); setNext(n); setMaxima(m || []);
         setPick(suggested(m || [], n));

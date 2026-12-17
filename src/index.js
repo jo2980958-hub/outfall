@@ -5,7 +5,7 @@ import { kvs } from '@forge/kvs';
 import { seedProgress, startSeed, seedConsumer } from '../permits/seed.js';
 import { loadPermit, boardRows } from '../permits/store.js';
 import { SNAPSHOT } from '../permits/snapshot-chunks.js';
-import { trackPermit, trackedRow } from '../tracking/track-permit.js';
+import { trackPermit, trackedRow, projectGone, forgetTracking } from '../tracking/track-permit.js';
 import { itemsFor } from '../tracking/item-store.js';
 import { addReport, bundledReport, isMaximum } from '../reports/add-report.js';
 import { issueItem, setCause, setCauses, set24h, packetDownload, auditDownload } from '../tracking/issue-item.js';
@@ -40,8 +40,15 @@ define('reload-seed', async ({ context }) => { await requireJiraAdmin(context.ac
 define('permit', ({ payload }) => loadPermit(npdesOf(payload)));
 define('board', () => boardRows());
 define('tracked', async ({ payload }) => {
-  const t = await trackedRow(npdesOf(payload));
-  return t ? { projectKey: t.project_key, list24h: JSON.parse(t.list24h || '[]') } : null;
+  const npdes = npdesOf(payload);
+  const t = await trackedRow(npdes);
+  if (!t) return null;
+  // the project was deleted in Jira: the permit is back to EPA's records and can be tracked again
+  if (await projectGone(t)) {
+    await forgetTracking(npdes);
+    return { gone: true };
+  }
+  return { projectKey: t.project_key, list24h: JSON.parse(t.list24h || '[]') };
 });
 define('next-report', async ({ payload }) => {
   const npdes = npdesOf(payload);
