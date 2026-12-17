@@ -5,12 +5,14 @@ import { context, enableTheme } from './api.js';
 import { HomePage } from '../home/home-page.jsx';
 import { IssuePage } from '../tracking/issue-page.jsx';
 import { RuleBookPage } from '../rulebook/rule-book-page.jsx';
+import { AutomationConfigPage } from '../automation/automation-config.jsx';
 
 const PAGES = {
   'outfall-home': HomePage,
   'outfall-panel': IssuePage,
   'outfall-glance': IssuePage,
   'outfall-admin': RuleBookPage,
+  'automation-months-to-flag': AutomationConfigPage,
 };
 
 async function boot() {

@@ -73,6 +73,7 @@ export async function invoke(name, payload = {}) {
 }
 
 export const view = {
+  async submit(data) { console.log('view.submit', JSON.stringify(data)); },
   async getContext() {
     return { moduleKey, siteUrl: 'https://example.atlassian.net', localId: `ari:cloud:ecosystem::extension/mock-app/mock-env/static/${moduleKey}`, extension: { type: moduleKey, issue: params.get('issue') ? { key: params.get('issue') } : undefined } };
   },
@@ -100,4 +101,10 @@ export const showFlag = (f) => console.log('flag', f);
 
 export const realtime = {
   async subscribeGlobal(channel, cb) { listeners.add(cb); return { unsubscribe() { listeners.delete(cb); } }; },
+};
+
+// Automation's settings form listens for the host's save event; outside Jira nothing sends it.
+export const events = {
+  async on() { return { unsubscribe() {} }; },
+  async emit() {},
 };

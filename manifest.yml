@@ -106,6 +106,8 @@ modules:
       name: "Outfall: refresh months to EPA flag"
       function: automation-mtf
       actionVerb: GET
+      config:
+        resource: ui
       description: Reads an Outfall work item and returns how many bad months stand between its permit and EPA's flag.
       inputs:
         issueKey:

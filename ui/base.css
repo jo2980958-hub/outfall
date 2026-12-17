@@ -122,3 +122,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* the Automation action's settings, inside Jira's flow builder */
+.auto-config { display: grid; gap: 8px; padding: 4px 0; max-width: 520px; }
+.auto-config input { width: 100%; }
+.auto-config p { margin: 0; }

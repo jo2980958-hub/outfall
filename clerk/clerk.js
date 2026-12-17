@@ -149,8 +149,9 @@ export async function signoffReadyAction({ issueKey }) {
 }
 
 /** Automation action: refresh months to flag on a work item and return it. */
-export async function automationMonthsToFlag({ issueKey }) {
-  const key = clean(issueKey);
+export async function automationMonthsToFlag(payload = {}) {
+  // Automation sends the action's inputs nested under `inputs`; a direct call passes them at the top level.
+  const key = clean(payload.issueKey ?? payload.inputs?.issueKey);
   const item = await getIssueProperty(key, ITEM_PROP).catch(() => null);
   const st = await getIssueProperty(key, 'outfall.status').catch(() => null);
   if (!item) return { message: `${key} is not an Outfall work item.` };
