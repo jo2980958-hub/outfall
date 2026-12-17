@@ -2,6 +2,7 @@
 // the work Jira needs: the monthly report to sign off, one item per value over its limit, and a
 // 24-hour report on file for a maximum-limit breach on a pollutant the permit lists for it.
 import { route } from '@forge/api';
+import { attachGuard } from '../guard/attach-guard.js';
 import { sql } from '@forge/sql';
 import { publishGlobal } from '@forge/realtime';
 import { post, adf } from '../jira/jira-rest.js';
@@ -51,6 +52,8 @@ export async function addReport(npdes, rows, accountId) {
   const tracked = (await sql.prepare('SELECT * FROM tracked WHERE npdes = ?').bindParams(npdes).execute()).rows[0];
   if (!tracked) throw new Error(`Track ${npdes} in Jira before adding its reports.`);
   await requireProject(accountId, tracked.project_id, ['CREATE_ISSUES'], 'add a report');
+  // make sure the sign-off guard on the project's workflow is this install's (idempotent)
+  await attachGuard(tracked.project_id, tracked.outfall_issue).catch(() => null);
   let report;
   if (rows) {
     const v = validateRows(rows, permit);

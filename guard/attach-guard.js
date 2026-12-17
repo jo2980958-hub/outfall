@@ -17,20 +17,25 @@ export async function attachGuard(projectId, issueTypeId) {
   const doneRefs = new Set((found.statuses || []).filter((s) => s.statusCategory === 'DONE').map((s) => s.statusReference));
   const key = extensionKey(GUARD_MODULE);
   let target = null;
-  let already = false;
+  let changed = false;
   for (const t of wf.transitions) {
     if (!doneRefs.has(t.toStatusReference) || t.type === 'INITIAL') continue;
     target = t;
-    t.validators = t.validators || [];
-    if (t.validators.some((v) => v.parameters?.key === key)) { already = true; continue; }
-    t.validators.push({ ruleKey: 'forge:expression-validator', parameters: { key, config: '{}' } });
+    const before = t.validators || [];
+    // another Outfall environment's guard (same module, other extension key) disappears when that
+    // install is removed, and Jira then fails the transition with "couldn't find validator": drop it
+    const kept = before.filter((v) => v.parameters?.key === key || !String(v.parameters?.key || '').endsWith(`/static/${GUARD_MODULE}`));
+    if (!kept.some((v) => v.parameters?.key === key)) kept.push({ ruleKey: 'forge:expression-validator', parameters: { key, config: '{}' } });
+    if (kept.length !== before.length || kept.some((v, i) => v !== before[i])) changed = true;
+    t.validators = kept;
   }
   if (!target) throw new Error('The workflow has no transition into a done status');
-  if (!already) {
+  if (changed) {
     await post(route`/rest/api/3/workflows/update`, {
       statuses: found.statuses.map((s) => ({ id: s.id, name: s.name, statusCategory: s.statusCategory, statusReference: s.statusReference })),
       workflows: [{ id: wf.id, version: wf.version, name: wf.name, statuses: wf.statuses, transitions: wf.transitions }],
     });
   }
+  const already = !changed;
   return { workflow: wf.name, transition: target.name, already };
 }
