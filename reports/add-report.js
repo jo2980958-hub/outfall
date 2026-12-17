@@ -2,7 +2,7 @@
 // the work Jira needs: the monthly report to sign off, one item per value over its limit, and a
 // 24-hour report on file for a maximum-limit breach on a pollutant the permit lists for it.
 import { route } from '@forge/api';
-import { attachGuard } from '../guard/attach-guard.js';
+import { requireGuard } from '../guard/attach-guard.js';
 import { sql } from '@forge/sql';
 import { publishGlobal } from '@forge/realtime';
 import { post, adf, matchBulk } from '../jira/jira-rest.js';
@@ -21,6 +21,9 @@ import { appendAudit } from '../guard/audit.js';
 import { itemsFor, recordItems } from '../tracking/item-store.js';
 import { requireProject } from '../jira/permissions.js';
 import { validateRows } from './validate-rows.js';
+import { createInChunks } from './bulk-create.js';
+import { missingItems } from '../guard/signoff-rules.js';
+import { monthRows, monthValues } from '../guard/packet.js';
 
 export const BOARD_CHANNEL = 'outfall-board';
 
@@ -52,8 +55,9 @@ export async function addReport(npdes, rows, accountId) {
   const tracked = (await sql.prepare('SELECT * FROM tracked WHERE npdes = ?').bindParams(npdes).execute()).rows[0];
   if (!tracked) throw new Error(`Track ${npdes} in Jira before adding its reports.`);
   await requireProject(accountId, tracked.project_id, ['CREATE_ISSUES'], 'add a report');
-  // make sure the sign-off guard on the project's workflow is this install's (idempotent)
-  await attachGuard(tracked.project_id, tracked.outfall_issue).catch(() => null);
+  // make sure the sign-off guard on the project's workflow is this install's (idempotent); without
+  // it nothing is added
+  await requireGuard(tracked);
   let report;
   if (rows) {
     const v = validateRows(rows, permit);
@@ -64,15 +68,20 @@ export async function addReport(npdes, rows, accountId) {
   }
   if (!report || !report.length) throw new Error(`No report to add for ${npdes}.`);
   const month = report[0].month;
-  const existing = (await itemsFor(npdes, month)).find((i) => i.kind === 'report');
-  if (existing) {
-    throw new Error(`${monthLabel(monthIndex(month))} is already added for ${npdes} (${existing.issue_key}). Outfall opens a month's work once.`);
-  }
   const list24h = JSON.parse(tracked.list24h || '[]');
+  const monthItems = await itemsFor(npdes, month);
+  if (monthItems.length) return reopenMissing(tracked, permit, month, monthItems, list24h, accountId);
   const assessed = assessReport(permit, report, list24h);
   const known = new Set(permit.limits.map((l) => l.id));
   const values = worstPerMonth(report, permit).filter((r) => known.has(r.limitId)).map((r) => [r.limitId, r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', r.unit || null, 'import', npdes]);
   for (const s of batches('REPLACE INTO dmr_value (limit_id,month,value_std,nodi,violation,rnc,received,limit_std,qualifier,unit,source,npdes) VALUES', values)) {
+    await sql.executeRaw(s);
+  }
+  // every value the report carried, concentration and load alike, for the packet and the panels
+  const unitOf = new Map(permit.limits.map((l) => [l.id, l.unit]));
+  const reported = worstPerMonth(report, permit, true).filter((r) => known.has(r.limitId))
+    .map((r) => [r.limitId, r.month, r.unit || unitOf.get(r.limitId) || '', r.value, r.nodi || '', r.limit ?? null, r.qualifier || '', npdes]);
+  for (const s of batches('REPLACE INTO report_value (limit_id,month,unit,value_std,nodi,limit_std,qualifier,npdes) VALUES', reported)) {
     await sql.executeRaw(s);
   }
   const updated = await loadPermit(npdes);
@@ -80,23 +89,60 @@ export async function addReport(npdes, rows, accountId) {
   await writeStatus(st);
 
   const outfalls = await syncOutfallItems(npdes, updated);
-  const created = await openWork(tracked, updated, assessed, outfalls);
-  const audit = await appendAudit('import', npdes, { month: assessed.month, values: values.length, before: assessed.before, after: assessed.after, created: created.map((c) => c.key), by: accountId });
+  const { created, failed } = await openWork(tracked, updated, assessed, outfalls);
+  const audit = await appendAudit('import', npdes, { month: assessed.month, values: values.length, before: assessed.before, after: assessed.after, created: created.map((c) => c.key), refused: failed.map((f) => f.summary), by: accountId });
   try {
     await publishGlobal(BOARD_CHANNEL, JSON.stringify({ npdes, month: assessed.month, monthsToFlag: st.monthsToFlag, at: Date.now() }));
   } catch (e) {
     console.log(`realtime publish failed: ${e}`);
   }
+  if (failed.length) throw refusedError(failed, assessed.month);
   return { npdes, month: assessed.month, values: values.length, before: assessed.before, after: assessed.after,
     over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked.project_key, audit: audit.hash };
 }
 
-async function openWork(tracked, permit, assessed, outfalls) {
+/** Jira refused some of the month's work items: say which, and how to open them. */
+function refusedError(failed, month) {
+  const label = monthLabel(monthIndex(month));
+  const why = failed.map((f) => (typeof f.error === 'string' ? f.error : JSON.stringify(f.error?.elementErrors?.errors || f.error || ''))).find(Boolean) || '';
+  return new Error(`Jira refused ${failed.length} of the ${label} work items: ${failed.map((f) => f.summary).join('; ')}${why ? ` (${why.slice(0, 200)})` : ''}. `
+    + `The values are saved, and sign-off stays refused until every value over its limit has its item. Add the ${label} report again to open the missing ones.`);
+}
+
+/**
+ * A month already has work items: open only the ones its stored values call for and Outfall has no
+ * record of (Jira refused them the first time); refuse when nothing is missing.
+ */
+async function reopenMissing(tracked, permit, month, monthItems, list24h, accountId) {
+  const label = monthLabel(monthIndex(month));
+  const report = monthItems.find((i) => i.kind === 'report');
+  const missing = missingItems(monthRows(permit, month), monthItems, list24h);
+  if (report && !missing.length) {
+    throw new Error(`${label} is already added for ${permit.npdes} (${report.issue_key}). Outfall opens a month's work once.`);
+  }
+  // the month as stored, read against the permit as it stood before it
+  const rows = monthValues(permit, month).map((v) => ({ limitId: permit.limits[v[0]].id, month, value: v[2], nodi: v[3], limit: v[7], qualifier: v[8], unit: v[9] }));
+  const assessed = assessReport({ ...permit, values: permit.values.filter((v) => v[1] !== month), reported: [] }, rows, list24h);
+  const want = new Set([...(report ? [] : ['report||']), ...missing.map((m) => `${m.kind}|${m.outfall}|${m.parameter}`)]);
+  const outfalls = await syncOutfallItems(permit.npdes, permit);
+  const { created, failed } = await openWork(tracked, permit, assessed, outfalls, want);
+  const audit = await appendAudit('import-reopen', permit.npdes, { month, created: created.map((c) => c.key), refused: failed.map((f) => f.summary), by: accountId });
+  if (failed.length) throw refusedError(failed, month);
+  return { npdes: permit.npdes, month, values: rows.length, before: assessed.before, after: assessed.after,
+    over: assessed.over.length, investigations: assessed.groups.length, created, projectKey: tracked.project_key, audit: audit.hash, reopened: true };
+}
+
+/**
+ * Open the month's work items. With `want`, only those keys ("report||", "over|outfall|parameter",
+ * "24h|outfall|parameter"). What Jira refuses comes back in `failed`.
+ */
+async function openWork(tracked, permit, assessed, outfalls, want = null) {
+  const wanted = (k) => !want || want.has(k);
   const label = monthLabel(monthIndex(assessed.month));
   const project = { id: tracked.project_id };
   const issuetype = { id: tracked.outfall_issue };
   const base = { npdes: permit.npdes, month: assessed.month };
-  const updates = [{
+  const updates = wanted('report||') ? [{
     fields: {
       project, issuetype, labels: ['outfall', 'outfall-report'],
       summary: `Monthly report · ${label} · ${permit.npdes}`,
@@ -107,13 +153,13 @@ async function openWork(tracked, permit, assessed, outfalls) {
       ]),
     },
     properties: [{ key: ITEM_PROP, value: { ...base, kind: 'report' } }],
-  }];
+  }] : [];
   for (const g of assessed.groups) {
     const name = pollutantName(g.name);
     const statOf = (o) => (o.limit.monthlyAvg ? 'monthly average' : (o.limit.statDesc || 'limit').toLowerCase());
     const lines = g.values.map((o) => `${statOf(o)}: ${formatValue(o.value)} ${o.unit} against ${formatValue(o.limitValue)} (${Math.round(o.pct)}% over${o.far ? ', far over the limit' : ''})`);
     const m = g.monthly;
-    updates.push({
+    if (wanted(`over|${g.outfall}|${g.parameter}`)) updates.push({
       fields: {
         project, issuetype,
         labels: ['outfall', 'outfall-over', ...(g.flagNext ? ['epa-flag-next'] : [])],
@@ -128,7 +174,7 @@ async function openWork(tracked, permit, assessed, outfalls) {
       },
       properties: [{ key: ITEM_PROP, value: { ...base, kind: 'over', parameter: g.parameter, outfall: g.outfall } }],
     });
-    if (g.needs24h) {
+    if (g.needs24h && wanted(`24h|${g.outfall}|${g.parameter}`)) {
       const o = g.needs24h;
       updates.push({
         fields: {
@@ -145,16 +191,11 @@ async function openWork(tracked, permit, assessed, outfalls) {
     }
   }
   /** @type {{ request: any, issue: { id: string, key: string } }[]} */
-  const made = [];
-  for (let i = 0; i < updates.length; i += 50) {
-    const chunk = updates.slice(i, i + 50);
-    const r = await post(route`/rest/api/3/issue/bulk`, { issueUpdates: chunk });
-    const m = matchBulk(chunk, r);
-    if (m.failed.length) console.log('bulk create errors', JSON.stringify(m.failed.map((f) => ({ kind: f.request.properties[0].value.kind, error: f.error }))).slice(0, 800));
-    made.push(...m.made);
-  }
+  const { made, failed } = await createInChunks(updates,
+    async (chunk) => matchBulk(chunk, await post(route`/rest/api/3/issue/bulk`, { issueUpdates: chunk })),
+    (m) => recordItems(m.map(({ issue, request }) => ({ key: issue.key, id: issue.id, ...request.properties[0].value }))));
+  if (failed.length) console.log('bulk create errors', JSON.stringify(failed).slice(0, 800));
   const result = made.map(({ issue, request }) => ({ key: issue.key, id: issue.id, kind: request.properties[0].value.kind }));
-  await recordItems(made.map(({ issue, request }) => ({ key: issue.key, id: issue.id, ...request.properties[0].value })));
   // link each new item to its outfall
   const outfallKey = new Map(outfalls.map((o) => [o.outfall, o.key]));
   for (let i = 0; i < result.length; i++) {
@@ -167,5 +208,5 @@ async function openWork(tracked, permit, assessed, outfalls) {
       console.log(`link failed: ${e}`);
     }
   }
-  return result;
+  return { created: result, failed };
 }

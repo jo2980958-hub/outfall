@@ -64,12 +64,19 @@ test('an unreadable item refuses even when its cause is on record', () => {
   assert.equal(decide(g.reports24h, g.noCause, g.unreadable).result, false);
   assert.deepEqual(blockerList(g.reports24h, g.noCause, g.unreadable), ["Outfall couldn't read A-1 and A-2 just now, so it can't confirm this report is ready. Try again in a minute"]);
 });
-test('a 404 24-hour report drops out, a live one still blocks', () => {
+test('deleting a 24-hour report does not clear it: the report is still owed', () => {
   const items = [{ issue_key: 'A-2', kind: '24h' }, { issue_key: 'A-3', kind: '24h' }];
   const status = new Map([['A-2', failedRead(httpError(404))], ['A-3', { status: 'To Do', done: false }]]);
   const g = guardInputs(items, status);
   assert.deepEqual(g.unreadable, []);
-  assert.deepEqual(g.reports24h.map((r) => r.key), ['A-3']);
+  assert.deepEqual(g.reports24h.map((r) => r.key), ['A-2', 'A-3']);
+  assert.equal(decide(g.reports24h, g.noCause, g.unreadable).result, false);
+  assert.equal(blockerList(g.reports24h, g.noCause)[0], '24-hour report A-2 was deleted from Jira but is still owed: it is missing the phone date, written date and reference');
+});
+test('a deleted 24-hour report with its record filled in no longer blocks', () => {
+  const items = [{ issue_key: 'A-2', kind: '24h', phoned_on: '2026-09-04', written_on: '2026-09-08', report_ref: 'DEP 4471' }];
+  const g = guardInputs(items, new Map([['A-2', failedRead(httpError(404))]]));
+  assert.deepEqual(decide(g.reports24h, g.noCause, g.unreadable), { result: true });
 });
 test('items read cleanly pass through unchanged', () => {
   const items = [{ issue_key: 'A-1', kind: 'over', cause: 'storm', note: 'rain' }];
@@ -86,4 +93,48 @@ test('a deleted over-the-limit item with its cause recorded no longer blocks', (
   const items = [{ issue_key: 'A-1', kind: 'over', cause: 'storm', note: 'heavy rain' }];
   const g = guardInputs(items, new Map([['A-1', failedRead(httpError(404))]]));
   assert.deepEqual(decide(g.reports24h, g.noCause, g.unreadable), { result: true });
+});
+
+test('a value over its limit with no work item refuses sign-off', async () => {
+  const { missingItems } = await import('./signoff-rules.js');
+  const rows = [
+    { outfall: '001', parameter: '00610', name: 'Ammonia', stat: 'monthly average', over: true },
+    { outfall: '001', parameter: '74055', name: 'Fecal coliform', stat: 'inst max', over: true },
+    { outfall: '001', parameter: '00530', name: 'Total suspended solids', stat: 'monthly average', over: false },
+  ];
+  // Jira refused the ammonia item and the 24-hour report; fecal coliform's over item was made
+  const items = [{ kind: 'over', outfall: '001', parameter: '74055' }];
+  const missing = missingItems(rows, items, ['74055']);
+  assert.deepEqual(missing.map((m) => [m.kind, m.parameter]), [['over', '00610'], ['24h', '74055']]);
+  const d = decide([], [], [], missing);
+  assert.equal(d.result, false);
+  assert.match(d.errorMessage, /Ammonia at outfall 001 is over its limit but has no over-the-limit work item/);
+  assert.match(d.errorMessage, /Fecal coliform at outfall 001 broke a maximum listed for 24-hour reporting but has no 24-hour report on file/);
+  assert.match(d.errorMessage, /40 CFR 122\.41\(l\)\(6\)/);
+  // a deleted item still counts as opened (it blocks on its own); with every item there, nothing is missing
+  assert.deepEqual(missingItems(rows, [...items, { kind: 'over', outfall: '001', parameter: '00610' }, { kind: '24h', outfall: '001', parameter: '74055' }], ['74055']), []);
+  // a maximum not on the 24-hour list needs no 24-hour report
+  assert.deepEqual(missingItems(rows, [...items, { kind: 'over', outfall: '001', parameter: '00610' }], []), []);
+});
+
+test('a treatment upset that breaks a limit owes a 24-hour report (40 CFR 122.41(l)(6)(ii)(B))', async () => {
+  const { missingItems, owed24h, guardInputs: inputs } = await import('./signoff-rules.js');
+  const rows = [{ outfall: '001', parameter: '00610', name: 'Ammonia', stat: 'monthly average', over: true }];
+  const upset = [{ issue_key: 'A-1', kind: 'over', outfall: '001', parameter: '00610', cause: 'Treatment upset', note: 'Nitrification lost' }];
+  // no 24-hour item yet: refused, and the sentence says how to open one
+  const missing = missingItems(rows, upset, []);
+  assert.deepEqual(missing.map((m) => [m.kind, m.upset]), [['24h', true]]);
+  const d = decide([], [], [], missing);
+  assert.equal(d.result, false);
+  assert.match(d.errorMessage, /Ammonia at outfall 001 broke its limit in a treatment upset, which needs a 24-hour report, and none is on file/);
+  // once opened, it blocks until filled in and closed
+  const items = [...upset, { issue_key: 'A-2', kind: '24h', outfall: '001', parameter: '00610' }];
+  const g = inputs(items, new Map([['A-2', { status: 'To Do', done: false }]]), owed24h(rows, items, []));
+  assert.deepEqual(missingItems(rows, items, []), []);
+  assert.equal(decide(g.reports24h, g.noCause, g.unreadable).result, false);
+  // any other cause owes none; a 24-hour item opened for an upset whose cause was changed stops blocking
+  const storm = [{ ...upset[0], cause: 'Storm or high inflow' }, items[1]];
+  assert.deepEqual(missingItems(rows, [storm[0]], []), []);
+  const s = inputs(storm, new Map([['A-2', { status: 'To Do', done: false }]]), owed24h(rows, storm, []));
+  assert.deepEqual(decide(s.reports24h, s.noCause, s.unreadable), { result: true });
 });

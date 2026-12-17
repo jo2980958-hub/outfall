@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { splitCsv, blankSheet, parseReport, monthOf } from './report-csv.js';
+import { validateRows } from './validate-rows.js';
+import { assessReport, worstPerMonth } from './assess.js';
+import { statusOf } from '../permits/status.js';
 
 const chunk = JSON.parse(readFileSync(new URL('../permits/snapshot/chunks/c000.json', import.meta.url), 'utf8'));
 const permit = chunk.permits.find((p) => p.npdes === 'OH0026026');
@@ -51,4 +54,78 @@ test('no-data codes come through without a value', () => {
   const l = permit.limits[0];
   const r = parseReport(`outfall,parameter,location,statistic,month,value,nodi\n${l.outfall},${l.parameter},${l.location},${l.statBase},2026-09,,C`, permit);
   assert.deepEqual(r.rows[0], { limitId: l.id, month: '2026-09', value: null, nodi: 'C' });
+});
+
+// Spring Creek (PA0026239): ammonia's monthly average carries a concentration and a load, and its
+// concentration limit changes with the season (1 mg/L in September).
+const all = [0, 1, 2].map((i) => JSON.parse(readFileSync(new URL(`../permits/snapshot/chunks/c00${i}.json`, import.meta.url), 'utf8'))).flatMap((c) => c.permits);
+const spring = all.find((p) => p.npdes === 'PA0026239');
+const nextReports = JSON.parse(readFileSync(new URL('../permits/snapshot/reports.json', import.meta.url), 'utf8'));
+// the bundled September report, as reports/add-report.js bundledReport() reads it
+const bundled = nextReports.PA0026239.rows.map((v) => ({ limitId: nextReports.PA0026239.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], unit: v[9] }));
+const AMMONIA = 'PA0026239/001/00610/1/MK';
+
+/** Fill the blank sheet with the bundled values whose limit and unit match a sheet line. */
+function fillSheet(permit, rows) {
+  const lines = blankSheet(permit, '2026-09').trim().split('\n');
+  const out = [lines[0]];
+  for (const line of lines.slice(1)) {
+    const f = splitCsv(line);
+    const id = `${permit.npdes}/${f[0]}/${f[1]}/${f[2]}/${f[3]}`;
+    const r = rows.find((x) => x.limitId === id && x.unit === f[6]);
+    out.push(r ? line.replace(/,,$/, `,${r.value ?? ''},${r.nodi}`) : line);
+  }
+  return out.join('\n');
+}
+
+test('the blank sheet has a line per limit and unit, with the limit in force that month', () => {
+  const lines = blankSheet(spring, '2026-09').trim().split('\n').slice(1).map(splitCsv);
+  const ammonia = lines.filter((f) => f[1] === '00610' && f[3] === 'MK');
+  assert.deepEqual(ammonia.map((f) => [f[5], f[6]]), [['<= 22.7', 'kg/d'], ['<= 1', 'mg/L']]);
+  // seasonal: December's concentration limit is 4 mg/L, not September's 1
+  const dec = blankSheet(spring, '2026-12').trim().split('\n').slice(1).map(splitCsv).find((f) => f[1] === '00610' && f[3] === 'MK' && f[6] === 'mg/L');
+  assert.equal(dec[5], '<= 4');
+});
+
+test('a lab typing the real September ammonia concentration gets it read against 1 mg/L', () => {
+  const lines = blankSheet(spring, '2026-09').trim().split('\n');
+  const i = lines.findIndex((l) => l.includes(',00610,1,MK,') && l.includes(',mg/L,'));
+  const r = parseReport([lines[0], lines[i].replace(/,,$/, ',3.5,')].join('\n'), spring);
+  assert.deepEqual(r.rows, [{ limitId: AMMONIA, month: '2026-09', value: 3.5, nodi: '', limit: 1, qualifier: '<=', unit: 'mg/L' }]);
+  const v = validateRows(r.rows, spring);
+  assert.ok(v.ok);
+  const a = assessReport(spring, v.rows, []);
+  assert.equal(a.over.length, 1);
+  assert.equal(a.before, 1);
+  assert.equal(a.after, 0);
+});
+
+test('a hand-made CSV with a unit but no limit column takes the limit in force for that unit', () => {
+  const r = parseReport('outfall,parameter,location,statistic,month,value,unit\n001,00610,1,MK,2026-09,3.5,mg/L', spring);
+  assert.equal(r.rows[0].limit, 1);
+});
+
+test('the real September values through the CSV move Spring Creek exactly as the bundled report does', () => {
+  const viaCsv = parseReport(fillSheet(spring, bundled), spring);
+  assert.equal(viaCsv.skipped.length, 0);
+  const v = validateRows(viaCsv.rows, spring);
+  assert.ok(v.ok);
+  const a = assessReport(spring, v.rows, ['74055']);
+  const b = assessReport(spring, bundled, ['74055']);
+  assert.deepEqual([a.before, a.after], [1, 0]);
+  assert.deepEqual([a.before, a.after], [b.before, b.after]);
+  assert.deepEqual(a.groups.map((g) => [g.parameter, g.flagNext, Boolean(g.needs24h)]).sort(), b.groups.map((g) => [g.parameter, g.flagNext, Boolean(g.needs24h)]).sort());
+  // every value the sheet carried is read against the same limit the bundled report holds
+  for (const r of v.rows) {
+    const same = bundled.find((x) => x.limitId === r.limitId && x.unit === r.unit);
+    assert.ok(Math.abs(same.limit - r.limit) <= 1e-6 * Math.max(1, same.limit), `${r.limitId} ${r.unit}: ${r.limit} vs ${same.limit}`);
+  }
+  // and the stored month gives the same status as the bundled one
+  const store = (rows) => {
+    const idx = new Map(spring.limits.map((l, i) => [l.id, i]));
+    const kept = worstPerMonth(rows, spring).map((r) => [idx.get(r.limitId), r.month, r.value, r.nodi || '', '', '', '', r.limit ?? null, r.qualifier || '', r.unit || '', 'import']);
+    return statusOf({ ...spring, values: [...spring.values, ...kept] }, '2026-09').monthsToFlag;
+  };
+  assert.equal(store(v.rows), store(bundled));
+  assert.equal(store(v.rows), 0);
 });

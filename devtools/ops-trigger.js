@@ -82,6 +82,7 @@ export const OPS = {
     await sql.prepare('DELETE FROM report_24h WHERE issue_key IN (SELECT issue_key FROM month_item WHERE npdes = ?)').bindParams(q.npdes).execute();
     await sql.prepare('DELETE FROM month_item WHERE npdes = ?').bindParams(q.npdes).execute();
     await sql.prepare("DELETE FROM dmr_value WHERE npdes = ? AND source = 'import'").bindParams(q.npdes).execute();
+    await sql.prepare('DELETE FROM report_value WHERE npdes = ?').bindParams(q.npdes).execute();
     const s = statusOf(await loadPermit(q.npdes), SNAPSHOT.through);
     await writeStatus(s);
     return { deleted, status: s };

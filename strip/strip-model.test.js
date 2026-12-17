@@ -28,3 +28,25 @@ test('strip rows carry six cells each', () => {
   const m = prepare(lancaster);
   for (const r of stripAt(m, monthIndex('2025-09')).rows) assert.equal(r.cells.length, 6);
 });
+
+test('Spring Creek after September: the chart draws ammonia in mg/L, as its other months are', async () => {
+  const { worstPerMonth } = await import('../reports/assess.js');
+  const all = [0, 1, 2].flatMap((i) => JSON.parse(readFileSync(new URL(`../permits/snapshot/chunks/c00${i}.json`, import.meta.url), 'utf8')).permits);
+  const spring = all.find((p) => p.npdes === 'PA0026239');
+  const rep = JSON.parse(readFileSync(new URL('../permits/snapshot/reports.json', import.meta.url), 'utf8')).PA0026239;
+  const sept = rep.rows.map((v) => ({ limitId: rep.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], unit: v[9] }));
+  const idx = new Map(spring.limits.map((l, i) => [l.id, i]));
+  const asRow = (r) => [idx.get(r.limitId), r.month, r.value, r.nodi, '', '', '', r.limit, r.qualifier, r.unit, 'import'];
+  // the count reads the worst value (the load, 3.6 times its limit) ...
+  const stored = { ...spring, values: [...spring.values, ...worstPerMonth(sept, spring).map(asRow)] };
+  const loadOnly = stripAt(prepare(stored), monthIndex('2026-09')).rows.find((r) => r.limit.id === 'PA0026239/001/00610/1/MK');
+  assert.equal(loadOnly.cells.at(-1).unit, 'kg/d');
+  // ... and with every reported value on hand the chart prints the concentration, still far over
+  const m = prepare({ ...stored, reported: worstPerMonth(sept, spring, true).map(asRow) });
+  const row = stripAt(m, monthIndex('2026-09')).rows.find((r) => r.limit.id === 'PA0026239/001/00610/1/MK');
+  const units = row.cells.filter((c) => c.reported).map((c) => c.unit);
+  assert.deepEqual([...new Set(units)], ['mg/L']);
+  const last = row.cells.at(-1);
+  assert.deepEqual([last.value, last.limitThen, last.far], [3.5, 1, true]);
+  assert.equal(row.monthsToFlag, 0);
+});

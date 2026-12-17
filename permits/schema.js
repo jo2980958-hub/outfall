@@ -45,6 +45,11 @@ const MIGRATIONS = [
     issue_key VARCHAR(24) PRIMARY KEY, phoned_on CHAR(10), written_on CHAR(10), reference VARCHAR(120),
     by_account VARCHAR(80), saved_ms BIGINT)`],
   ['014-status-ceiling', 'ALTER TABLE permit_status ADD COLUMN ceiling TEXT'],
+  // Every value a month's report carried, one per limit and unit. dmr_value keeps the one EPA's
+  // comparison counts (the worst), so a concentration and its load land here side by side.
+  ['015-report-value', `CREATE TABLE IF NOT EXISTS report_value (
+    limit_id VARCHAR(80), month CHAR(7), unit VARCHAR(40), value_std DOUBLE NULL, nodi VARCHAR(4), limit_std DOUBLE,
+    qualifier VARCHAR(2), npdes VARCHAR(16), PRIMARY KEY (limit_id, month, unit), INDEX report_value_npdes (npdes))`],
 ];
 
 let applied = false;

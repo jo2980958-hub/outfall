@@ -5,6 +5,7 @@ import { useState } from 'preact/hooks';
 import { router } from '@forge/bridge';
 import { call } from '../ui/api.js';
 import { formatValue } from '../strip/words.js';
+import { writtenLate, WRITTEN_DAYS } from '../guard/record-checks.js';
 import { vsLimit, worstFirst, limitWord } from './value-words.js';
 
 export const errorText = (e) => String((e && e.message) || e).replace(/^Error: /, '');
@@ -94,10 +95,10 @@ export function CauseForm({ inv, causes, locked, fromReport, primary, reload, on
     run(async () => {
       if (!cause) throw new Error('Choose a cause first.');
       if (note.trim().length < 5) throw new Error('Add a short note on what happened (a few words is enough).');
-      await call('set-cause', { cause, note, ...(fromReport ? { issueKey: inv.key } : {}) });
+      const r = await call('set-cause', { cause, note, ...(fromReport ? { issueKey: inv.key } : {}) });
       await reload();
       onSaved?.();
-      return `Saved for ${inv.key}.`;
+      return `Saved for ${inv.key}.${upsetOpened(r)}`;
     });
   };
   return (
@@ -132,7 +133,7 @@ export function RecordForm({ rec, today, locked, fromReport, primary, reload, on
   const [state, run] = useAction();
   const id = `rec-${rec.key}`;
   const summary = (
-    <p class="issue-recorded">Phoned <b class="num">{rec.phonedOn || 'not recorded'}</b> · written report <b class="num">{rec.writtenOn || 'not recorded'}</b> · reference <b>{rec.reference || 'not recorded'}</b></p>
+    <p class="issue-recorded">Phoned <b class="num">{rec.phonedOn || 'not recorded'}</b> · written report <b class="num">{rec.writtenOn || 'not recorded'}</b> · reference <b>{rec.reference || 'not recorded'}</b>{writtenLate(rec) > 0 && <span class="subtle"> · the written report went {writtenLate(rec) + WRITTEN_DAYS} days after the call; 40 CFR 122.41(l)(6)(i) allows {WRITTEN_DAYS}</span>}</p>
   );
   if (locked) return summary;
   if (!editing) {
@@ -173,6 +174,12 @@ export function RecordForm({ rec, today, locked, fromReport, primary, reload, on
       </div>
     </form>
   );
+}
+
+/** " Opened 24-hour report X: ..." when an upset cause opened one. @param {any} r */
+export function upsetOpened(r) {
+  const keys = r?.opened24h || [];
+  return keys.length ? ` Opened 24-hour report ${keys.join(', ')}: an upset that breaks a limit is reported within 24 hours.` : '';
 }
 
 export function causeLozenge(inv) {

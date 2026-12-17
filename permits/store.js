@@ -1,16 +1,20 @@
 // Read permits back out of Forge SQL in the same shape the snapshot uses, so the engine (on the
 // server or in the browser) sees one format.
 import { sql } from '@forge/sql';
+import { migrate } from './schema.js';
 
 /**
  * @param {string} npdes
  * @returns {Promise<any | null>} bundle-shaped permit with limits, values, quarters, enforcement
  */
 export async function loadPermit(npdes) {
+  // report_value arrived in a later migration: an upgraded install may not have run it yet
+  await migrate();
   const p = (await sql.prepare('SELECT * FROM permit WHERE npdes = ?').bindParams(npdes).execute()).rows[0];
   if (!p) return null;
   const limits = (await sql.prepare('SELECT * FROM limit_def WHERE npdes = ? ORDER BY ord').bindParams(npdes).execute()).rows;
   const vals = (await sql.prepare('SELECT * FROM dmr_value WHERE npdes = ? ORDER BY month').bindParams(npdes).execute()).rows;
+  const reported = (await sql.prepare('SELECT * FROM report_value WHERE npdes = ? ORDER BY month').bindParams(npdes).execute()).rows;
   const quarters = (await sql.prepare('SELECT yq, hlrnc, nume90 FROM epa_quarter WHERE npdes = ? ORDER BY yq').bindParams(npdes).execute()).rows;
   const enf = (await sql.prepare('SELECT * FROM enforcement WHERE npdes = ?').bindParams(npdes).execute()).rows;
   const index = new Map(limits.map((l, i) => [l.id, i]));
@@ -25,6 +29,9 @@ export async function loadPermit(npdes) {
     })),
     values: vals.filter((v) => index.has(v.limit_id)).map((v) => [index.get(v.limit_id), v.month, num(v.value_std), v.nodi || '',
       v.violation || '', v.rnc || '', v.received || '', num(v.limit_std), v.qualifier || '', v.unit || '', v.source]),
+    // every value an added month's report carried, one per limit and unit, in the same shape
+    reported: reported.filter((v) => index.has(v.limit_id)).map((v) => [index.get(v.limit_id), v.month, num(v.value_std), v.nodi || '',
+      '', '', '', num(v.limit_std), v.qualifier || '', v.unit || '', 'import']),
     quarters: quarters.map((q) => [q.yq, q.hlrnc, Number(q.nume90)]),
     enforcement: enf.map((e) => [e.settled, e.kind, e.agency, Number(e.fed_penalty) || 0, Number(e.state_penalty) || 0, e.enf_id])
       .sort((a, b) => (a[0].slice(-4) + a[0]).localeCompare(b[0].slice(-4) + b[0])),

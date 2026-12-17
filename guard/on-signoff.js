@@ -64,28 +64,35 @@ export async function buildPacket(issueKey, extra = {}) {
 /**
  * Write the packet to Confluence: one page per monthly report, in the space chosen in Outfall settings.
  * Signing off again updates that page rather than adding another. Null when Outfall is not in Confluence.
- * @param {any} data @param {{ id?: string } | null | undefined} previous the page written at an earlier sign-off
+ * A failed update of a page that is still there keeps that page (marked notUpdated) rather than
+ * writing a second one.
+ * @param {any} data @param {{ id?: string, url?: string } | null | undefined} previous the page written at an earlier sign-off
+ * @param {(path: any, init?: any) => Promise<any>} [request]
+ * @param {() => Promise<{ id: string } | null>} [spaceOf]
  */
-async function writeConfluence(data, previous) {
+export async function writeConfluence(data, previous, request = (path, init) => asApp().requestConfluence(path, init), spaceOf = packetSpace) {
   const body = { representation: 'storage', value: packetStorage(data) };
   const json = { 'Content-Type': 'application/json', Accept: 'application/json' };
   const link = (page) => ({ id: String(page.id), url: `${page._links?.base || ''}${page._links?.webui || ''}` });
   if (previous?.id) {
-    const cur = await asApp().requestConfluence(route`/wiki/api/v2/pages/${previous.id}`);
+    const cur = await request(route`/wiki/api/v2/pages/${previous.id}`);
+    // a page Confluence couldn't be asked about just now is not known to be gone: keep it
+    if (!cur.ok && cur.status !== 404) { console.log(`confluence read ${cur.status}`); return { ...previous, notUpdated: true }; }
     // only a live page is updated; one a user binned or archived is left there and a new page is written instead
     const page = cur.ok ? await cur.json() : null;
     if (page?.status === 'current') {
-      const r = await asApp().requestConfluence(route`/wiki/api/v2/pages/${previous.id}`, {
+      const r = await request(route`/wiki/api/v2/pages/${previous.id}`, {
         method: 'PUT', headers: json,
         body: JSON.stringify({ id: String(previous.id), status: 'current', title: page.title, body, version: { number: (page.version?.number || 1) + 1, message: 'Signed off again' } }),
       });
       if (r.ok) return link(await r.json());
       console.log(`confluence update ${r.status} ${(await r.text()).slice(0, 200)}`);
+      return { ...previous, notUpdated: true };
     }
   }
-  const space = await packetSpace();
+  const space = await spaceOf();
   if (!space) return null;
-  const create = (title) => asApp().requestConfluence(route`/wiki/api/v2/pages`, {
+  const create = (title) => request(route`/wiki/api/v2/pages`, {
     method: 'POST', headers: json, body: JSON.stringify({ spaceId: space.id, status: 'current', title, body }),
   });
   let r = await create(data.title);
@@ -119,13 +126,16 @@ export async function onIssueUpdated(event) {
   const signedAt = new Date().toISOString();
   await setIssueProperty(key, PACKET_PROP, packetRecord({ signedBy, signedAt, auditHash: audit.hash }, previous));
   const data = await buildPacket(key, { signedBy, auditHash: audit.hash });
-  const page = await writeConfluence(data, previous);
-  await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash, page });
-  await appendAudit('packet', item.npdes, { key, month: item.month, confluence: page ? page.id : null });
+  const written = await writeConfluence(data, previous);
+  // a write that failed keeps the earlier page, so the next sign-off updates it rather than adding another
+  const { notUpdated, ...page } = written || previous || {};
+  await setIssueProperty(key, PACKET_PROP, packetRecord({ signedBy, signedAt, auditHash: audit.hash }, page.id ? page : null));
+  const ok = Boolean(written && !notUpdated);
+  await appendAudit('packet', item.npdes, { key, month: item.month, confluence: ok ? page.id : null });
   await post(route`/rest/api/3/issue/${key}/comment`, {
     body: adf([
       `Signed off. Certification packet for ${data.monthLabel}: ${data.rows.length} values, ${data.overCount} over a limit, ${data.reports24h.length} 24-hour report(s) on file, ${data.causes.length} cause(s) recorded.`,
-      page ? `Confluence page: ${page.url}` : 'Download the packet from the Outfall panel on this work item.',
+      ok ? `Confluence page: ${page.url}` : `${page.id ? `The Confluence page ${page.url} could not be updated this time. ` : ''}Download the packet from the Outfall panel on this work item.`,
       `Audit-chain hash: ${audit.hash}`,
     ]),
   });

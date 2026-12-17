@@ -2,7 +2,7 @@
 // Runs in the browser and in tests; no Forge imports.
 import { buildSeries, permitStatus, flaggedQuarters } from '../engine/permit.js';
 import { windowCells, monthsToFlag, WINDOW, NO_DATA } from '../engine/window.js';
-import { farOverLine } from '../engine/limits.js';
+import { farOverLine, isOver, overPercent, isQualifier } from '../engine/limits.js';
 import { monthIndex, fiscalQuarter, quarterStart } from '../engine/calendar.js';
 import { engineInputs } from '../permits/from-bundle.js';
 
@@ -19,7 +19,25 @@ export function prepare(permit) {
   for (const v of permit.values) {
     const id = limits[v[0]].id;
     if (!raw.has(id)) raw.set(id, new Map());
-    raw.get(id).set(monthIndex(v[1]), { value: v[2], nodi: v[3], epaMark: v[4], limit: v[7] ?? limits[v[0]].limit, unit: v[9] || limits[v[0]].unit, source: v[10] || 'snapshot' });
+    raw.get(id).set(monthIndex(v[1]), { value: v[2], nodi: v[3], epaMark: v[4], limit: v[7] ?? limits[v[0]].limit, qualifier: v[8] || limits[v[0]].qualifier, unit: v[9] || limits[v[0]].unit, source: v[10] || 'snapshot' });
+  }
+  // an added month carries a concentration and a load: print the one in the unit the limit's other
+  // months use, when it tells the same story (over, far over) as the value the count reads
+  const usual = usualUnits(permit);
+  for (const v of permit.reported || []) {
+    const l = limits[v[0]];
+    const cur = raw.get(l.id)?.get(monthIndex(v[1]));
+    const unit = v[9] || l.unit;
+    if (!cur || cur.unit === usual.get(v[0]) || unit !== usual.get(v[0])) continue;
+    const state = (value, nodi, L, q) => {
+      if (value === null || value === undefined || nodi || !isQualifier(q)) return 'none';
+      if (!isOver(q, L, value)) return 'within';
+      const line = farOverLine(l.group);
+      return line !== null && overPercent(q, L, value) >= line ? 'far' : 'over';
+    };
+    const L = v[7] ?? l.limit;
+    if (state(v[2], v[3], L, v[8] || l.qualifier) !== state(cur.value, cur.nodi, cur.limit, cur.qualifier)) continue;
+    raw.get(l.id).set(monthIndex(v[1]), { ...cur, value: v[2], nodi: v[3], limit: L, qualifier: v[8] || l.qualifier, unit });
   }
   const months = readings.map((r) => r.month);
   const first = months.length ? Math.min(...months) : 0;
@@ -39,6 +57,19 @@ export function prepare(permit) {
     quarters.push({ yq, start: q, epa: epa.get(yq) || '', epaFlag: EPA_FLAG.has(epa.get(yq) || ''), ours: ours.has(yq) });
   }
   return { permit, limits, monthly, series, raw, first, last, timeline, quarters, epa };
+}
+
+/** The unit each limit's values are most often in (ties go to the permit's own unit). @param {any} permit */
+export function usualUnits(permit) {
+  const out = new Map();
+  permit.limits.forEach((l, i) => {
+    const n = new Map();
+    for (const v of permit.values) if (v[0] === i && v[2] !== null) n.set(v[9] || l.unit, (n.get(v[9] || l.unit) || 0) + 1);
+    let best = l.unit;
+    for (const [u, c] of n) if (c > (n.get(best) || 0)) best = u;
+    out.set(i, best);
+  });
+  return out;
 }
 
 /**

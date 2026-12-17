@@ -3,7 +3,7 @@
 // in memory. Saves run the same checks and the same sign-off rules as the resolvers.
 import { assessReport } from '../reports/assess.js';
 import { monthRows, packetData, packetHtml } from '../guard/packet.js';
-import { blockerList, decide } from '../guard/signoff-rules.js';
+import { blockerList, decide, itemValues } from '../guard/signoff-rules.js';
 import { CAUSES, checkCause, checkNote, check24hRecord } from '../guard/record-checks.js';
 import { buildSeries, permitStatus } from '../engine/permit.js';
 import { engineInputs } from '../permits/from-bundle.js';
@@ -43,7 +43,7 @@ export function panelMock(permits, reports, variant) {
   }
   if (signed) {
     for (const i of items) {
-      if (i.kind === 'over') Object.assign(i, { cause: 'Treatment upset', note: 'Clarifier upset after storm flow', causeBy: 'Janet O', causeAt: '2026-10-06' });
+      if (i.kind === 'over') Object.assign(i, { cause: 'Storm or high inflow', note: 'Clarifier upset after storm flow', causeBy: 'Janet O', causeAt: '2026-10-06' });
       else Object.assign(i, { phonedOn: '2026-09-15', writtenOn: '2026-09-19', reference: 'DEP call log 4471', recordBy: 'Janet O', done: true });
     }
   }
@@ -51,8 +51,7 @@ export function panelMock(permits, reports, variant) {
 
   const view = (i) => {
     const name = values.find((v) => v.outfall === i.outfall && v.parameter === i.parameter)?.name || '';
-    const vs = values.filter((v) => v.outfall === i.outfall && v.parameter === i.parameter && v.over)
-      .filter((v) => i.kind !== '24h' || /max/i.test(v.stat))
+    const vs = itemValues(i, values)
       .map((v) => ({ stat: v.stat, value: v.value, limit: v.limit, qualifier: v.qualifier, unit: v.unit, pct: Math.round(v.pct) }));
     const summary = i.kind === 'over' ? `Over the limit · ${name} · outfall ${i.outfall} · ${label}` : `24-hour report · ${name} maximum · outfall ${i.outfall} · ${label}`;
     return { ...i, name, values: vs, summary, status: i.done ? 'Done' : 'To Do' };

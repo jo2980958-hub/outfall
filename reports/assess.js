@@ -62,8 +62,11 @@ export function groupOver(over) {
   }));
 }
 
-/** Several values for one limit in one month keep the worst, as EPA's comparison does. */
-export function worstPerMonth(rows, permit) {
+/**
+ * Several values for one limit in one month keep the worst, as EPA's comparison does. With
+ * byUnit, one is kept per unit instead, so a concentration and its load both stay.
+ */
+export function worstPerMonth(rows, permit, byUnit = false) {
   const byId = new Map(permit.limits.map((l) => [l.id, l]));
   const keep = new Map();
   const score = (r) => {
@@ -75,7 +78,7 @@ export function worstPerMonth(rows, permit) {
     return [isOver(q, L, r.value) ? 1 : 0, overPercent(q, L, r.value)];
   };
   for (const r of rows) {
-    const k = `${r.limitId}|${r.month}`;
+    const k = `${r.limitId}|${r.month}${byUnit ? `|${r.unit || byId.get(r.limitId)?.unit || ''}` : ''}`;
     const prev = keep.get(k);
     if (!prev) { keep.set(k, r); continue; }
     const a = score(r);

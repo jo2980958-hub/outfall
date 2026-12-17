@@ -45,3 +45,10 @@ test('isMaximum reads the statistic', () => {
   assert.equal(isMaximum({ monthlyAvg: false, statDesc: 'WKLY MAX', statBase: 'DB' }), false);
   assert.equal(isMaximum({ monthlyAvg: true, statDesc: 'MO AVG', statBase: 'MK' }), false);
 });
+
+test('worstPerMonth by unit keeps a concentration and its load', () => {
+  const l = permit.limits.find((x) => x.id === 'PA0026239/001/00610/1/MK');
+  const two = [{ limitId: l.id, month: '2026-09', value: 3.5, limit: 1, unit: 'mg/L' }, { limitId: l.id, month: '2026-09', value: 82.2, limit: 22.7, unit: 'kg/d' }];
+  assert.equal(worstPerMonth(two, permit).length, 1);
+  assert.equal(worstPerMonth(two, permit, true).length, 2);
+});

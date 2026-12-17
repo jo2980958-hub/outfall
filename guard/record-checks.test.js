@@ -43,3 +43,11 @@ test('missing fields are named in form order', () => {
   assert.deepEqual(missing24h({ phonedOn: '2026-09-04', reference: 'x' }), ['written date']);
   assert.deepEqual(missing24h({ phonedOn: 'a', writtenOn: 'b', reference: 'c' }), []);
 });
+
+test('the written report is due within 5 days of the call', async () => {
+  const { writtenLate } = await import('./record-checks.js');
+  assert.equal(writtenLate({ phonedOn: '2026-09-04', writtenOn: '2026-09-09' }), 0);
+  assert.equal(writtenLate({ phonedOn: '2026-09-04', writtenOn: '2026-09-12' }), 3);
+  assert.equal(writtenLate({ phonedOn: '2026-09-04', writtenOn: '' }), 0);
+  assert.equal(writtenLate({ phonedOn: '2026-09-28', writtenOn: '2026-10-05' }), 2);
+});

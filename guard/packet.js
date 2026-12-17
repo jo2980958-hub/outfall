@@ -3,11 +3,24 @@
 // and who chose it, and the audit hash.
 // Written to Confluence when Outfall is installed there; always downloadable from Jira.
 import { rule } from '../rules/rule-book.js';
+import { writtenLate, WRITTEN_DAYS } from './record-checks.js';
 import { isOver, overPercent, isQualifier } from '../engine/limits.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
 import { titleCase, pollutantName, formatValue } from '../strip/words.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
+ * Every value a month holds: what an added report carried (concentration and load alike), else
+ * the one value per limit EPA's records keep. Pure.
+ * @param {any} permit bundle-shaped permit, with `reported` when months were added
+ * @param {string} month "YYYY-MM"
+ */
+export function monthValues(permit, month) {
+  const reported = (permit.reported || []).filter((v) => v[1] === month);
+  const has = new Set(reported.map((v) => v[0]));
+  return [...permit.values.filter((v) => v[1] === month && !has.has(v[0])), ...reported];
+}
 
 /**
  * A month's values against their limits, worst first within each outfall. Pure.
@@ -16,8 +29,7 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
  */
 export function monthRows(permit, month) {
   const rows = [];
-  for (const v of permit.values) {
-    if (v[1] !== month) continue;
+  for (const v of monthValues(permit, month)) {
     const l = permit.limits[v[0]];
     const L = v[7] ?? l.limit;
     const q = v[8] || l.qualifier;
@@ -65,7 +77,8 @@ export function packetStorage(d) {
   const list = (items, line) => (items.length ? `<ul>${items.map((i) => `<li>${line(i)}</li>`).join('')}</ul>` : '<p>None this month.</p>');
   const head = (i) => `${esc(i.key)}: ${esc(i.summary)} (${esc(i.status)})`;
   const filed = (i) => `${head(i)}. Phoned: ${esc(i.phonedOn || 'not recorded')}. Written report sent: ${esc(i.writtenOn || 'not recorded')}. `
-    + `Reference: ${esc(i.reference || 'not recorded')}${i.recordBy ? `. Recorded by ${esc(i.recordBy)}` : ''}.`;
+    + `Reference: ${esc(i.reference || 'not recorded')}${i.recordBy ? `. Recorded by ${esc(i.recordBy)}` : ''}.`
+    + (writtenLate(i) ? ` <strong>The written report went ${writtenLate(i) + WRITTEN_DAYS} days after the call; 40 CFR 122.41(l)(6)(i) allows ${WRITTEN_DAYS}.</strong>` : '');
   const cause = (i) => (i.cause
     ? `${head(i)}. Cause: <strong>${esc(i.cause)}</strong>. Note: ${esc(i.note || '')}. Chosen by ${esc(i.causeBy || 'unknown')}${i.causeAt ? ` on ${esc(String(i.causeAt).slice(0, 10))}` : ''}.`
     : `${head(i)}. No cause recorded.`);

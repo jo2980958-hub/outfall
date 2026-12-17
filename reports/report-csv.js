@@ -26,16 +26,54 @@ export function splitCsv(line) {
 
 const cell = (s) => (/[",\n]/.test(String(s)) ? `"${String(s).replace(/"/g, '""')}"` : String(s));
 
+/** A limit as the sheet prints it: seven significant figures, so 22.69999981 reads 22.7. */
+const sheetNumber = (x) => String(Number(Number(x).toPrecision(7)));
+
 /**
- * The blank sheet for a permit's next month: one row per limit, value left empty.
+ * The limits in force for one limit series in a month, one per unit. A permit's monthly-average
+ * series often carries a concentration (mg/L) and a load (kg/d), and many limits change with the
+ * season. Each unit takes, in order: the limit EPA recorded for the same calendar month in the
+ * latest earlier year; the permit's own limit, when it is in that unit; the unit's latest limit. Pure.
+ * @param {any} permit bundle-shaped permit
+ * @param {number} index position of the limit in permit.limits
+ * @param {string} month "YYYY-MM"
+ * @returns {{ limit: number, qualifier: string, unit: string }[]}
+ */
+export function limitsInForce(permit, index, month) {
+  const l = permit.limits[index];
+  const mm = month.slice(5);
+  const sameMonth = new Map();
+  const latest = new Map();
+  for (const v of permit.values) {
+    if (v[0] !== index || v[1] >= month || v[7] === null || v[7] === undefined || !Number.isFinite(Number(v[7]))) continue;
+    const unit = v[9] || l.unit;
+    if (!latest.has(unit) || v[1] > latest.get(unit)[1]) latest.set(unit, v);
+    if (v[1].slice(5) === mm && (!sameMonth.has(unit) || v[1] > sameMonth.get(unit)[1])) sameMonth.set(unit, v);
+  }
+  const units = new Set([...latest.keys(), l.unit]);
+  const out = [];
+  for (const unit of units) {
+    const v = sameMonth.get(unit);
+    if (v) out.push({ limit: Number(v[7]), qualifier: v[8] || l.qualifier, unit });
+    else if (unit === l.unit) out.push({ limit: l.limit, qualifier: l.qualifier, unit });
+    else { const x = latest.get(unit); out.push({ limit: Number(x[7]), qualifier: x[8] || l.qualifier, unit }); }
+  }
+  return out.sort((a, b) => a.unit.localeCompare(b.unit));
+}
+
+/**
+ * The blank sheet for a permit's next month: one row per limit and unit, with the limit in force
+ * that month, value left empty.
  * @param {any} permit bundle-shaped permit
  * @param {string} month "YYYY-MM"
  */
 export function blankSheet(permit, month) {
   const lines = [SHEET.join(',')];
-  for (const l of permit.limits) {
-    lines.push([l.outfall, l.parameter, l.location, l.statBase, l.name, `${l.qualifier} ${l.limit}`, l.unit, month, '', ''].map(cell).join(','));
-  }
+  permit.limits.forEach((l, i) => {
+    for (const f of limitsInForce(permit, i, month)) {
+      lines.push([l.outfall, l.parameter, l.location, l.statBase, l.name, `${f.qualifier} ${sheetNumber(f.limit)}`, f.unit, month, '', ''].map(cell).join(','));
+    }
+  });
   return `${lines.join('\n')}\n`;
 }
 
@@ -65,6 +103,8 @@ export function parseReport(text, permit) {
   const missing = need.filter((k) => col(k) < 0);
   if (missing.length) return { rows: [], skipped: [{ line: 1, reason: `missing column ${missing.join(', ')}` }], month: '' };
   const ids = new Set(permit.limits.map((l) => l.id));
+  const index = new Map(permit.limits.map((l, i) => [l.id, i]));
+  const byId = new Map(permit.limits.map((l) => [l.id, l]));
   const rows = [];
   const skipped = [];
   for (let i = 1; i < lines.length; i++) {
@@ -85,6 +125,14 @@ export function parseReport(text, permit) {
     if (echo && col('limit') >= 0 && get('limit') !== '' && Number.isFinite(Number(get('limit')))) {
       row.limit = Number(get('limit'));
       if (get('qualifier')) row.qualifier = get('qualifier');
+    } else if (!echo) {
+      // the sheet's own limit column ("<= 1"), else the limit in force for the row's unit: a
+      // concentration is never read against the load limit
+      const unit = get('unit');
+      const m = get('limit').match(/^(<=|>=|<|>|=)?\s*(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)$/i);
+      const inForce = unit ? limitsInForce(permit, index.get(id), month).find((f) => f.unit === unit) : undefined;
+      if (m) { row.limit = Number(m[2]); row.qualifier = m[1] || (inForce ? inForce.qualifier : byId.get(id).qualifier); } else if (inForce) { row.limit = inForce.limit; row.qualifier = inForce.qualifier; }
+      if (unit) row.unit = unit;
     }
     rows.push(row);
   }

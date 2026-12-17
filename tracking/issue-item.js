@@ -8,8 +8,11 @@ import { PACKET_PROP, buildPacket, displayName } from '../guard/on-signoff.js';
 import { packetHtml, monthRows } from '../guard/packet.js';
 import { appendAudit, auditFor } from '../guard/audit.js';
 import { blockers } from '../guard/signoff-guard.js';
-import { decide, blockerList } from '../guard/signoff-rules.js';
-import { CAUSES, checkCause, checkNote, check24hRecord } from '../guard/record-checks.js';
+import { decide, blockerList, itemValues } from '../guard/signoff-rules.js';
+
+export { itemValues };
+import { CAUSES, UPSET, checkCause, checkNote, check24hRecord } from '../guard/record-checks.js';
+import { open24hForUpsets } from './open-24h.js';
 import { requireProject } from '../jira/permissions.js';
 import { loadPermit } from '../permits/store.js';
 import { monthIndex, monthLabel } from '../engine/calendar.js';
@@ -29,8 +32,7 @@ const today = () => new Date().toISOString().slice(0, 10);
  * @param {Map<string, string>} names account id -> display name
  */
 function itemView(row, st, rows, names) {
-  const values = rows.filter((r) => r.outfall === row.outfall && r.parameter === row.parameter && r.over)
-    .filter((r) => row.kind !== '24h' || /max/i.test(r.stat))
+  const values = itemValues(row, rows)
     .map((r) => ({ stat: r.stat, value: r.value, limit: r.limit, qualifier: r.qualifier, unit: r.unit, pct: r.pct === null ? null : Math.round(r.pct) }));
   const name = rows.find((r) => r.outfall === row.outfall && r.parameter === row.parameter)?.name || '';
   const base = { key: row.issue_key, kind: row.kind, name, outfall: row.outfall, values,
@@ -72,14 +74,14 @@ export async function issueItem(issueKey) {
     const permit = await loadPermit(item.npdes);
     const rows = permit ? monthRows(permit, item.month) : [];
     const names = await namesFor(b.items);
-    // a deleted over-the-limit item stays: its value is still over and still needs a cause
-    const live = b.items.filter((i) => i.kind === 'over' || b.status.get(i.issue_key)?.status !== 'Deleted');
-    const list = blockerList(b.reports24h, b.noCause, b.unreadable);
+    // a deleted item stays: its value is still over and still needs a cause, or its 24-hour report is still owed
+    const live = b.items;
+    const list = blockerList(b.reports24h, b.noCause, b.unreadable, b.missing);
     return {
       item, packet, causes: CAUSES, monthText, today: today(), locked: Boolean(packet), reportKey: issueKey,
       investigations: live.filter((i) => i.kind === 'over').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
-      reports24h: live.filter((i) => i.kind === '24h').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
-      blockers: packet ? [] : list, ready: !packet && decide(b.reports24h, b.noCause, b.unreadable).result === true,
+      reports24h: live.filter((i) => i.kind === '24h' && b.owed.has(`${i.outfall}|${i.parameter}`)).map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
+      blockers: packet ? [] : list, ready: !packet && decide(b.reports24h, b.noCause, b.unreadable, b.missing).result === true,
     };
   }
 
@@ -107,11 +109,11 @@ async function writableItem(contextKey, targetKey, kind, accountId, what) {
   const key = String(targetKey || contextKey).trim().toUpperCase();
   const words = kind === 'over' ? 'an over-the-limit item' : 'a 24-hour report on file';
   let item = await getIssueProperty(key, ITEM_PROP);
-  // a deleted over-the-limit item: its record lives on in Outfall's table, written from the monthly report
-  const gone = !item && kind === 'over' && key !== contextKey && (await issueGone(key));
+  // a deleted item: its record lives on in Outfall's table, written from the monthly report
+  const gone = !item && key !== contextKey && (await issueGone(key));
   if (gone) {
     const row = await itemByKey(key);
-    item = row && row.kind === 'over' ? { kind: 'over', npdes: row.npdes, month: row.month, outfall: row.outfall, parameter: row.parameter } : null;
+    item = row && row.kind === kind ? { kind, npdes: row.npdes, month: row.month, outfall: row.outfall, parameter: row.parameter } : null;
   }
   if (!item || item.kind !== kind) throw new Error(`${key} is not ${words}.`);
   if (key !== contextKey) {
@@ -152,7 +154,8 @@ export async function setCause(contextKey, cause, accountId, note = '', targetKe
   if (!gone) await setIssueProperty(key, ITEM_PROP, next);
   await saveCause(key, cause, text, accountId);
   await appendAudit('cause', item.npdes, { key, month: item.month, cause, note: text, by: accountId, from: contextKey });
-  return next;
+  const opened24h = cause === UPSET ? await open24hForUpsets([item], loadPermit) : [];
+  return { ...next, opened24h };
 }
 
 /**
@@ -180,7 +183,8 @@ export async function setCauses(reportKey, keys, cause, note, accountId) {
   }
   const first = targets[0].item;
   await appendAudit('cause', first.npdes, { keys: list, month: first.month, cause, note: text, by: accountId, from: reportKey });
-  return { saved: list, cause, note: text };
+  const opened24h = cause === UPSET ? await open24hForUpsets(targets.map((t) => t.item), loadPermit) : [];
+  return { saved: list, cause, note: text, opened24h };
 }
 
 /**
@@ -190,10 +194,10 @@ export async function setCauses(reportKey, keys, cause, note, accountId) {
  * @param {string} [targetKey] a 24-hour report of the same month, when saved from the monthly report
  */
 export async function set24h(contextKey, input, accountId, targetKey = undefined) {
-  const { key, item } = await writableItem(contextKey, targetKey, '24h', accountId, 'record the 24-hour report');
+  const { key, item, gone } = await writableItem(contextKey, targetKey, '24h', accountId, 'record the 24-hour report');
   const rec = check24hRecord(input, { month: item.month, today: today() });
   const next = { ...item, ...rec, recordBy: accountId, recordAt: new Date().toISOString() };
-  await setIssueProperty(key, ITEM_PROP, next);
+  if (!gone) await setIssueProperty(key, ITEM_PROP, next);
   await save24h(key, rec, accountId);
   await appendAudit('24h-record', item.npdes, { key, month: item.month, ...rec, by: accountId, from: contextKey });
   return { key, ...rec };

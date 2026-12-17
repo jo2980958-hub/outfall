@@ -6,7 +6,7 @@ import { call } from '../ui/api.js';
 import { Message } from '../ui/icons.jsx';
 import { formatValue, pollutantName } from '../strip/words.js';
 import { vsLimit, worstFirst } from './value-words.js';
-import { useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, complete24h, statWords } from './record-forms.jsx';
+import { useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, complete24h, statWords, upsetOpened } from './record-forms.jsx';
 
 function download(text, type, filename) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -59,7 +59,7 @@ function BulkCause({ keys, causes, reload, onDone }) {
       const r = await call('set-causes', { keys, cause, note });
       await reload();
       onDone();
-      return `Saved for ${r.saved.join(', ')}.`;
+      return `Saved for ${r.saved.join(', ')}.${upsetOpened(r)}`;
     });
   };
   return (

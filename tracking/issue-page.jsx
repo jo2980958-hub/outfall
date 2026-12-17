@@ -9,7 +9,7 @@ import { router } from '@forge/bridge';
 import './issue-page.css';
 import { call } from '../ui/api.js';
 import { Message } from '../ui/icons.jsx';
-import { StripCell } from '../strip/strip-cell.jsx';
+import { StripCell, rowScale } from '../strip/strip-cell.jsx';
 import { monthsPhrase, statusLozenge } from '../strip/words.js';
 import { NO_DATA } from '../engine/window.js';
 import { outfallView } from './outfall-view.js';
@@ -127,7 +127,7 @@ function OutfallPanel({ data, ctx }) {
         <section class="issue-six" aria-label={`${six.name}, last six months`}>
           <h3 class="h-small">{six.name}, last six months</h3>
           <div class="issue-six-cells">
-            {six.row.cells.map((c) => <StripCell cell={c} limit={six.row.limit} farLine={six.row.farLine} />)}
+            {six.row.cells.map((c) => <StripCell cell={c} limit={six.row.limit} farLine={six.row.farLine} scale={rowScale(six.row.cells, six.row.limit)} />)}
           </div>
           <p class="subtlest">Each bar is a month’s average against that month’s own limit. Solid line: the limit. Dashed line: far over it. Dot: EPA counted the value as over.</p>
         </section>

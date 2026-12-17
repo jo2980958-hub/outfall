@@ -2,7 +2,7 @@
 // snapshot the app loads into Forge SQL, through the same resolver names.
 import { statusOf } from '../../permits/status.js';
 import { RULE_BOOKS } from '../../rules/rule-book.js';
-import { assessReport } from '../../reports/assess.js';
+import { assessReport, worstPerMonth } from '../../reports/assess.js';
 import { panelMock } from '../../tracking/panel-mock.js';
 
 const chunks = import.meta.glob('../../permits/snapshot/chunks/*.json', { eager: true, import: 'default' });
@@ -48,9 +48,12 @@ const handlers = {
     const r = reports[npdes];
     const use = rows || r.rows.map((v) => ({ limitId: r.limits[v[0]], month: v[1], value: v[2], nodi: v[3] || '', limit: v[7], qualifier: v[8], unit: v[9] }));
     const a = assessReport(p, use, []);
-    // keep the added month, as the app's database does
+    // keep the added month, as the app's database does: the worst value per limit for the count,
+    // and every value (one per limit and unit) as reported
     const idx = new Map(p.limits.map((l, i) => [l.id, i]));
-    p.values = [...p.values, ...use.filter((u) => idx.has(u.limitId)).map((u) => [idx.get(u.limitId), u.month, u.value, u.nodi || '', '', '', '', u.limit ?? null, u.qualifier || '', u.unit || '', 'import'])];
+    const row = (u) => [idx.get(u.limitId), u.month, u.value, u.nodi || '', '', '', '', u.limit ?? null, u.qualifier || '', u.unit || '', 'import'];
+    p.values = [...p.values, ...worstPerMonth(use, p).filter((u) => idx.has(u.limitId)).map(row)];
+    p.reported = [...(p.reported || []), ...worstPerMonth(use, p, true).filter((u) => idx.has(u.limitId)).map(row)];
     const key = tracked.get(npdes);
     const created = [{ key: `${key}-2`, kind: 'report' }, ...a.groups.map((g, i) => ({ key: `${key}-${i + 3}`, kind: 'over' }))];
     return { npdes, month: a.month, values: use.length, before: a.before, after: a.after, over: a.over.length, investigations: a.groups.length, created, projectKey: key };

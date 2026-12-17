@@ -39,3 +39,19 @@ export async function attachGuard(projectId, issueTypeId) {
   const already = !changed;
   return { workflow: wf.name, transition: target.name, already };
 }
+
+/**
+ * The sign-off check must be on the workflow before a month's work opens: if Outfall can't attach
+ * it, nothing is added and the person is told why, rather than Done going through unchecked.
+ * @param {{ project_id: string, project_key: string, outfall_issue: string }} tracked
+ * @param {typeof attachGuard} [attach]
+ */
+export async function requireGuard(tracked, attach = attachGuard) {
+  try {
+    return await attach(tracked.project_id, tracked.outfall_issue);
+  } catch (e) {
+    const why = String(/** @type {any} */ (e)?.message || e).slice(0, 200);
+    throw new Error(`Outfall couldn't put its sign-off check on the ${tracked.project_key} workflow (${why}), so it hasn't added the month: `
+      + 'without the check, moving the monthly report to Done would not be checked. Try again in a minute; if it keeps failing, ask a Jira admin to look at that workflow.');
+  }
+}

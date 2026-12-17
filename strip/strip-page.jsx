@@ -6,7 +6,7 @@ import { call } from '../ui/api.js';
 import { Icon, Message } from '../ui/icons.jsx';
 import { prepare, stripAt, nextEpaFlag, leadBefore } from './strip-model.js';
 import { ceilingFor } from './ceiling.js';
-import { StripCell } from './strip-cell.jsx';
+import { StripCell, rowScale } from './strip-cell.jsx';
 import { TrackPanel } from '../tracking/track-panel.jsx';
 import { nodiWords, titleCase, pollutantName, formatValue, monthsPhrase, stripSentence, monthLabel, quarterPlain, epaCodeWords, statusLozenge, amount, displayScale } from './words.js';
 import { monthIndex, fiscalQuarter } from '../engine/calendar.js';
@@ -160,7 +160,7 @@ function LimitRow({ r }) {
         <span class="c-name">{pollutantName(r.limit.name)}</span>
         <span class="subtlest">Outfall {r.limit.outfall} · {limitText(r)} · monthly average</span>
       </span>
-      {r.cells.map((c) => <span role="cell" class="c-month"><StripCell cell={c} limit={r.limit} farLine={r.farLine} scale={displayScale((r.cells.find((x) => x.reported) || {}).limitThen ?? r.limit.limit, (r.cells.find((x) => x.reported) || {}).unit || r.limit.unit)} /></span>)}
+      {r.cells.map((c) => <span role="cell" class="c-month"><StripCell cell={c} limit={r.limit} farLine={r.farLine} scale={rowScale(r.cells, r.limit)} /></span>)}
       <span role="cell" class="c-count">
         <span class={`lozenge lozenge-${statusLozenge(r.monthsToFlag).tone}`}>{monthsPhrase(r.monthsToFlag)}</span>
       </span>
@@ -201,8 +201,6 @@ function Headline({ model, strip, month, sentence }) {
 
 /** The limit driving the count, its six months drawn large: one chart, the limit and far-over lines labelled once. */
 function DriverStrip({ r }) {
-  const first = r.cells.find((x) => x.reported) || {};
-  const scale = displayScale(first.limitThen ?? r.limit.limit, first.unit || r.limit.unit);
   const higherIsWorse = r.limit.qualifier !== '>=' && r.limit.qualifier !== '>';
   const TOP = 2.4;
   const W = 720; const H = 230; const PAD_L = 74; const PAD_T = 26; const PLOT = H - PAD_T - 34;
@@ -227,14 +225,15 @@ function DriverStrip({ r }) {
           const state = !c.reported ? 'none' : c.far ? 'far' : c.over ? 'over' : 'within';
           const cx = PAD_L + colW * i + colW / 2;
           const bw = Math.min(56, colW * 0.5);
-          const label = `${monthLabel(c.month)}: ${c.reported ? `${formatValue(c.value * scale.factor)} ${scale.unit} against a limit of ${formatValue(L * scale.factor)}, ${ratio !== null ? `${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
+          const unit = c.unit || r.limit.unit;
+          const label = `${monthLabel(c.month)}: ${c.reported ? `${amount(c.value, unit, L)} against a limit of ${amount(L, unit, L)}, ${ratio !== null ? `${ratio.toFixed(1)} times the limit` : ''}` : c.nodi ? nodiWords(c.nodi) : 'nothing reported'}${c.epaOver ? '. EPA counted it as over.' : ''}`;
           return (
             <g class={`dc-col dc-s-${state}`} role="img" aria-label={label}>
               <title>{label}</title>
               {ratio !== null && <rect class="dc-bar" x={cx - bw / 2} width={bw} y={y(ratio)} height={PAD_T + PLOT - y(ratio)} rx="3" />}
               {ratio !== null && ratio > TOP && <path class="dc-clip" d={`M${cx - bw / 2} ${PAD_T + 6} l${bw / 2} -8 l${bw / 2} 8`} />}
               <text class="dc-value" x={cx} y={ratio !== null ? Math.max(14, y(ratio) - 8) : PAD_T + PLOT - 8} text-anchor="middle">
-                {c.reported ? `${formatValue(c.value * scale.factor)}${c.unit && first.unit && c.unit !== first.unit ? ` ${c.unit}` : ''}` : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
+                {c.reported ? amount(c.value, unit, L) : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
                 {ratio !== null && c.reported && (c.over || c.far) && <tspan class="dc-times"> · {ratio.toFixed(1)}×</tspan>}
               </text>
               <text class="dc-month" x={cx} y={H - 16} text-anchor="middle">{monthLabel(c.month)}</text>

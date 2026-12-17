@@ -13,6 +13,9 @@ export const CAUSES = [
   'Under investigation',
 ];
 
+/** An upset that breaks a limit is reported within 24 hours (40 CFR 122.41(l)(6)(ii)(B)). */
+export const UPSET = 'Treatment upset';
+
 export const NOTE_MIN = 5;
 export const NOTE_MAX = 500;
 export const REFERENCE_MAX = 120;
@@ -66,6 +69,20 @@ export function check24hRecord(input, { month, today }) {
   if (phonedOn && writtenOn && writtenOn < phonedOn) throw new Error('The written report cannot have gone before the phone call.');
   if (reference.length > REFERENCE_MAX) throw new Error(`Keep the reference under ${REFERENCE_MAX} characters.`);
   return { phonedOn, writtenOn, reference };
+}
+
+/** The written report is due within 5 days (40 CFR 122.41(l)(6)(i)). */
+export const WRITTEN_DAYS = 5;
+
+/**
+ * Days between the phone call and the written report beyond the 5 allowed, 0 when on time or not
+ * yet known. A late report can't be undone, so this is stated in the record, not refused.
+ * @param {Partial<Record24h> | null | undefined} rec
+ */
+export function writtenLate(rec) {
+  if (!rec?.phonedOn || !rec?.writtenOn || !isDay(rec.phonedOn) || !isDay(rec.writtenOn)) return 0;
+  const days = (Date.parse(`${rec.writtenOn}T00:00:00Z`) - Date.parse(`${rec.phonedOn}T00:00:00Z`)) / 86400000;
+  return Math.max(0, days - WRITTEN_DAYS);
 }
 
 /**
