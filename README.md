@@ -1,6 +1,10 @@
 # Outfall
 
-Outfall shows which wastewater permits are one bad month from an EPA flag, and what next month's results must stay under to avoid it. Tested on five states it never saw, it caught 82% of the quarters EPA flagged (58% to 96% by state).
+Outfall shows wastewater plants how many bad months they are from an EPA flag, and what next month's results must stay under. It ships 300 real Ohio and Pennsylvania permits. Run on five states held out by a rule fixed in advance, it flagged 82% of the quarters EPA flagged (58% to 96% by state).
+
+## Install
+
+**[Install Outfall](https://developer.atlassian.com/console/install/34b7023c-0ed6-4444-9918-2e189df584c1?signature=AYABeBEwoRMZ3zkV5WIZPTOZyMEAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB5kZ3H78kTshKh3nnGYxVSAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDIJWsx3287YfF%2FdSEgIBEIA7PBG0bGHHZREwpx%2B1zEfyJr7oeMVBd0yHaukD92HcOOJXGc2Hed%2BZgM344%2Bmq5B5ZUxlb0OosQtBUq34AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgEW%2FMtI4mBfok9sJ4Qqs8%2BPAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMbCto1CWkJGXcNeakAgEQgDvZepmsEvn4kX39%2BuWVVsB8RYVm1Sq%2BCK1CYjaPjHIBGB0LIYes8SLb6O77Na7AMeSy1LbjRatyRTsEPgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAaDSzGCvRoYOfAij2FwkTMsAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAxtcgxI1XTgRJm%2BtOICARCAO%2BA4xrIfekf2HM9y45XgvNo5uk%2Fkj%2BiY4shPZgD33TXQ%2FR99zD4V1aVZuKBiEeE2tgvJMkevTjOXzaZIAgAAAAAMAAAQAAAAAAAAAAAAAAAAAP7KLnF84fYRARUJIvpDuEv%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKzxGvZMHbyXyTijd%2B%2F0QMcjWYygjvcatIUu66%2FxHm%2B2Pk8FvGNLj9RY9Y5Fq8rxEPYpHZ2zCucAW7mM9sfgcuOPUs%3D&product=jira&product=confluence)** as a Jira site administrator, in Jira (required) and Confluence (optional, for certification packets). The judge path is in the Devpost testing instructions and below. Demo data: EPA's records run through August 2026; each permit's real September 2026 report is held back so you can add it (a replay of real data, not a live feed).
 
 ## Who it's for
 
@@ -9,7 +13,7 @@ Outfall shows which wastewater permits are one bad month from an EPA flag, and w
 - **Corporate environmental teams** who need to know which sites are one bad month away before the quarter closes.
 - **Operators and lab analysts** who add the month's results and raise the 24-hour report when a daily maximum breaks.
 
-About 46,000 facilities hold individual NPDES permits. EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. A civil penalty can reach $68,445 per day per violation.
+About 46,000 facilities hold individual NPDES permits. EPA's flag (significant noncompliance, 40 CFR 123.45) follows a count: a monthly-average limit broken in any four months of six, or broken by 40% (20% for some pollutants) in any two months of six. EPA publishes its quarterly noncompliance reports online. In fiscal 2026, 13% of newly flagged permits faced formal enforcement within a year (median penalty $7,500 where one was set).
 
 ## Quick start
 
@@ -51,7 +55,7 @@ The app ships a snapshot of 300 permits (Ohio and Pennsylvania majors with at le
 
 - **Rules as data.** `rules/*.json` hold the CFR text Outfall applies (123.45 Appendix A, 122.41(l)(6), 122.22(d)), each with a SHA-256 that the tests check.
 - **One engine.** `engine/` (plain JavaScript, no I/O) computes, for every monthly-average limit, the six-month window and the bad months still needed to meet EPA's arithmetic. The strip, the board, the work-item fields, the JQL function, the sign-off guard, the packet, the Rovo and MCP actions and the evaluation all call it. In the browser it runs on the same permit rows the server stores.
-- **Parity.** The engine matches the reference implementation (`data-pipeline/s1-multiyear.py`) on every permit-month and permit-quarter of Ohio and Pennsylvania, FY2023–FY2026 (`eval/results/parity.json`).
+- **Parity.** The engine matches our Python prototype (`data-pipeline/s1-multiyear.py`) on every permit-month and permit-quarter of Ohio and Pennsylvania, FY2023–FY2026 (`eval/results/parity.json`).
 - **Held-out test.** The protocol (`eval/PROTOCOL.md`) was committed before any held-out data was read. The five states are the 10th to 14th by FY2025 permit-quarters after Ohio and Pennsylvania: Missouri, Michigan, California, Illinois, Colorado. One run.
 
 | | Permit-quarters | Kappa | Precision | Recall | New EPA flags warned | Median lead | False warnings per 100 |
