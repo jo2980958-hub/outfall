@@ -206,8 +206,8 @@ function Headline({ model, strip, month, sentence }) {
  */
 function DriverStrip({ r }) {
   const higherIsWorse = r.limit.qualifier !== '>=' && r.limit.qualifier !== '>';
-  const W = 720; const H = 236; const PAD_L = 92; const PAD_T = 30; const PLOT = H - PAD_T - 36;
-  const colW = (W - PAD_L) / r.cells.length;
+  const W = 720; const H = 236; const PAD_L = 8; const PAD_R = 72; const PAD_T = 30; const PLOT = H - PAD_T - 36;
+  const colW = (W - PAD_L - PAD_R) / r.cells.length;
   const farFactor = r.farLine !== null && r.farLine !== undefined ? 1 + r.farLine / 100 : null;
   // the chart's unit: the one most months were reported in
   const counts = new Map();
@@ -216,11 +216,13 @@ function DriverStrip({ r }) {
   const inUnit = (c) => (c.unit || r.limit.unit) === unit;
   const limitOf = (c) => c.limitThen ?? r.limit.limit;
   const drawn = r.cells.filter((c) => c.reported && inUnit(c) && c.value !== null && c.value !== undefined);
-  const top = Math.max(...drawn.map((c) => c.value), ...r.cells.filter(inUnit).map((c) => limitOf(c) * (farFactor && higherIsWorse ? farFactor : 1)), 0) * 1.18 || 1;
+  // scaled to the values and the latest month's lines, so a breach stands out; an older, much higher limit is named
+  // at the top of its column rather than squashing every bar
+  const latest = [...r.cells].reverse().find(inUnit) || r.cells[r.cells.length - 1];
+  const top = Math.max(...drawn.map((c) => c.value), limitOf(latest) * (farFactor && higherIsWorse ? farFactor : 1), 0) * 1.25 || 1;
   const y = (v) => PAD_T + PLOT - (Math.min(v, top) / top) * PLOT;
   const anyEpa = r.cells.some((c) => c.epaOver);
   const name = pollutantName(r.limit.name);
-  const first = r.cells.find(inUnit) || r.cells[0];
   return (
     <figure class="driver" aria-label={`${name} at outfall ${r.limit.outfall}, last six months`}>
       <figcaption class="driver-title">{name}, outfall {r.limit.outfall}: monthly average in {unit}, against each month’s limit</figcaption>
@@ -228,15 +230,17 @@ function DriverStrip({ r }) {
         {r.cells.map((c, i) => {
           if (!inUnit(c)) return null;
           const x1 = PAD_L + colW * i; const x2 = x1 + colW; const L = limitOf(c);
+          if (L > top) return <text class="dc-offscale" x={(x1 + x2) / 2} y={PAD_T - 10} text-anchor="middle">limit {amount(L, unit, L)}</text>;
           return (
             <g>
               <line class="dc-limit" x1={x1} x2={x2} y1={y(L)} y2={y(L)} />
-              {farFactor && higherIsWorse && <line class="dc-far" x1={x1} x2={x2} y1={y(L * farFactor)} y2={y(L * farFactor)} />}
+              {farFactor && higherIsWorse && L * farFactor <= top && <line class="dc-far" x1={x1} x2={x2} y1={y(L * farFactor)} y2={y(L * farFactor)} />}
             </g>
           );
         })}
-        <text class="dc-axis" x={PAD_L - 8} y={y(limitOf(first)) + 4} text-anchor="end">limit</text>
-        {farFactor && higherIsWorse && <text class="dc-axis dc-axis-far" x={PAD_L - 8} y={y(limitOf(first) * farFactor) + 4} text-anchor="end">far over</text>}
+        {/* named once, beside the latest month */}
+        <text class="dc-axis" x={W - PAD_R + 8} y={y(Math.min(limitOf(latest), top)) + 4}>limit</text>
+        {farFactor && higherIsWorse && limitOf(latest) * farFactor <= top && <text class="dc-axis dc-axis-far" x={W - PAD_R + 8} y={y(limitOf(latest) * farFactor) + 4}>far over</text>}
         {r.cells.map((c, i) => {
           const L = limitOf(c);
           const cu = c.unit || r.limit.unit;
@@ -250,7 +254,7 @@ function DriverStrip({ r }) {
             <g class={`dc-col dc-s-${state}`} role="img" aria-label={label}>
               <title>{label}</title>
               {bar && <rect class="dc-bar" x={cx - bw / 2} width={bw} y={y(c.value)} height={PAD_T + PLOT - y(c.value)} rx="3" />}
-              <text class="dc-value" x={cx} y={bar ? Math.max(14, Math.min(y(c.value), inUnit(c) ? y(L * (farFactor && higherIsWorse ? farFactor : 1)) : y(c.value)) - 8) : PAD_T + PLOT - 26} text-anchor="middle">
+              <text class="dc-value" x={cx} y={bar ? Math.max(14, y(c.value) - 8) : PAD_T + PLOT - 26} text-anchor="middle">
                 {c.reported ? amount(c.value, cu, L) : c.nodi ? nodiWords(c.nodi).toLowerCase() : 'no report'}
                 {ratio !== null && c.reported && (c.over || c.far) && <tspan class="dc-times"> · {ratio.toFixed(1)}×</tspan>}
               </text>

@@ -154,6 +154,7 @@
 .dc-s-none .dc-value { font-size: 12px; font-weight: 400; fill: var(--o-text-subtlest); }
 .dc-times { font-size: 13px; font-weight: 500; fill: var(--o-text-subtle); }
 .dc-month { font-size: 13px; fill: var(--o-text-subtle); }
+.dc-offscale { font-size: 11px; fill: var(--o-text-subtle); }
 .dc-other { font-size: 12px; fill: var(--o-text-subtlest); }
 .dc-epa { font-size: 11px; font-weight: 653; fill: var(--o-text-subtle); letter-spacing: 0.02em; }
 .driver-note { margin: 0; }
