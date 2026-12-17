@@ -14,12 +14,30 @@ export function chooseSpace(spaces, savedKey) {
   return spaces.find((s) => s.key === savedKey) || spaces.find((s) => HINT.test(`${s.name} ${s.key}`)) || spaces[0];
 }
 
-/** Global spaces Outfall can write to, or null when Outfall is not installed in Confluence. @returns {Promise<Space[]|null>} */
+/** Pure: the cursor of the next page of a Confluence v2 list, or null on the last page. @param {any} body */
+export function nextCursor(body) {
+  const next = body?._links?.next;
+  if (!next) return null;
+  const m = /[?&]cursor=([^&]+)/.exec(String(next));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/** Global spaces Outfall can write to, every page, or null when Outfall is not installed in Confluence. @returns {Promise<Space[]|null>} */
 export async function listSpaces() {
   try {
-    const r = await asApp().requestConfluence(route`/wiki/api/v2/spaces?limit=100&type=global&status=current`);
-    if (!r.ok) return null;
-    return ((await r.json()).results || []).map((s) => ({ id: String(s.id), key: s.key, name: s.name }));
+    const out = [];
+    let cursor = null;
+    for (let page = 0; page < 40; page++) {
+      const r = await asApp().requestConfluence(cursor
+        ? route`/wiki/api/v2/spaces?limit=250&type=global&status=current&cursor=${cursor}`
+        : route`/wiki/api/v2/spaces?limit=250&type=global&status=current`);
+      if (!r.ok) return null;
+      const body = await r.json();
+      out.push(...(body.results || []).map((s) => ({ id: String(s.id), key: s.key, name: s.name })));
+      cursor = nextCursor(body);
+      if (!cursor) break;
+    }
+    return out;
   } catch {
     return null;
   }

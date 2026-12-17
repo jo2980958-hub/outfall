@@ -26,6 +26,29 @@ export const get = (p) => jira('GET', p);
 export const post = (p, b) => jira('POST', p, b);
 export const put = (p, b) => jira('PUT', p, b);
 
+/**
+ * Pair a bulk-create response with the requests that produced it. Jira returns only the items it
+ * made, in request order, and names each failure by its position (failedElementNumber), so the
+ * created items belong to the positions that did not fail. Pure.
+ * @template T
+ * @param {T[]} requests the issueUpdates sent
+ * @param {{ issues?: { id: string, key: string }[], errors?: { failedElementNumber?: number }[] }} response
+ * @returns {{ made: { request: T, issue: { id: string, key: string } }[], failed: { request: T, error: any }[] }}
+ */
+export function matchBulk(requests, response) {
+  const issues = response?.issues || [];
+  const errors = response?.errors || [];
+  const failedAt = new Map(errors.map((e) => [Number(e.failedElementNumber), e]));
+  const ok = requests.map((_, i) => i).filter((i) => !failedAt.has(i));
+  if (ok.length !== issues.length) {
+    throw new Error(`Jira made ${issues.length} of ${requests.length} work items and its answer doesn't say which failed, so Outfall can't tell them apart.`);
+  }
+  return {
+    made: ok.map((i, n) => ({ request: requests[i], issue: issues[n] })),
+    failed: [...failedAt.entries()].filter(([i]) => i >= 0 && i < requests.length).map(([i, error]) => ({ request: requests[i], error })),
+  };
+}
+
 /** @param {string} key @param {string} prop @param {unknown} value */
 export function setIssueProperty(key, prop, value) {
   return jira('PUT', route`/rest/api/3/issue/${key}/properties/${prop}`, value);

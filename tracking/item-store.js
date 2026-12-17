@@ -3,6 +3,7 @@ import { route } from '@forge/api';
 import { sql } from '@forge/sql';
 import { get } from '../jira/jira-rest.js';
 import { migrate } from '../permits/schema.js';
+import { failedRead } from '../guard/signoff-rules.js';
 
 // month_item with its 24-hour record, when there is one
 const WITH_24H = `SELECT m.*, r.phoned_on, r.written_on, r.reference AS report_ref, r.by_account AS report_by, r.saved_ms AS report_ms
@@ -63,7 +64,7 @@ export async function forgetPermit(npdes) {
 /**
  * Live status of work items straight from Jira (no search index involved).
  * @param {string[]} keys
- * @returns {Promise<Map<string, { summary: string, status: string, done: boolean, duedate: string | null }>>}
+ * @returns {Promise<Map<string, { summary: string, status: string, done: boolean, duedate: string | null, unreadable?: boolean }>>}
  */
 export async function liveStatus(keys) {
   const out = new Map();
@@ -72,8 +73,8 @@ export async function liveStatus(keys) {
       const i = await get(route`/rest/api/3/issue/${k}?fields=summary,status,duedate`);
       out.set(k, { summary: i.fields.summary, status: i.fields.status?.name || '', done: i.fields.status?.statusCategory?.key === 'done', duedate: i.fields.duedate || null });
     } catch (e) {
-      // a deleted work item no longer blocks anything
-      out.set(k, { summary: '(deleted)', status: 'Deleted', done: true, duedate: null });
+      // only a 404 is a deleted item; any other failure is recorded as unreadable, not done
+      out.set(k, failedRead(e));
     }
   }));
   return out;

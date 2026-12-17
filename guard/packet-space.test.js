@@ -22,3 +22,15 @@ test('only unrelated spaces: the first one; none: null', () => {
   assert.equal(chooseSpace([spaces[0]], null).key, 'EO');
   assert.equal(chooseSpace([], 'EO'), null);
 });
+
+import { nextCursor } from './packet-space.js';
+
+test('spaces past the first page are listed: the next cursor is read from the link', () => {
+  assert.equal(nextCursor({ _links: { next: '/wiki/api/v2/spaces?limit=250&type=global&status=current&cursor=eyJpZCI6MTAwfQ%3D%3D' } }), 'eyJpZCI6MTAwfQ==');
+  assert.equal(nextCursor({ _links: { next: '/wiki/api/v2/spaces?cursor=abc&limit=250' } }), 'abc');
+});
+test('the last page has no next cursor', () => {
+  assert.equal(nextCursor({ results: [], _links: {} }), null);
+  assert.equal(nextCursor({}), null);
+  assert.equal(nextCursor(null), null);
+});

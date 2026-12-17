@@ -1,4 +1,5 @@
 // Report rows arrive from the browser; check them before anything is written. Pure.
+import { monthIndex, monthLabel } from '../engine/calendar.js';
 
 export const MAX_ROWS = 2000;
 
@@ -38,5 +39,10 @@ export function validateRows(rows, permit) {
   }
   if (!clean.length) return { ok: false, error: 'The report has no values.' };
   if (months.size > 1) return { ok: false, error: `One month per report; this one has ${[...months].sort().join(', ')}.` };
+  // EPA's own values are never overwritten by an upload: a month EPA already holds is refused
+  const [month] = months;
+  if ((permit.values || []).some((v) => v[1] === month && v[10] !== 'import')) {
+    return { ok: false, error: `EPA's records already hold ${monthLabel(monthIndex(month))} for ${permit.npdes}. Outfall keeps EPA's values as they are, so upload a month EPA doesn't have yet.` };
+  }
   return { ok: true, rows: clean };
 }

@@ -5,7 +5,7 @@ import { route } from '@forge/api';
 import { attachGuard } from '../guard/attach-guard.js';
 import { sql } from '@forge/sql';
 import { publishGlobal } from '@forge/realtime';
-import { post, adf } from '../jira/jira-rest.js';
+import { post, adf, matchBulk } from '../jira/jira-rest.js';
 import { NEXT_REPORTS } from '../permits/snapshot-chunks.js';
 import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
@@ -144,19 +144,21 @@ async function openWork(tracked, permit, assessed, outfalls) {
       });
     }
   }
-  const created = [];
+  /** @type {{ request: any, issue: { id: string, key: string } }[]} */
+  const made = [];
   for (let i = 0; i < updates.length; i += 50) {
-    const r = await post(route`/rest/api/3/issue/bulk`, { issueUpdates: updates.slice(i, i + 50) });
-    if (r.errors && r.errors.length) console.log('bulk create errors', JSON.stringify(r.errors).slice(0, 800));
-    created.push(...r.issues);
+    const chunk = updates.slice(i, i + 50);
+    const r = await post(route`/rest/api/3/issue/bulk`, { issueUpdates: chunk });
+    const m = matchBulk(chunk, r);
+    if (m.failed.length) console.log('bulk create errors', JSON.stringify(m.failed.map((f) => ({ kind: f.request.properties[0].value.kind, error: f.error }))).slice(0, 800));
+    made.push(...m.made);
   }
-  const kinds = updates.map((u) => u.properties[0].value.kind);
-  const result = created.map((c, i) => ({ key: c.key, id: c.id, kind: kinds[i] }));
-  await recordItems(created.map((c, i) => ({ key: c.key, id: c.id, ...updates[i].properties[0].value })));
+  const result = made.map(({ issue, request }) => ({ key: issue.key, id: issue.id, kind: request.properties[0].value.kind }));
+  await recordItems(made.map(({ issue, request }) => ({ key: issue.key, id: issue.id, ...request.properties[0].value })));
   // link each new item to its outfall
   const outfallKey = new Map(outfalls.map((o) => [o.outfall, o.key]));
   for (let i = 0; i < result.length; i++) {
-    const of = updates[i].properties[0].value.outfall;
+    const of = made[i].request.properties[0].value.outfall;
     const target = of && outfallKey.get(of);
     if (!target) continue;
     try {

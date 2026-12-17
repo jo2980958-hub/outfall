@@ -95,6 +95,15 @@ async function writeConfluence(data, previous) {
   return link(await r.json());
 }
 
+/**
+ * The sign-off record kept on the report. Written before the Confluence page, it carries the earlier
+ * page forward, so a failed write leaves the next sign-off able to update that page, not add another.
+ * @param {{ signedBy: string, signedAt: string, auditHash: string }} sign @param {{ id?: string } | null} page
+ */
+export function packetRecord(sign, page) {
+  return page ? { ...sign, page } : { ...sign };
+}
+
 /** Trigger handler for avi:jira:updated:issue. */
 export async function onIssueUpdated(event) {
   const moved = (event.changelog?.items || []).find((i) => i.field === 'status');
@@ -108,7 +117,7 @@ export async function onIssueUpdated(event) {
   const signedBy = await displayName(event.atlassianId);
   const audit = await appendAudit('signoff', item.npdes, { key, month: item.month, by: event.atlassianId });
   const signedAt = new Date().toISOString();
-  await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash });
+  await setIssueProperty(key, PACKET_PROP, packetRecord({ signedBy, signedAt, auditHash: audit.hash }, previous));
   const data = await buildPacket(key, { signedBy, auditHash: audit.hash });
   const page = await writeConfluence(data, previous);
   await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash, page });

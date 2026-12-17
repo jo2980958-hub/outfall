@@ -72,13 +72,14 @@ export async function issueItem(issueKey) {
     const permit = await loadPermit(item.npdes);
     const rows = permit ? monthRows(permit, item.month) : [];
     const names = await namesFor(b.items);
-    const live = b.items.filter((i) => b.status.get(i.issue_key)?.status !== 'Deleted');
-    const list = blockerList(b.reports24h, b.noCause);
+    // a deleted over-the-limit item stays: its value is still over and still needs a cause
+    const live = b.items.filter((i) => i.kind === 'over' || b.status.get(i.issue_key)?.status !== 'Deleted');
+    const list = blockerList(b.reports24h, b.noCause, b.unreadable);
     return {
       item, packet, causes: CAUSES, monthText, today: today(), locked: Boolean(packet), reportKey: issueKey,
       investigations: live.filter((i) => i.kind === 'over').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
       reports24h: live.filter((i) => i.kind === '24h').map((i) => itemView(i, b.status.get(i.issue_key), rows, names)),
-      blockers: packet ? [] : list, ready: !packet && decide(b.reports24h, b.noCause).result === true,
+      blockers: packet ? [] : list, ready: !packet && decide(b.reports24h, b.noCause, b.unreadable).result === true,
     };
   }
 
@@ -105,7 +106,13 @@ export async function issueItem(issueKey) {
 async function writableItem(contextKey, targetKey, kind, accountId, what) {
   const key = String(targetKey || contextKey).trim().toUpperCase();
   const words = kind === 'over' ? 'an over-the-limit item' : 'a 24-hour report on file';
-  const item = await getIssueProperty(key, ITEM_PROP);
+  let item = await getIssueProperty(key, ITEM_PROP);
+  // a deleted over-the-limit item: its record lives on in Outfall's table, written from the monthly report
+  const gone = !item && kind === 'over' && key !== contextKey && (await issueGone(key));
+  if (gone) {
+    const row = await itemByKey(key);
+    item = row && row.kind === 'over' ? { kind: 'over', npdes: row.npdes, month: row.month, outfall: row.outfall, parameter: row.parameter } : null;
+  }
   if (!item || item.kind !== kind) throw new Error(`${key} is not ${words}.`);
   if (key !== contextKey) {
     const from = await getIssueProperty(contextKey, ITEM_PROP);
@@ -114,12 +121,23 @@ async function writableItem(contextKey, targetKey, kind, accountId, what) {
       throw new Error(`${key} belongs to ${item.npdes} ${monthLabel(monthIndex(item.month))}, not to this monthly report (${from.npdes} ${monthLabel(monthIndex(from.month))}).`);
     }
   }
-  const issue = await get(route`/rest/api/3/issue/${key}?fields=project`);
+  const issue = await get(route`/rest/api/3/issue/${gone ? contextKey : key}?fields=project`);
   await requireProject(accountId, issue.fields.project.id, ['EDIT_ISSUES'], what);
   if (await signedOff(item.npdes, item.month)) {
     throw new Error(`${monthLabel(monthIndex(item.month))} is signed off, so its record is locked.`);
   }
-  return { key, item };
+  return { key, item, gone };
+}
+
+/** Has this work item been deleted from Jira? Only a 404 says so. @param {string} key */
+async function issueGone(key) {
+  try {
+    await get(route`/rest/api/3/issue/${key}?fields=summary`);
+    return false;
+  } catch (e) {
+    if (/** @type {any} */ (e).status === 404) return true;
+    throw e;
+  }
 }
 
 /**
@@ -129,9 +147,9 @@ async function writableItem(contextKey, targetKey, kind, accountId, what) {
 export async function setCause(contextKey, cause, accountId, note = '', targetKey = undefined) {
   checkCause(cause);
   const text = checkNote(note);
-  const { key, item } = await writableItem(contextKey, targetKey, 'over', accountId, 'record a cause');
+  const { key, item, gone } = await writableItem(contextKey, targetKey, 'over', accountId, 'record a cause');
   const next = { ...item, cause, note: text, causeBy: accountId, causeAt: new Date().toISOString() };
-  await setIssueProperty(key, ITEM_PROP, next);
+  if (!gone) await setIssueProperty(key, ITEM_PROP, next);
   await saveCause(key, cause, text, accountId);
   await appendAudit('cause', item.npdes, { key, month: item.month, cause, note: text, by: accountId, from: contextKey });
   return next;
@@ -156,8 +174,8 @@ export async function setCauses(reportKey, keys, cause, note, accountId) {
     targets.push(await writableItem(reportKey, k, 'over', accountId, 'record a cause'));
   }
   const at = new Date().toISOString();
-  for (const { key, item } of targets) {
-    await setIssueProperty(key, ITEM_PROP, { ...item, cause, note: text, causeBy: accountId, causeAt: at });
+  for (const { key, item, gone } of targets) {
+    if (!gone) await setIssueProperty(key, ITEM_PROP, { ...item, cause, note: text, causeBy: accountId, causeAt: at });
     await saveCause(key, cause, text, accountId);
   }
   const first = targets[0].item;

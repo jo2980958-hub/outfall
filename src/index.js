@@ -35,7 +35,7 @@ const npdesOf = (payload) => String(payload?.npdes || '').trim().toUpperCase();
 
 define('progress', () => seedProgress());
 define('start-seed', () => startSeed());
-define('reload-seed', async ({ context }) => { await requireJiraAdmin(context.accountId); return startSeed({ force: true }); });
+define('reload-seed', async ({ context }) => { await requireJiraAdmin(context.accountId, "reload Outfall's permit data"); return startSeed({ force: true }); });
 define('permit', ({ payload }) => loadPermit(npdesOf(payload)));
 define('board', () => boardRows());
 define('tracked', async ({ payload }) => {
@@ -83,7 +83,7 @@ define('set-prefs', async ({ payload, context }) => {
 });
 define('rule-book', () => ({ books: RULE_BOOKS, snapshot: SNAPSHOT }));
 define('settings', () => settings());
-define('set-packet-space', async ({ payload, context }) => { await requireJiraAdmin(context.accountId); return { packetSpace: await saveSpaceKey(String(payload?.key || '')) }; });
+define('set-packet-space', async ({ payload, context }) => { await requireJiraAdmin(context.accountId, 'choose where certification packets go'); return { packetSpace: await saveSpaceKey(String(payload?.key || '')) }; });
 
 export const handler = resolver.getDefinitions();
 export { seedConsumer, signoffGuard, onIssueUpdated, validateConnection, onConnectionChange, dailyRefresh };

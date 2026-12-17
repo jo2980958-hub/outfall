@@ -41,12 +41,17 @@ export async function syncGraph() {
   if (!conn?.connectionId) return { synced: 0, reason: 'no connection yet' };
   const rows = await boardRows();
   let synced = 0;
+  let failed = 0;
   for (let i = 0; i < rows.length; i += 100) {
-    const res = await graph.setObjects({ objects: rows.slice(i, i + 100).map((r) => graphObject(r)), connectionId: conn.connectionId });
-    synced += rows.slice(i, i + 100).length;
-    if (res && res.success === false) console.log('graph setObjects', JSON.stringify(res).slice(0, 400));
+    const batch = rows.slice(i, i + 100);
+    const res = await graph.setObjects({ objects: batch.map((r) => graphObject(r)), connectionId: conn.connectionId });
+    // a batch Teamwork Graph refused is not synced
+    if (res && res.success === false) {
+      failed += batch.length;
+      console.log('graph setObjects', JSON.stringify(res).slice(0, 400));
+    } else synced += batch.length;
   }
-  return { synced };
+  return failed ? { synced, failed } : { synced };
 }
 
 export async function validateConnection() {

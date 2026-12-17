@@ -31,3 +31,20 @@ test('blank values without a code are dropped; all blank is refused', () => {
   assert.match(validateRows([ok({ value: null })], permit).error, /no values/);
 });
 test('a non-object row is refused', () => assert.match(validateRows([null], permit).error, /not a value/));
+
+// EPA's own values are never overwritten by an upload
+const withValues = (values) => ({ ...permit, values });
+test('a month EPA already holds is refused, naming the month', () => {
+  const v = validateRows([ok({ month: '2025-03' })], withValues([[0, '2025-03', 0.8, '', '', '', '', 1, '<=', 'mg/L', 'snapshot']]));
+  assert.equal(v.ok, false);
+  assert.match(v.error, /EPA's records already hold Mar 2025 for OH0000001/);
+});
+test('bundle-shaped values without a source count as EPA\'s', () => {
+  assert.equal(validateRows([ok({ month: '2025-03' })], withValues([[0, '2025-03', 0.8, '']])).ok, false);
+});
+test('a month EPA does not have yet is accepted', () => {
+  assert.equal(validateRows([ok()], withValues([[0, '2025-03', 0.8, '', '', '', '', 1, '<=', 'mg/L', 'snapshot']])).ok, true);
+});
+test('a month only an earlier upload holds is not an EPA month', () => {
+  assert.equal(validateRows([ok()], withValues([[0, '2026-09', 1.1, '', '', '', '', 1, '<=', 'mg/L', 'import']])).ok, true);
+});

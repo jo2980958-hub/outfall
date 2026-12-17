@@ -19,10 +19,13 @@ export async function hasPermissions(accountId, need) {
   return globalOk && projectOk;
 }
 
-/** Creating a project and changing a workflow is a Jira administrator's job. @param {string} accountId */
-export async function requireJiraAdmin(accountId) {
+/**
+ * Creating a project and changing a workflow, reloading data or choosing the packet space is a Jira
+ * administrator's job. @param {string} accountId @param {string} [what] the action, for the message
+ */
+export async function requireJiraAdmin(accountId, what = 'start tracking a permit: it creates a project and changes its workflow') {
   if (!(await hasPermissions(accountId, { global: ['ADMINISTER'] }))) {
-    throw new NotAllowed('Only a Jira administrator can start tracking a permit: it creates a project and changes its workflow.');
+    throw new NotAllowed(`Only a Jira administrator can ${what}.`);
   }
 }
 
