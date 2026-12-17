@@ -190,10 +190,10 @@ function Headline({ model, strip, month, sentence }) {
   return (
     <>
       <h2 id="hero-says" class="hero-says">
-        Keep {monthName(c.next)}’s {lower} average {c.direction} <span class="num">{amount(c.bound, unit, c.bound)}</span>{flaggedNow ? '.' : ' to stay off EPA’s flag.'}
+        Keep {monthName(c.next)}’s {lower} average {c.direction} <span class="num">{amount(c.bound, unit, c.bound)}</span>{c.kind === 'far' ? ', the far-over line' : ''}{flaggedNow ? '.' : ' to stay off EPA’s flag.'}
       </h2>
       {flaggedNow && <p class="hero-flagged">EPA has already flagged {quarterPlain(nowQ.yq)}. This keeps {monthName(c.next)} from adding another bad month.</p>}
-      <p class="hero-sub">{sentence.text} {c.kind === 'far' ? `The limit itself is ${amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}; ${amount(c.bound, unit, c.bound)} is the far-over line.` : ''}</p>
+      <p class="hero-sub">{sentence.text} {c.kind === 'far' ? `The permit limit is still ${amount(last.limitThen ?? r.limit.limit, unit, last.limitThen ?? r.limit.limit)}, and any month over it is a breach.`: ''}</p>
       <Tally bound={c.bound * displayScale(c.bound, unit).factor} direction={c.direction} unit={displayScale(c.bound, unit).unit} />
     </>
   );
