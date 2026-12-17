@@ -37,3 +37,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 .acc-more[open] > * + * { margin-top: var(--o-space-150); }
 .acc-facts-2 { display: grid; gap: var(--o-space-100); }
 .acc-facts-2 h3 + p { margin-bottom: var(--o-space-100); }
+.acc-big { display: grid; gap: var(--o-space-200); margin: 0 0 var(--o-space-150); }
+.acc-big > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--o-space-200); align-items: baseline; }
+.acc-big dt { font-size: 28px; line-height: 32px; font-weight: 653; color: var(--o-text); }
+.acc-big dd { margin: 0; color: var(--o-text-subtle); }
+@media (max-width: 480px) { .acc-big > div { grid-template-columns: 1fr; gap: 2px; } }

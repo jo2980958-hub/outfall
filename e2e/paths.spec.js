@@ -97,7 +97,7 @@ test('history: replay and step', async ({ page }) => {
 test('the accuracy drawer opens, states the ranges, closes on Escape', async ({ page }) => {
   await page.getByRole('button', { name: 'How accurate is this?' }).click();
   const d = page.getByRole('dialog', { name: 'How accurate is this?' });
-  await expect(d).toContainText('Outfall warned ahead of 7 in 10 new EPA flags');
+  await expect(d).toContainText('7 in 10');
   await expect(d).toContainText('About 1 warning in 3');
   await expect(d.getByRole('row', { name: /Michigan/ })).toContainText('38%');
   await expect(d).toContainText('53% of new flags were warned');

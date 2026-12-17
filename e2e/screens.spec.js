@@ -8,7 +8,7 @@ const SCREENS = [
   { name: 'all-permits', query: 'module=outfall-home', all: true, ready: 'permits are close to an EPA flag' },
   { name: 'permit-detail', query: 'module=outfall-home', all: true, open: 'Milford City WWTP', ready: 'Every monthly limit, last six months' },
   { name: 'examples', query: 'module=outfall-home', examples: true, ready: 'Three real permits' },
-  { name: 'accuracy', query: 'module=outfall-home', drawer: true, ready: 'Outfall warned ahead of' },
+  { name: 'accuracy', query: 'module=outfall-home', drawer: true, ready: 'new EPA flags came after Outfall' },
   { name: 'seed-progress', query: 'module=outfall-home&seed=loading', ready: 'Loading EPA’s records' },
   { name: 'panel-report-refused', query: 'module=outfall-panel&item=report', ready: 'still block' },
   { name: 'panel-report-signed', query: 'module=outfall-panel&item=report-signed', ready: 'Signed off by Janet O' },

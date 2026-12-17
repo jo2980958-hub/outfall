@@ -55,16 +55,19 @@ export function AccuracyDrawer({ onClose, onExamples }) {
         </header>
         <div class="drawer-body">
           <section class="acc-answer">
-            <p class="h-medium">Outfall warned ahead of {Math.round(p.shareWarned * 10)} in 10 new EPA flags, usually by a month.</p>
-            <p>About 1 warning in 3 is followed by a flag the next quarter; the rest pass without one, because a warning means one bad month is still left. When EPA does flag a quarter, Outfall had flagged it too {pct(p.recall)} of the time.</p>
-            <p class="subtlest">Checked against EPA’s own quarterly flags for 32,334 permit-quarters in five states Outfall was never tuned on (Missouri, Michigan, California, Illinois, Colorado), fiscal 2023–2026.</p>
+            <dl class="acc-big">
+              <div><dt class="num">{Math.round(p.shareWarned * 10)} in 10</dt><dd>new EPA flags came after Outfall already showed one bad month or less to go</dd></div>
+              <div><dt class="num">{pct(p.recall)}</dt><dd>of the quarters EPA flagged, Outfall flagged too</dd></div>
+              <div><dt class="num">1 in 3</dt><dd>warnings is followed by a flag the next quarter; the rest pass, because a warning means one bad month is still left</dd></div>
+            </dl>
+            <p class="subtlest">Checked against EPA’s own quarterly flags for 32,334 permit-quarters in five states held out by a rule fixed in advance (Missouri, Michigan, California, Illinois, Colorado), fiscal 2023–2026.</p>
           </section>
 
           <section class="acc-facts-2">
             <h3 class="h-small">Next month’s ceiling</h3>
-            <p>In the same five states a limit was one bad month away and the next month was reported {int(card.ceiling.nextReported)} times. The plant stayed under Outfall’s ceiling {pct(card.ceiling.heldInside / card.ceiling.nextReported)} of the time and the count stayed open; every time it went past, the count completed. No exceptions in {int(card.ceiling.allNext)} cases across seven states.</p>
-            <h3 class="h-small">Why it matters</h3>
-            <p>In fiscal 2026 EPA flagged {int(card.impact.flaggedFy2026)} permits nationwide for effluent violations, about {int(card.impact.perQuarter)} each quarter. Within a year, {pct(card.impact.followedShare)} of newly flagged permits faced formal enforcement (median penalty ${int(card.impact.medianPenalty)} where one was set). Source: EPA ECHO quarterly noncompliance history and formal enforcement files.</p>
+            <p>The ceiling is arithmetic on EPA’s six-month rule, so it is exact about the count. What it can’t know is whether a plant will stay under it: in the five held-out states, plants one bad month away stayed under it {pct(card.ceiling.heldInside / card.ceiling.nextReported)} of the time ({int(card.ceiling.heldInside)} of {int(card.ceiling.nextReported)}).</p>
+            <h3 class="h-small">What a flag costs</h3>
+            <p>In fiscal 2026 EPA flagged {int(card.impact.flaggedFy2026)} permits nationwide for effluent violations, about {int(card.impact.perQuarter)} each quarter, and lists them publicly. Within a year, {pct(card.impact.followedShare)} of newly flagged permits faced formal enforcement (median penalty ${int(card.impact.medianPenalty)} where one was set). Source: EPA ECHO.</p>
           </section>
 
           <section>
