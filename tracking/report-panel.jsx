@@ -6,7 +6,7 @@ import { call } from '../ui/api.js';
 import { Message } from '../ui/icons.jsx';
 import { formatValue, pollutantName } from '../strip/words.js';
 import { vsLimit, worstFirst } from './value-words.js';
-import { useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, complete24h } from './record-forms.jsx';
+import { useAction, Outcome, Values, CauseForm, RecordForm, causeLozenge, recordLozenge, complete24h, statWords } from './record-forms.jsx';
 
 function download(text, type, filename) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -22,7 +22,7 @@ function Row({ row, open, onToggle, ticked, onTick, data, reload }) {
   const worst = row.values?.length ? worstFirst(row.values)[0] : null;
   const line = over && row.cause ? `${row.cause}: ${row.note}`
     : !over && complete24h(row) ? `Phoned ${row.phonedOn}, written ${row.writtenOn}`
-      : worst ? `${formatValue(worst.value)} ${worst.unit}, ${vsLimit(worst).text}` : '';
+      : worst ? `${formatValue(worst.value)} ${worst.unit} ${statWords(worst.stat).toLowerCase()}, ${vsLimit(worst).text}`.replace(/ ,/, ',') : '';
   const panel = `row-${row.key}`;
   return (
     <li class={`issue-row${open ? ' issue-row-open' : ''}`}>

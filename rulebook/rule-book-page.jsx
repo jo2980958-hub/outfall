@@ -68,6 +68,8 @@ export function RuleBookPage() {
         {reload.text && <div class="rb-wide"><Message tone={reload.tone === 'danger' ? 'danger' : 'info'}>{reload.text}</Message></div>}
       </section>
 
+      {data.spaces && <PacketSpace spaces={data.spaces} current={data.packetSpace} />}
+
       <section class="rb-card" aria-labelledby="rules-title">
         <h2 id="rules-title" class="h-medium">The rules Outfall applies</h2>
         <ul class="rb-rules">
@@ -94,5 +96,39 @@ export function RuleBookPage() {
         <p class="subtle">Data: {s.source}. Snapshot sha256 {s.sha256}. Which permits: Ohio and Pennsylvania major permits with at least one month over a monthly-average limit since October 2022, in a fixed order, plus the worked examples.</p>
       </details>
     </div>
+  );
+}
+
+/** Where certification packets go in Confluence. Only shown when Outfall is installed in Confluence. */
+function PacketSpace({ spaces, current }) {
+  const [key, setKey] = useState(current || '');
+  const [state, setState] = useState(/** @type {{ busy?: boolean, text?: string, tone?: string }} */ ({}));
+  const save = async () => {
+    setState({ busy: true });
+    try {
+      await call('set-packet-space', { key });
+      setState({ text: 'Saved. The next sign-off writes its packet there.', tone: 'success' });
+    } catch (e) {
+      setState({ text: String(e.message || e), tone: 'danger' });
+    }
+  };
+  return (
+    <section class="rb-card rb-data" aria-labelledby="space-title">
+      <div>
+        <h2 id="space-title" class="h-medium">Certification packets</h2>
+        <p class="subtle">On sign-off Outfall writes one Confluence page per monthly report. Signing off again updates that page.</p>
+        <label class="field">
+          <span class="subtlest">Confluence space</span>
+          <select value={key} onChange={(e) => setKey(e.currentTarget.value)}>
+            {spaces.map((s) => <option value={s.key}>{s.name} ({s.key})</option>)}
+          </select>
+        </label>
+      </div>
+      <div class="rb-action">
+        <button class="btn btn-primary" disabled={state.busy || !key || key === current} onClick={save}>{state.busy ? 'Saving…' : 'Use this space'}</button>
+        <p class="subtlest">Only Jira administrators can change it.</p>
+      </div>
+      {state.text && <div class="rb-wide"><Message tone={state.tone === 'danger' ? 'danger' : 'info'}>{state.text}</Message></div>}
+    </section>
   );
 }

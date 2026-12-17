@@ -9,6 +9,7 @@ import { loadPermit } from '../permits/store.js';
 import { statusOf } from '../permits/status.js';
 import { appendAudit } from './audit.js';
 import { packetData, packetStorage } from './packet.js';
+import { packetSpace } from './packet-space.js';
 
 export const PACKET_PROP = 'outfall.packet';
 
@@ -60,21 +61,37 @@ export async function buildPacket(issueKey, extra = {}) {
   });
 }
 
-/** Write a Confluence page; null when Outfall is not installed in Confluence on this site. */
-async function writeConfluence(data) {
-  const spaces = await asApp().requestConfluence(route`/wiki/api/v2/spaces?limit=25&type=global`);
-  if (!spaces.ok) { console.log(`confluence spaces ${spaces.status}`); return null; }
-  const list = (await spaces.json()).results || [];
-  const space = list.find((s) => s.status === 'current') || list[0];
+/**
+ * Write the packet to Confluence: one page per monthly report, in the space chosen in Outfall settings.
+ * Signing off again updates that page rather than adding another. Null when Outfall is not in Confluence.
+ * @param {any} data @param {{ id?: string } | null | undefined} previous the page written at an earlier sign-off
+ */
+async function writeConfluence(data, previous) {
+  const body = { representation: 'storage', value: packetStorage(data) };
+  const json = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  const link = (page) => ({ id: String(page.id), url: `${page._links?.base || ''}${page._links?.webui || ''}` });
+  if (previous?.id) {
+    const cur = await asApp().requestConfluence(route`/wiki/api/v2/pages/${previous.id}`);
+    if (cur.ok) {
+      const page = await cur.json();
+      const r = await asApp().requestConfluence(route`/wiki/api/v2/pages/${previous.id}`, {
+        method: 'PUT', headers: json,
+        body: JSON.stringify({ id: String(previous.id), status: 'current', title: page.title, body, version: { number: (page.version?.number || 1) + 1, message: 'Signed off again' } }),
+      });
+      if (r.ok) return link(await r.json());
+      console.log(`confluence update ${r.status} ${(await r.text()).slice(0, 200)}`);
+    }
+  }
+  const space = await packetSpace();
   if (!space) return null;
-  const r = await asApp().requestConfluence(route`/wiki/api/v2/pages`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ spaceId: space.id, status: 'current', title: `${data.title} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
-      body: { representation: 'storage', value: packetStorage(data) } }),
+  const create = (title) => asApp().requestConfluence(route`/wiki/api/v2/pages`, {
+    method: 'POST', headers: json, body: JSON.stringify({ spaceId: space.id, status: 'current', title, body }),
   });
+  let r = await create(data.title);
+  // a page with this title already exists in the space (an earlier install wrote it): keep both, dated
+  if (r.status === 400 || r.status === 409) r = await create(`${data.title} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`);
   if (!r.ok) { console.log(`confluence page ${r.status} ${(await r.text()).slice(0, 300)}`); return null; }
-  const page = await r.json();
-  return { id: page.id, url: `${page._links?.base || ''}${page._links?.webui || ''}` };
+  return link(await r.json());
 }
 
 /** Trigger handler for avi:jira:updated:issue. */
@@ -86,12 +103,13 @@ export async function onIssueUpdated(event) {
   if (!key || cat !== 'done') return;
   const item = await getIssueProperty(key, ITEM_PROP);
   if (!item || item.kind !== 'report') return;
+  const previous = (await getIssueProperty(key, PACKET_PROP).catch(() => null))?.page || null;
   const signedBy = await displayName(event.atlassianId);
   const audit = await appendAudit('signoff', item.npdes, { key, month: item.month, by: event.atlassianId });
   const signedAt = new Date().toISOString();
   await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash });
   const data = await buildPacket(key, { signedBy, auditHash: audit.hash });
-  const page = await writeConfluence(data);
+  const page = await writeConfluence(data, previous);
   await setIssueProperty(key, PACKET_PROP, { signedBy, signedAt, auditHash: audit.hash, page });
   await appendAudit('packet', item.npdes, { key, month: item.month, confluence: page ? page.id : null });
   await post(route`/rest/api/3/issue/${key}/comment`, {

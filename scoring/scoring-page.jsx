@@ -65,7 +65,7 @@ export function AccuracyDrawer({ onClose, onExamples }) {
 
           <section class="acc-facts-2">
             <h3 class="h-small">Next month’s ceiling</h3>
-            <p>The ceiling is arithmetic on EPA’s six-month rule, so it is exact about the count. What it can’t know is whether a plant will stay under it: in the five held-out states, limits one bad month away stayed under it the next month {pct(card.ceiling.heldInside / card.ceiling.nextReported)} of the time ({int(card.ceiling.heldInside)} of {int(card.ceiling.nextReported)} limit-months).</p>
+            <p>The ceiling is arithmetic on EPA’s six-month rule, so it is exact about the count. What it can’t know is whether a plant will stay under it: in the five held-out states, limits one bad month away stayed under it the next month in {int(card.ceiling.heldInside)} of {int(card.ceiling.nextReported)} limit-months.</p>
             <h3 class="h-small">What a flag costs</h3>
             <p>In fiscal 2026 EPA flagged {int(card.impact.flaggedFy2026)} permits nationwide for effluent violations, about {int(card.impact.perQuarter)} each quarter, and lists them publicly. Of new flags old enough to have a full year of follow-up in EPA’s files (raised up to late 2024), {pct(card.impact.followedShare)} were followed by formal enforcement within a year (median penalty ${int(card.impact.medianPenalty)} where one was set). Source: EPA ECHO.</p>
           </section>
@@ -77,7 +77,7 @@ export function AccuracyDrawer({ onClose, onExamples }) {
                 <thead>
                   <tr>
                     <th scope="col">State</th>
-                    <th scope="col" class="r">Warned a month or more early</th>
+                    <th scope="col" class="r">Warned beforehand</th>
                     <th scope="col" class="r">Of EPA’s flags, Outfall caught</th>
                     <th scope="col" class="r">Of Outfall’s flags, EPA agreed</th>
                   </tr>

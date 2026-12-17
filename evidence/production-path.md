@@ -1,6 +1,6 @@
 # Judge path on the production install (2026-12-17)
 
-Production environment (app version 2.2.0, Runs on Atlassian eligible), installed in Jira and Confluence on one-atlas-wyjp, clicked through in Chrome as the site admin:
+Production environment as it stood on 2026-12-16 (app version 2.2.0; later versions changed wording, the packet space setting and the Automation form, not this path), installed in Jira and Confluence on one-atlas-wyjp, clicked through in Chrome as the site admin:
 
 1. Apps → Outfall: first open loaded EPA's records; "Your permits" with Find your permit, "One bad month away 37", and Spring Creek open: "Keep September's ammonia average below 1.4 mg/L." / "EPA has already flagged Jul–Sep 2026. This keeps September from adding another bad month."
 2. Track in Jira → "In Jira as PA26239".

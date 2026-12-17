@@ -11,6 +11,7 @@ import { issueItem, setCause, setCauses, set24h, packetDownload, auditDownload }
 import { settings } from '../rulebook/settings.js';
 import { signoffGuard } from '../guard/signoff-guard.js';
 import { onIssueUpdated } from '../guard/on-signoff.js';
+import { saveSpaceKey } from '../guard/packet-space.js';
 import { outfallsNearFlag } from '../jira/jql-function.js';
 import * as clerk from '../clerk/clerk.js';
 import { syncGraph, validateConnection, onConnectionChange } from '../graph/connector.js';
@@ -82,6 +83,7 @@ define('set-prefs', async ({ payload, context }) => {
 });
 define('rule-book', () => ({ books: RULE_BOOKS, snapshot: SNAPSHOT }));
 define('settings', () => settings());
+define('set-packet-space', async ({ payload, context }) => { await requireJiraAdmin(context.accountId); return { packetSpace: await saveSpaceKey(String(payload?.key || '')) }; });
 
 export const handler = resolver.getDefinitions();
 export { seedConsumer, signoffGuard, onIssueUpdated, validateConnection, onConnectionChange, dailyRefresh };

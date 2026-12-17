@@ -303,7 +303,7 @@ function LastCeiling({ model, strip, month }) {
   const pastNow = now.over && (now.far || !held);
   return (
     <p class={`last-ceiling ${pastNow ? 'broke' : 'held'}`}>
-      {monthLabel(month)}’s worst result was a load: <b class="num">{amount(now.value, now.unit)}</b> against a load limit of {amount(now.limitThen, now.unit)}, <b class="num">{times === null ? '–' : times.toFixed(1)} times</b> the limit. Last month’s ceiling allowed up to {ceilingTimes === null ? '–' : ceilingTimes.toFixed(1)} times the limit (for the concentration, {amount(c.bound, prevUnit, c.bound)}){pastNow ? ', so it completed the count.' : ', so the count stayed open.'}
+      {monthLabel(month)}’s monthly average was worst as a load: <b class="num">{amount(now.value, now.unit)}</b> against a monthly-average load limit of {amount(now.limitThen, now.unit)}, <b class="num">{times === null ? '–' : times.toFixed(1)} times</b> the limit. Last month’s ceiling allowed up to {ceilingTimes === null ? '–' : ceilingTimes.toFixed(1)} times the limit (for the concentration, {amount(c.bound, prevUnit, c.bound)}){pastNow ? ', so it completed the count.' : ', so the count stayed open.'}
     </p>
   );
 }

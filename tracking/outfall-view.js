@@ -90,7 +90,8 @@ export function outfallView(permit, outfall) {
   } else if (c.kind === 'far') {
     sentence = `For ${next} not to complete EPA’s count, keep the ${inSentence(name)} monthly average at outfall ${outfall} ${keep} ${formatValue(c.bound)} ${unit}. `
       + `One more month that far past the ${formatValue(limit)} ${unit} limit brings EPA’s flag.`;
-    target = `keep ${name.toLowerCase()} ${keep} ${formatValue(c.bound)} ${unit}`;
+    // the far-over line sits above the permit limit: say so, so it never reads as permission to exceed the limit
+    target = `keep ${name.toLowerCase()} ${keep} ${formatValue(c.bound)} ${unit} (the limit is ${formatValue(limit)} ${unit})`;
   } else if (c.kind === 'already') {
     sentence = `EPA’s flag is due on ${name} at outfall ${outfall} whatever ${next} shows.`;
   } else {
