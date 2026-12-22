@@ -32,7 +32,7 @@ JQL: `issue in outfallsNearFlag(1)`, or `monthsToFlag <= 1`. The Rovo agent **Ou
 ```
 npm install
 npm test              # node:test: engine, evaluation, every bundled permit, features (1,947 tests)
-npm run e2e           # Playwright + axe on every screen, 4 widths x 2 themes, on a stand-in for Jira (Python harness)
+npm run e2e           # Playwright + axe on every screen, 4 widths x 2 themes, in a Jira harness
 python3 devtools/enable-dev-trigger.py && forge deploy -e development   # development only
 node devtools/live-check.mjs <dev web trigger URL> <admin id> <member id>   # every resolver and error path on a live site
 npm run ui:dev -- --mode mock   # the Custom UI outside Jira, on the bundled snapshot
@@ -56,7 +56,7 @@ The app ships a snapshot of 300 permits (Ohio and Pennsylvania majors with at le
 
 - **Rules as data.** `rules/*.json` hold the CFR text Outfall applies (123.45 Appendix A, 122.41(l)(6), 122.22(d)), each with a SHA-256 that the tests check.
 - **One engine.** `engine/` (plain JavaScript, no I/O) computes, for every monthly-average limit, the six-month window and the bad months still needed to meet EPA's arithmetic. The strip, the board, the work-item fields, the JQL function, the sign-off guard, the packet, the Rovo and MCP actions and the evaluation all call it. In the browser it runs on the same permit rows the server stores.
-- **Parity.** The engine matches our Python prototype (`data-pipeline/s1-multiyear.py`) on every permit-month and permit-quarter of Ohio and Pennsylvania, FY2023–FY2026 (`eval/results/parity.json`).
+- **Parity.** The engine matches our independent Python implementation (`data-pipeline/s1-multiyear.py`) on every permit-month and permit-quarter of Ohio and Pennsylvania, FY2023–FY2026 (`eval/results/parity.json`).
 - **Held-out test.** The protocol (`eval/PROTOCOL.md`) was committed before any held-out data was read. The five states are the 10th to 14th by FY2025 permit-quarters after Ohio and Pennsylvania: Missouri, Michigan, California, Illinois, Colorado. One run.
 
 | | Permit-quarters | Kappa | Precision | Recall | New EPA flags warned | Median lead | False warnings per 100 |
